@@ -1,0 +1,16 @@
+{
+  "name": "bogbon",
+  "private": true,
+  "description": "Bogʻbon: tomorqa rejasi, haqiqiy ob-havo boʻyicha sugʻorish maslahati va Telegram bot",
+  "scripts": {
+    "build": "node bot/gen-data.mjs && python3 tools/build_docs.py",
+    "test": "node bot/test/mock-test.mjs"
+  },
+  "devDependencies": {
+    "@fontsource/golos-text": "^5.2.0",
+    "@fontsource/unbounded": "^5.2.0",
+    "esbuild": "^0.25.0",
+    "gsap": "3.13.0",
+    "three": "0.160.0"
+  }
+}

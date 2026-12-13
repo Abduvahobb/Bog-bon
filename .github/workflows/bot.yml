@@ -1,0 +1,61 @@
+name: Bogʻbon bot
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: bot
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Holat (bot-state) shoxchasini ochish
+        run: |
+          git config user.name "bogbon-bot"
+          git config user.email "bogbon-bot@users.noreply.github.com"
+          if git fetch --depth=1 origin bot-state 2>/dev/null; then
+            git worktree add st FETCH_HEAD
+            (cd st && git switch -c bot-state)
+          else
+            git worktree add --orphan -b bot-state st
+          fi
+
+      - name: Botni ishga tushirish
+        env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          STATE_FILE: st/state.enc
+          SITE_URL: https://abduvahobb.github.io/Bog-bon/
+        run: node bot/bot.mjs
+
+      - name: Holatni saqlash
+        run: |
+          cd st
+          git add -A
+          if ! git diff --cached --quiet; then
+            git -c user.name=bogbon-bot -c user.email=bogbon-bot@users.noreply.github.com commit -q -m "holat"
+            git push -q origin HEAD:bot-state
+          fi
+
+      - name: Jadvalni tirik saqlash (60 kunlik cheklov)
+        run: |
+          last=$(git log -1 --format=%ct)
+          if [ $(( $(date +%s) - last )) -gt $(( 45*86400 )) ]; then
+            git commit -q --allow-empty -m "keepalive"
+            git push -q origin HEAD:main
+          fi
