@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="uz"><head><meta charset="utf-8">
+<style>
+@font-face{font-family:U;font-weight:800;src:url(../../docs/fonts/unbounded-latin-ext-800-normal.woff2)}
+@font-face{font-family:U;font-weight:800;src:url(../../docs/fonts/unbounded-latin-800-normal.woff2);unicode-range:U+0000-00FF}
+@font-face{font-family:G;font-weight:600;src:url(../../docs/fonts/golos-text-latin-ext-600-normal.woff2)}
+@font-face{font-family:G;font-weight:600;src:url(../../docs/fonts/golos-text-latin-600-normal.woff2);unicode-range:U+0000-00FF}
+body{margin:0;background:#fff}
+.a,.d{position:relative;overflow:hidden}
+.a{width:640px;height:640px}.d{width:640px;height:360px}
+svg{display:block}
+.name{position:absolute;left:0;right:0;text-align:center;font:800 86px/1 U;letter-spacing:-.04em;color:#fff7ec}
+.a .name{top:432px;font-size:82px}
+.d .name{left:300px;text-align:left;top:92px;font-size:60px;color:#2a190e}
+.d p{position:absolute;left:302px;top:178px;width:310px;margin:0;font:600 21px/1.35 G;color:#3d2a1c}
+.d .t{position:absolute;left:302px;top:270px;display:flex;gap:6px}
+.ap{display:inline-block;margin:0 .01em 0 -.05em}
+.d .t span{font:600 15px G;padding:6px 10px;border-radius:999px;background:#fff7ec;color:#2f6b2e}
+</style></head><body>
+<!-- AVATAR 640x640 (Telegram uni doiraga kesadi) -->
+<div class="a" id="avatar">
+<svg width="640" height="640" viewBox="0 0 640 640">
+ <defs>
+  <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8ccbf0"/><stop offset="1" stop-color="#d7eefb"/></linearGradient>
+  <linearGradient id="soil" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a3a24"/><stop offset="1" stop-color="#2e1c10"/></linearGradient>
+  <radialGradient id="sun" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffd54a"/><stop offset=".55" stop-color="#ffc21a"/><stop offset="1" stop-color="#ffc21a" stop-opacity="0"/></radialGradient>
+ </defs>
+ <rect width="640" height="640" fill="url(#sky)"/>
+ <circle cx="455" cy="150" r="95" fill="url(#sun)" opacity=".9"/>
+ <circle cx="455" cy="150" r="44" fill="#ffcf2e"/>
+ <!-- yer -->
+ <path d="M0 372 Q320 330 640 372 V640 H0Z" fill="url(#soil)"/>
+ <!-- egatlar (perspektiva) -->
+ <g fill="none" stroke="#7a5236" stroke-width="7" stroke-linecap="round" opacity=".9">
+  <path d="M90 640 Q230 470 300 365"/><path d="M220 640 Q290 480 318 362"/><path d="M420 640 Q350 480 322 362"/><path d="M550 640 Q410 470 340 365"/>
+ </g>
+ <!-- suv ariqchasi -->
+ <path d="M-10 640 Q140 470 286 368" fill="none" stroke="#3b8fd6" stroke-width="13" stroke-linecap="round"/>
+ <!-- ko'chatlar -->
+ <g fill="#6cbf4a">
+  <ellipse cx="236" cy="420" rx="11" ry="6"/><ellipse cx="270" cy="400" rx="9" ry="5"/><ellipse cx="404" cy="420" rx="11" ry="6"/><ellipse cx="370" cy="400" rx="9" ry="5"/>
+ </g>
+ <!-- katta nihol -->
+ <g transform="translate(320 250)">
+  <path d="M0 128 V-6" stroke="#2f6b2e" stroke-width="15" stroke-linecap="round"/>
+  <path d="M0 22 C-92 22 -128 -32 -128 -104 C-36 -104 0 -52 0 22Z" fill="#8fd16f"/>
+  <path d="M0 22 C-60 -10 -90 -50 -110 -92" stroke="#5fa544" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <path d="M0 62 C82 62 118 12 118 -56 C36 -56 0 -10 0 62Z" fill="#6cbf4a"/>
+  <path d="M0 62 C52 34 80 -2 102 -46" stroke="#4e9638" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <!-- suv tomchisi -->
+  <path d="M-150 -150 C-132 -124 -122 -108 -122 -94 A28 28 0 0 1 -178 -94 C-178 -108 -168 -124 -150 -150Z" fill="#1f6fc4"/>
+  <ellipse cx="-158" cy="-100" rx="6" ry="10" fill="#9fd0f0" opacity=".8"/>
+ </g>
+</svg>
+<div class="name">Bog<span class="ap">ʻ</span>bon</div>
+</div>
+<br>
+<!-- TAVSIF RASMI 640x360 -->
+<div class="d" id="desc">
+<svg width="640" height="360" viewBox="0 0 640 360">
+ <defs><linearGradient id="sky2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9fd4f3"/><stop offset="1" stop-color="#e4f3fc"/></linearGradient></defs>
+ <rect width="640" height="360" fill="url(#sky2)"/>
+ <g transform="translate(150 182)">
+  <circle r="128" fill="#2e1c10"/>
+  <clipPath id="cc"><circle r="128"/></clipPath><rect x="-130" y="10" width="260" height="130" fill="#5a3a24" clip-path="url(#cc)"/>
+  <circle r="128" fill="none" stroke="#fff7ec" stroke-width="6"/>
+  <g transform="translate(0 -6) scale(.62)">
+   <path d="M0 128 V-6" stroke="#2f6b2e" stroke-width="15" stroke-linecap="round"/>
+   <path d="M0 22 C-92 22 -128 -32 -128 -104 C-36 -104 0 -52 0 22Z" fill="#8fd16f"/>
+   <path d="M0 62 C82 62 118 12 118 -56 C36 -56 0 -10 0 62Z" fill="#6cbf4a"/>
+  </g>
+  <path d="M-70 -70 C-60 -56 -55 -48 -55 -40 A15 15 0 0 1 -85 -40 C-85 -48 -80 -56 -70 -70Z" fill="#1f6fc4"/>
+  <circle cx="72" cy="-70" r="20" fill="#ffcf2e"/>
+ </g>
+</svg>
+<div class="name">Bog<span class="ap">ʻ</span>bon</div>
+<p>Har kuni soat 6 da tomorqangiz uchun ish rejasi</p>
+<div class="t"><span>Sugʻorish</span><span>Oʻgʻit</span><span>Himoya</span><span>Hosil</span></div>
+</div>
+</body></html>
