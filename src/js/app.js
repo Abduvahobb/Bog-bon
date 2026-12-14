@@ -277,7 +277,7 @@ function renderAdvice(){
  const cold=planted.filter(k=>f.tx<CROPS[k].tmin);
  if(cold.length)W.push(['cold','Oʻsish toʻxtagan: '+cold.map(k=>CROPS[k].n.toLowerCase()).join(', '),cold.map(k=>CROPS[k].n+' +'+CROPS[k].tmin+'°C dan past haroratda oʻsmaydi; ochiq yerga ekish: '+CROPS[k].win.map(w=>w[2].toLowerCase()+' '+mrange(w)).join(', ')).join('. ')+'.']);
  const mpos=f.d.getMonth()+(f.d.getDate()-1)/31,canNow=KEYS.filter(k=>CROPS[k].win.some(w=>mpos>=w[0]&&mpos<=w[1]));
- W.push(['leaf',canNow.length?'Hozir ekish mumkin':'Bu davrda ochiq yerga ekilmaydi',canNow.length?canNow.map(k=>CROPS[k].n).join(', ')+'. Muddatlar pastdagi taqvimda.':'Urugʻ, oʻgʻit va koʻchat idishlarini tayyorlang; fevral oxiridan pomidor va qalampir urugʻini koʻchatga sepish mumkin.']);
+ W.push(['leaf',canNow.length?'Hozir ekish mumkin':'Bu davrda ochiq yerga ekilmaydi',canNow.length?canNow.map(k=>CROPS[k].n).join(', ')+'. Muddatlar Hosil sahifasidagi ekish taqvimida.':'Urugʻ, oʻgʻit va koʻchat idishlarini tayyorlang; fevral oxiridan pomidor va qalampir urugʻini koʻchatga sepish mumkin.']);
  const tipK=wr.length?wr[0].k:planted[0];
  if(tipK)W.push(['ok',CROPS[tipK].n+' boʻyicha maslahat',CROPS[tipK].tip]);
  $('#warn').innerHTML=W.map(([ic,t,d])=>'<li>'+wico(ic)+'<span><b>'+esc(t)+'</b>'+esc(d)+'</span></li>').join('');
@@ -324,7 +324,24 @@ function renderWork(){
  $('#tasks').innerHTML=P.tasks.map(t=>'<li class="k-'+t.kind+'"><time>'+esc(t.t||'Kun davomida')+'</time><span class="ti">'+tico(t.kind)+'</span><div><b>'+esc(t.title)+'</b><p>'+esc(t.text)+'</p></div></li>').join('');
  renderHours(day);
  $('#rowcards').innerHTML=P.infos.length?P.infos.map(({r,I})=>rowCard(r,I,dn)).join(''):'<p class="empty">Tomorqada qatorlarga ekin qoʻying: har bir qator uchun oʻsish bosqichi, hosil vaqti va oʻgʻit jadvali shu yerda chiqadi.</p>';
- renderHarvest(P.infos,dn);renderRisks(P.infos);
+ renderHarvest(P.infos,dn);renderRisks(P.infos);renderSum(day===0?P:workCtx(0));
+}
+/* Bugun sahifasi: qisqa xulosa, batafsili boshqa sahifalarda */
+function renderSum(P){const dn=TODAY,f=APP.V[0];
+ const tl=P.tasks.slice(0,4);
+ $('#stasks').innerHTML=(tl.length?tl.map(t=>'<li class="k-'+t.kind+'"><time>'+esc(t.t||'Kun davomida')+'</time><span class="ti">'+tico(t.kind)+'</span><div><b>'+esc(t.title)+'</b></div></li>').join(''):'<li><span></span><span class="ti">'+tico('oy')+'</span><div><b>Bugun maxsus ish yoʻq</b></div></li>')+
+  '<li style="display:block;padding:0"><a class="more" href="#ishlar">'+(P.tasks.length>tl.length?'Yana '+(P.tasks.length-tl.length)+' ta ish va batafsil tushuntirish':'Batafsil ish rejasi va soatlik prognoz')+'</a></li>';
+ const wr=S.rows.map((k,i)=>k&&APP.PL[i]&&APP.PL[i][0].w>0?i+1:0).filter(Boolean);
+ const inf=P.infos,hv=inf.filter(o=>o.I.T.status==='hosil'),fut=inf.filter(o=>o.I.T.first&&o.I.T.first>dn).sort((a,b)=>a.I.T.first-b.I.T.first);
+ const cn=k=>CROPS[k].n.toLowerCase(),uniq=a=>[...new Set(a)];
+ const rk={};for(const o of inf)for(const x of o.I.R)if(!rk[x.id]||rk[x.id].lv<x.lv)rk[x.id]=x;const rs=Object.values(rk).sort((a,b)=>b.lv-a.lv);
+ const tile=(cls,href,ic,b,sm)=>'<a class="tile '+cls+'" href="#'+href+'">'+ic+'<b>'+esc(b)+'</b><small>'+esc(sm)+'</small></a>';
+ $('#sumh').textContent='Bugun, '+fd(f.d)+': nima qilamiz';
+ $('#tiles').innerHTML=
+  tile('t-suv','tomorqa',tico('suv'),wr.length?wr.length+' qatorni sugʻoring':'Sugʻorish shart emas',wr.length?'Qatorlar: '+wr.join(', ')+'. Miqdori Tomorqa sahifasida':(S.rows.some(Boolean)?'Tuproqda namlik yetarli':'Avval Tomorqa sahifasida ekin qoʻying'))+
+  tile('t-hosil','hosil',tico('hosil'),hv.length?'Hosil yigʻish vaqti':fut.length?'Hosil '+AGRO.fd(fut[0].I.T.first):'Hosil kutilmaydi',hv.length?uniq(hv.map(o=>cn(o.r.k))).join(', '):fut.length?cn(fut[0].r.k)+(fut[0].I.T.first-dn>0?', '+(fut[0].I.T.first-dn)+' kundan keyin':''):'Ekilgan sanani kiriting')+
+  tile('t-xavf','himoya',tico('dori'),rs.length?rs.length+' ta xavf, '+LV[rs[0].lv]:'Xavf yoʻq',rs.length?rs.slice(0,2).map(x=>x.n).join(', '):'Kasallik va zararkunanda belgisi kutilmaydi')+
+  tile('t-bot','bot','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4 3 11l6 2 2 6 3-4 4 3z"/><path d="m9 13 7-5"/></svg>','Har kuni soat 6 da','Shu rejani Telegramga yuboramiz')
 }
 function rowCard(r,I,dn){const c=CROPS[r.k],T=I.T,st=T.status,a=AGRO.A[r.k];
  const s0=T.pd,e0=T.first?T.end:Math.max(T.pd+90,dn),span=Math.max(1,e0-s0),pos=v=>clamp((v-s0)/span*100,0,100);
@@ -463,30 +480,53 @@ APP.loadProgress=p=>{const l=$('#load');if(!l)return;l.textContent=p>=1?'':'Make
 APP.loadFailed=()=>{const l=$('#load');if(l){l.style.opacity=1;l.textContent='3D maket yuklanmadi. Reja va maslahatlar ishlayveradi.'}};
 
 
-/* ---------- pastki menyu: faol bo'lim va siljiydigan fon ---------- */
-const dockLinks=$$('#dock a'),pill=$('#pill'),secs=$$('section[data-s]');let curS='';
+/* ---------- sahifalar: hash router, pastki menyu, surish ---------- */
+const PAGES=['bugun','tomorqa','ishlar','hosil','himoya','bot'];
+const PN={bugun:'Bugun',tomorqa:'Tomorqa',ishlar:'Ish rejasi',hosil:'Hosil va taqvim',himoya:'Kasallik va zararkunandalar',bot:'Telegram bot'};
+const dockLinks=$$('#dock a'),pill=$('#pill');let curP='';APP.page='bugun';
+document.documentElement.classList.add('mp');
 function movePill(a,instant){if(!a)return;if(instant)pill.style.transition='none';pill.style.width=a.offsetWidth+'px';pill.style.transform='translateX('+a.offsetLeft+'px)';
  if(instant){pill.offsetWidth;pill.style.transition=''}}
-function trackDock(instant){const y=innerHeight*.42;let id=secs[0].dataset.s;for(const s of secs)if(s.getBoundingClientRect().top<=y)id=s.dataset.s;
- if(id===curS&&!instant)return;curS=id;let act=null;for(const a of dockLinks){const on=a.dataset.s===id;a.setAttribute('aria-current',on);if(on)act=a}movePill(act,instant)}
-let dockQ=0;addEventListener('scroll',()=>{if(!dockQ)dockQ=requestAnimationFrame(()=>{dockQ=0;trackDock()})},{passive:true});
-addEventListener('resize',()=>trackDock(true));
-(document.fonts?document.fonts.ready:Promise.resolve()).then(()=>trackDock(true));trackDock(true);
-$('#dock').addEventListener('click',e=>{const a=e.target.closest('a');if(a){curS='';sfx('tick')}});
+function markDock(instant){let act=null;for(const a of dockLinks){const on=a.dataset.s===curP;if(on){a.setAttribute('aria-current','page');act=a}else a.removeAttribute('aria-current')}movePill(act,instant)}
+function pageNav(){const i=PAGES.indexOf(curP),pv=PAGES[i-1],nx=PAGES[i+1];
+ $('#pnav').innerHTML=(pv?'<a class="pv" href="#'+pv+'"><small>Oldingi sahifa</small><b>'+esc(PN[pv])+'</b></a>':'<span></span>')+(nx?'<a class="nx" href="#'+nx+'"><small>Keyingi sahifa</small><b>'+esc(PN[nx])+'</b></a>':'<a class="nx" href="#bugun"><small>Boshiga qaytish</small><b>Bugun</b></a>');
+ $('#pdots').innerHTML=PAGES.map(p=>'<i'+(p===curP?' class="on"':'')+'></i>').join('')+'<span>'+(i+1)+'/'+PAGES.length+'</span>'}
+function show(p,el){const prev=curP;if(p===prev&&!el)return;curP=p;APP.page=p;
+ const dir=prev?Math.sign(PAGES.indexOf(p)-PAGES.indexOf(prev)):0;
+ for(const s of $$('[data-page]')){const on=s.dataset.page===p;s.classList.toggle('on',on);s.classList.toggle('pg-in',false);
+  if(on&&prev&&prev!==p&&!RM.matches){s.style.setProperty('--dx',dir*22+'px');void s.offsetWidth;s.classList.add('pg-in')}}
+ markDock(!prev);pageNav();
+ document.title=(p==='bugun'?'':PN[p]+', ')+'Bogʻbon tomorqa rejasi';
+ if(el)el.scrollIntoView({block:'start'});else if(prev!==p)scrollTo(0,0);
+ APP.jump=true;if(window.ScrollTrigger)ScrollTrigger.refresh();
+ if(prev&&prev!==p)sfx('tick')}
+function route(){const h=decodeURIComponent(location.hash.slice(1));let p='bugun',el=null;
+ if(PAGES.includes(h))p=h;else if(h&&h!=='top'){const e=document.getElementById(h),pg=e&&e.closest('[data-page]');if(pg){p=pg.dataset.page;el=e}}
+ if(el&&el.tagName==='DETAILS')el.open=true;show(p,el)}
+APP.go=p=>{if(PAGES.includes(p))location.hash=p};
+addEventListener('hashchange',route);route();
+addEventListener('resize',()=>markDock(true));
+(document.fonts?document.fonts.ready:Promise.resolve()).then(()=>markDock(true));
+/* telefonda chapga/oʻngga surib sahifa almashtirish */
+const hScroll=n=>{for(;n&&n!==document.body;n=n.parentElement){if(n.matches('.stage,input,select,textarea,.dock'))return true;
+ const o=getComputedStyle(n).overflowX;if((o==='auto'||o==='scroll')&&n.scrollWidth>n.clientWidth+2)return true}return false};
+let sw=null;
+addEventListener('touchstart',e=>{sw=e.touches.length===1&&!hScroll(e.target)?{x:e.touches[0].clientX,y:e.touches[0].clientY,t:Date.now()}:null},{passive:true});
+addEventListener('touchend',e=>{if(!sw)return;const t=e.changedTouches[0],dx=t.clientX-sw.x,dy=t.clientY-sw.y,dt=Date.now()-sw.t;sw=null;
+ if(Math.abs(dx)<70||Math.abs(dx)<Math.abs(dy)*1.8||dt>800)return;const i=PAGES.indexOf(curP)+(dx<0?1:-1);if(i>=0&&i<PAGES.length)location.hash=PAGES[i]},{passive:true});
 
 /* ---------- matn animatsiyasi (GSAP + SplitText + ScrollTrigger) ---------- */
 APP.introDelay=0;
 function intro(){
  if(!window.gsap||!window.ScrollTrigger||!window.SplitText||RM.matches)return;
+ if(APP.page!=='bugun'){gsap.from('#dock',{y:110,duration:.6,ease:'power3.out',clearProps:'transform',onComplete:()=>markDock(true)});return}
  gsap.registerPlugin(ScrollTrigger,SplitText);
  const h=SplitText.create('#h1',{type:'chars',mask:'chars'});
  const tl=gsap.timeline({defaults:{ease:'power3.out'}});
  tl.from(h.chars,{yPercent:115,duration:1,stagger:{amount:.32,ease:'power2.out'}})
    .from('#lead',{y:18,opacity:0,duration:.7},.35)
    .from('.cta',{y:12,opacity:0,duration:.6},.5)
-   .from('#dock',{y:110,duration:.8,ease:'power3.out',clearProps:'transform',onComplete:()=>trackDock(true)},.95);
- for(const el of $$('h2.split')){const s=SplitText.create(el,{type:'words',mask:'words'});
-  gsap.from(s.words,{yPercent:110,duration:.8,ease:'power3.out',stagger:{amount:.3,ease:'power2.out'},scrollTrigger:{trigger:el,start:'top 88%',once:true}})}
+   .from('#dock',{y:110,duration:.8,ease:'power3.out',clearProps:'transform',onComplete:()=>markDock(true)},.95);
 }
 if(window.gsap&&!RM.matches)APP.introDelay=.7;
 

@@ -253,16 +253,17 @@ function growRows(rows, delay = 0) {
 }
 
 /* ---------- kamera: anchor'lar orasida sayohat ---------- */
-const anchors = [...document.querySelectorAll('.anchor')], toolA = $('#a-tool');
+const allA = [...document.querySelectorAll('.anchor')], toolA = $('#a-tool'); let anchors = allA;
 const easeIO = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 let user = { th: 0, ph: 0, z: 1 }, cur = null;
 function target() {
+  anchors = allA.filter(a => a.getClientRects().length); if (!anchors.length) return null;
   const H = innerHeight, vc = H * .5, rs = anchors.map(a => a.getBoundingClientRect());
   let i = 0; for (let j = 0; j < rs.length; j++) if (rs[j].top + rs[j].height / 2 <= vc) i = j;
   const j2 = Math.min(i + 1, rs.length - 1), a = rs[i], b = rs[j2], ca = a.top + a.height / 2, cb = b.top + b.height / 2;
   let t = (j2 === i || ca > vc) ? 0 : clamp((vc - ca) / (cb - ca), 0, 1); t = easeIO(t);
   const A = anchors[i].dataset, Bd = anchors[j2].dataset, lerp = (x, y) => x + (y - x) * t;
-  const tw = j2 === anchors.length - 1 ? t : (i === anchors.length - 1 ? 1 : 0);
+  const tw = anchors[j2] === toolA ? (anchors[i] === toolA ? 1 : t) : 0;
   return { cx: lerp(a.left + a.width / 2, b.left + b.width / 2), cy: lerp(ca, cb), s: lerp(Math.min(a.width, a.height * 1.25), Math.min(b.width, b.height * 1.25)),
     th: lerp(+A.th, +Bd.th) + user.th * tw, ph: lerp(+A.ph, +Bd.ph) + user.ph * tw, k: lerp(+A.k, +Bd.k) * (1 + (user.z - 1) * tw), tool: tw, i, t };
 }
@@ -287,7 +288,9 @@ let last = performance.now();
 function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now; clock += dt;
   if (!built) return;
-  const tg = target(), W = innerWidth, H = innerHeight, a = cur ? 1 - Math.exp(-dt * 9) : 1;
+  const tg = target(); if (!tg) { cv.style.visibility = 'hidden'; lbls.forEach(el => el.style.display = 'none'); cur = null; return; }
+  if (APP.jump) { APP.jump = false; cur = null; }
+  const W = innerWidth, H = innerHeight, a = cur ? 1 - Math.exp(-dt * 9) : 1;
   if (!cur) cur = { ...tg }; for (const k of ['cx', 'cy', 's', 'th', 'ph', 'k', 'tool']) cur[k] += (tg[k] - cur[k]) * a;
   const off = cur.cy + cur.s * .7 < -40 || cur.cy - cur.s * .7 > H + 40;
   cv.style.visibility = off ? 'hidden' : 'visible';
