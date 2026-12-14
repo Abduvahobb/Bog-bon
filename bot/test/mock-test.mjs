@@ -90,6 +90,13 @@ n = sent.length; await run(T0710 + 864e5); if (sent.length !== n) console.log('K
 updates.push(msg(121, 555, '/davom')); await run(T0710 + 864e5 + 300e3);
 n = sent.length; await run(T0710 + 2 * 864e5); assert.equal(sent.length - n, 1, 'davomdan keyin keladi');
 
+// 5b) uzluksiz rejim (GitHub'dagi kabi): 3 soniya ishlaydi, xabarga javob beradi, kunlikni takrorlamaydi
+updates.push(msg(130, 555, '/hosil'));
+n = sent.length;
+await pexec('node', [new URL('../bot.mjs', import.meta.url).pathname], { env: { ...process.env, BOT_TOKEN: 'TEST:TOKEN', TG_API: base, OM_API: base, STATE_FILE: STATE, NOW_MS: String(T0710 + 2 * 864e5 + 600e3), LOOP_MINUTES: '0.05' }, encoding: 'utf8' });
+assert.equal(sent.length - n, 1, 'uzluksiz rejimda bitta javob, kunlik takrorlanmaydi');
+assert.ok(sent.at(-1).text.includes('Hosil prognozi'));
+
 // 6) noto'g'ri token bilan shifrlangan holat ochilmaydi
 await assert.rejects(run(T0710, 'BOSHQA:TOKEN'));
 console.log('\nOpen-Meteo soʻrovlari:', omHits, '\nHAMMASI OʻTDI ✅');

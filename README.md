@@ -20,12 +20,12 @@ Hammasi taxminiy: nav, tuproq va parvarishga qarab farq qiladi. Dori meʼyori do
 
 ## Bot qanday ishlaydi
 
-Bot alohida server talab qilmaydi: GitHub Actions uni har 5 daqiqada ishga tushiradi (`.github/workflows/bot.yml`).
+Bot alohida server talab qilmaydi: GitHub Actions uni uzluksiz ishlatadi (`.github/workflows/bot.yml`). Har bir ishga tushish ~5 soat 40 daqiqa Telegram'ni tinglaydi va oxirida keyingisini o'zi boshlaydi; soatlik jadval zaxira uchun.
 
 - Saytda tomorqani chizib, **«Telegram botga ulash»** tugmasini bosing: reja botga oʻtadi.
 - Bot har kuni soat 06:00 da (Toshkent vaqti) kunlik ish rejasini yuboradi. GitHub jadvali kechiksa, bir necha daqiqa keyin keladi.
 - Buyruqlar: `/bugun`, `/ertaga`, `/ogit`, `/himoya`, `/dorilash`, `/hosil`, `/reja`, `/sugordim`, `/toxtat`, `/davom`.
-- Javob 5–15 daqiqada keladi (GitHub jadvali shunday ishlaydi).
+- Javob bir necha soniyada keladi. Ishga tushishlar orasida ~1 daqiqalik tanaffus boʻladi.
 
 Obunachilar roʻyxati `bot-state` shoxchasida **shifrlangan** holda saqlanadi (AES-256-GCM, kalit bot tokenidan olinadi).
 

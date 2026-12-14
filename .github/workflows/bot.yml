@@ -1,10 +1,10 @@
 name: Bogʻbon bot
 
+# Bot uzluksiz ishlaydi: har bir ishga tushish ~5 soat 40 daqiqa Telegram'ni tinglaydi,
+# oxirida keyingisini o'zi ishga tushiradi. Jadval zaxira uchun: zanjir uzilsa, qayta boshlaydi.
 on:
   schedule:
-    - cron: "*/5 * * * *"
-    # 05:40 Toshkent: bot 06:00 gacha kutib, kunlik ish rejasini aynan vaqtida yuboradi
-    - cron: "40 0 * * *"
+    - cron: "23 * * * *"
   workflow_dispatch:
 
 concurrency:
@@ -13,11 +13,12 @@ concurrency:
 
 permissions:
   contents: write
+  actions: write
 
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
         with:
@@ -42,10 +43,13 @@ jobs:
         env:
           BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
           STATE_FILE: st/state.enc
+          STATE_GIT: st
+          LOOP_MINUTES: "340"
           SITE_URL: https://abduvahobb.github.io/Bog-bon/
         run: node bot/bot.mjs
 
       - name: Holatni saqlash
+        if: always()
         run: |
           cd st
           git add -A
@@ -53,6 +57,12 @@ jobs:
             git -c user.name=bogbon-bot -c user.email=bogbon-bot@users.noreply.github.com commit -q -m "holat"
             git push -q origin HEAD:bot-state
           fi
+
+      - name: Keyingi ishga tushirish
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run bot.yml --ref main -R "$GITHUB_REPOSITORY"
 
       - name: Jadvalni tirik saqlash (60 kunlik cheklov)
         run: |
