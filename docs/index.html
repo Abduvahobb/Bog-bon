@@ -202,6 +202,71 @@ body{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
 .scroll.days .day{scroll-snap-align:start}
 @media(prefers-reduced-motion:reduce){.live{animation:none}.dock .pill{transition:none}}
 
+
+/* ish rejasi */
+.work h2{font-size:clamp(28px,3.4vw,48px)}
+.work .lead{color:var(--mut);margin:12px 0 26px;max-width:72ch;font-size:17px}
+.wgrid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);gap:24px;align-items:start}
+@media(max-width:900px){.wgrid{grid-template-columns:minmax(0,1fr)}}
+.tasks{list-style:none;margin:0;padding:0;display:grid;gap:2px;background:var(--line);border-radius:22px;overflow:hidden}
+.tasks li{display:grid;grid-template-columns:7.2em 40px minmax(0,1fr);gap:12px;align-items:start;background:var(--card);padding:16px 18px}
+.tasks time{font-weight:700;font-variant-numeric:tabular-nums;padding-top:9px;font-size:15px}
+.tasks .ti{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--soft);color:var(--leaf)}
+.tasks .ti svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tasks .k-suv .ti{background:var(--wsoft);color:var(--water)}
+.tasks .k-dori .ti,.tasks .k-tekshir .ti{color:#a2451c}
+.tasks .k-sovuq .ti{color:var(--water)}
+.tasks b{display:block;font-size:16px;line-height:1.3;margin-top:2px}
+.tasks p{margin:4px 0 0;color:var(--mut);font-size:15px;max-width:68ch}
+@media(max-width:560px){.tasks li{grid-template-columns:40px minmax(0,1fr)}.tasks time{grid-column:1/-1;padding:0}}
+.hrs{list-style:none;margin:0;padding:0;display:flex;gap:6px}
+.hrs li{min-width:58px;display:grid;gap:2px;justify-items:center;padding:8px 4px;border-radius:12px;background:var(--soft);font-size:13px;color:var(--mut)}
+.hrs li b{color:var(--ink);font-size:15px}.hrs .pp{color:var(--water)}
+.hrs li.ok{background:var(--wsoft);box-shadow:inset 0 0 0 2px var(--leaf)}
+.hrs small{color:var(--leaf);font-weight:700}
+.hl{margin:0 0 12px;font-size:14px;color:var(--mut)}.hl b{color:var(--ink)}
+.wh{font-size:clamp(20px,2vw,26px);margin:44px 0 6px}
+.wsub{color:var(--mut);margin:0 0 16px;max-width:72ch}
+.rowcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px}
+.rc{background:var(--card);border-radius:20px;padding:16px;display:grid;gap:10px;box-shadow:inset 0 0 0 1px var(--line);align-content:start}
+.rc header{display:flex;align-items:center;gap:8px}.rc header b{flex:1}
+.rc .tag{font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--soft)}
+.rc.st-hosil .tag{background:#e1f0dc;color:#24521f}.rc.st-sovuq .tag{background:#fbe1dc;color:#8d2617}
+.prog{position:relative;height:10px;border-radius:6px;background:var(--soft);overflow:hidden}
+.prog .grow{position:absolute;left:0;top:0;bottom:0;background:color-mix(in srgb,var(--leaf) 35%,transparent)}
+.prog .hv{position:absolute;top:0;bottom:0;border-left:2px solid var(--card)}
+.prog .now{position:absolute;top:-2px;bottom:-2px;width:3px;margin-left:-1px;background:var(--ink);border-radius:2px}
+.pl{display:flex;justify-content:space-between;font-size:12px;color:var(--mut);margin-top:-4px}
+.sx{margin:0;font-weight:600}
+.rc input[type=date]{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:6px 10px;font:inherit;color:var(--ink)}
+.rc dl,.risks dl{margin:0;display:grid;grid-template-columns:5.6em minmax(0,1fr);gap:6px 10px;font-size:14px}
+.rc dt,.risks dt{color:var(--mut)}.rc dd,.risks dd{margin:0}.rc dd small{color:var(--mut)}
+.lv{font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--soft);white-space:nowrap}
+.lv.lv2{background:#fbe1dc;color:#8d2617}.lv.lv1{background:#fdecc8;color:#6b4300}
+.empty{color:var(--mut);margin:0}
+.hc{display:grid;gap:4px}
+.hrow{display:grid;grid-template-columns:150px minmax(0,1fr);gap:12px;align-items:end}
+.hn{display:grid;font-size:13px;color:var(--mut);line-height:1.3;padding-bottom:2px}.hn b{color:var(--ink);font-size:15px}
+.hrow svg{display:block}.hrow.ax text{font-size:11px;fill:var(--mut)}
+.hb{cursor:pointer}.hb:hover{opacity:.8}
+.tl{stroke:var(--ink);stroke-width:2;stroke-dasharray:3 3}
+.note{font-size:13px;color:var(--mut);margin:12px 0 0}
+.htip{position:fixed;z-index:40;pointer-events:none;background:var(--ink);color:var(--card);font-size:13px;padding:6px 10px;border-radius:10px;max-width:260px}
+.tbl{margin-top:12px;font-size:14px}.tbl summary{cursor:pointer;color:var(--water);font-weight:600;min-height:44px;display:flex;align-items:center}
+.tbl table{border-collapse:collapse;min-width:100%}.tbl th,.tbl td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--line);white-space:nowrap;font-variant-numeric:tabular-nums}
+.risks{display:grid;gap:8px}
+.risks details{background:var(--card);border-radius:16px;box-shadow:inset 0 0 0 1px var(--line)}
+.risks summary{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:12px 16px;cursor:pointer;min-height:48px}
+.risks summary small{color:var(--mut)}
+.risks dl{padding:0 16px 16px}
+.risks .more{box-shadow:none;background:none}.risks .more>.risks{padding:4px 0 0}.risks .more>summary{padding-inline:4px}
+.geo{display:inline-flex;align-items:center;gap:6px;align-self:end}
+.geo svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8}
+.geonote{margin:4px 0 0;font-size:14px;color:var(--mut);min-height:0}
+.geonote:empty{display:none}
+#pdate{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:6px 10px;font:inherit;color:var(--ink)}
+.field small{font-size:12px;font-weight:400}
+@media(max-width:560px){.hrow{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body>
@@ -233,7 +298,8 @@ body{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
 <section class="band tool" id="tomorqa" data-s="tomorqa"><div class="wrap">
   <div class="thead">
     <h2 class="split">Tomorqangizni tuzing</h2>
-    <div class="place"><label class="field">Viloyat<select id="region"></select></label><label class="field" id="cityf">Shahar yoki tuman<select id="city"></select></label></div>
+    <div class="place"><label class="field">Viloyat<select id="region"></select></label><label class="field" id="cityf">Shahar yoki tuman<select id="city"></select></label><button class="tb geo" id="geo" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="10" r="3"/><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/></svg>Joyimni aniqlash</button></div>
+  <p class="geonote" id="geonote" aria-live="polite"></p>
   </div>
   <p class="src" id="src">Prognoz yuklanmoqda…</p>
   <div class="scroll days"><div class="week" id="week"></div></div>
@@ -251,6 +317,7 @@ body{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
           <div class="field">Qatorlar soni<div class="step"><button class="sb" id="nminus" aria-label="Qatorni kamaytirish">−</button><output id="nval"></output><button class="sb" id="nplus" aria-label="Qator qoʻshish">+</button></div></div>
           <label class="field">Qator uzunligi: <span><b id="lval"></b> m</span><input type="range" id="len" min="3" max="20" step="1"></label>
           <label class="field">Oxirgi sugʻorish<select id="last"></select></label>
+          <label class="field">Ekish sanasi<input type="date" id="pdate"><small>Boʻsh qolsa, mavsum boʻyicha qoʻyiladi</small></label>
         </div>
         <div class="tools">
           <button class="tb" id="sAll">Hammasini tanlash</button>
@@ -280,6 +347,24 @@ body{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
   </div>
 </div></section>
 
+<section class="band work" id="ishlar" data-s="ishlar"><div class="wrap">
+  <h2 class="split" id="wtitle">Bugun nima qilish kerak</h2>
+  <p class="lead" id="wlead"></p>
+  <div class="wgrid">
+    <ol class="tasks" id="tasks"></ol>
+    <div class="card hours"><h3>Soatlik prognoz</h3><div id="hours"></div></div>
+  </div>
+  <h3 class="wh">Qatorlar holati</h3>
+  <p class="wsub">Ekilgan sanani kiriting: oʻsish bosqichi, hosil vaqti va oʻgʻit muddatlari haqiqiy haroratdan hisoblanadi.</p>
+  <div class="rowcards" id="rowcards"></div>
+  <h3 class="wh">Hosil prognozi</h3>
+  <p class="wsub">Qachon va qancha hosil olasiz: har bir ekin uchun haftalik taxmin.</p>
+  <div class="card" id="hchart"></div>
+  <h3 class="wh">Kasallik va zararkunandalar</h3>
+  <p class="wsub">Xavf yaqin 8 kunlik harorat va namlikdan baholanadi. Belgisini koʻrsangiz, davolash usuli shu yerda.</p>
+  <div class="risks" id="risks"></div>
+</div></section>
+
 <section class="band cal" id="taqvim" data-s="taqvim"><div class="wrap">
   <h2 class="split">Ekish taqvimi</h2>
   <p class="lead">Oʻzbekiston tekislik hududlari uchun taxminiy muddatlar; togʻoldi va shimoliy hududlarda 1–2 hafta kechroq. Qizil chiziq bugungi sanani bildiradi, qalin yozilganlari tomorqangizda bor.</p>
@@ -288,22 +373,23 @@ body{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
 
 <section class="band bot" id="bot" data-s="bot"><div class="wrap">
   <div>
-    <h2 class="split">Har kuni ertalab Telegramda qisqa xabar</h2>
-    <p>Bot tomorqangiz rejasini eslab qoladi va har kuni ertalab soat 7 da haqiqiy ob-havoga qarab maslahat yuboradi: qaysi qatorni qancha sugʻorish kerak, ayoz yoki qor kutilyaptimi.</p>
+    <h2 class="split">Har kuni soat 6 da Telegramda ish rejasi</h2>
+    <p>Bot tomorqangiz rejasini eslab qoladi va har kuni ertalab soat 6 da kunlik ish rejasini yuboradi: qaysi qatorni qancha sugʻorish, qachon oʻgʻit solish, qaysi kasallik yoki zararkunanda xavfi bor, qachon dorilash qulay va hosil qachon pishadi.</p>
     <div class="tgcta"><a class="btn tgbtn" id="tg" href="https://t.me/TomorqaUzBot" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.7 4.3 2.9 11.2c-1 .4-1 1.6 0 1.9l4.5 1.4 1.7 5.3c.3.8 1.3 1 1.9.4l2.5-2.4 4.6 3.4c.7.5 1.7.1 1.9-.8l3-14.2c.2-1-.8-1.8-1.8-1.4zM9.6 14.2l8.2-7.4-6.6 8.6-.3 3.3z" fill="currentColor"/></svg>Telegram botga ulash</a><span class="tgnote" id="tgnote"></span></div>
-    <ul class="feat"><li>Oʻzbek tilida</li><li>Hududingiz ob-havosi</li><li>Ayoz ogohlantirishi</li><li>«Sugʻordim» tugmasi</li><li>Bepul</li></ul>
+    <ul class="feat"><li>Oʻzbek tilida</li><li>Hududingiz ob-havosi</li><li>Oʻgʻit va dorilash vaqti</li><li>Kasallik ogohlantirishi</li><li>Hosil prognozi</li><li>«Sugʻordim» tugmasi</li><li>Bepul</li></ul>
   </div>
   <div class="phone"><div class="msg" id="msg"></div></div>
 </div></section>
 </main>
-<nav class="dock" id="dock" aria-label="Boʻlimlar"><span class="pill" id="pill" aria-hidden="true"></span><a href="#top" data-s="top" aria-label="Bosh sahifa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z"/></svg><span>Bosh</span></a><a href="#tuproq" data-s="tuproq" aria-label="Tuproq namligi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h18M3 14h18M3 19h18" /><path d="M12 9V4m0 0c-2.5 0-4 1.3-4 3.6M12 4c2.5 0 4 1.3 4 3.6"/></svg><span>Tuproq</span></a><a href="#tomorqa" data-s="tomorqa" aria-label="Tomorqam"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v13H3z"/><path d="M3 12h18M3 16h18M8 7v13M16 7v13"/></svg><span>Tomorqa</span></a><a href="#taqvim" data-s="taqvim" aria-label="Ekish taqvimi"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span>Taqvim</span></a><a href="#bot" data-s="bot" aria-label="Telegram bot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4 3 11l6 2 2 6 3-4 4 3z"/><path d="m9 13 7-5"/></svg><span>Bot</span></a><button class="snd" id="snd" aria-pressed="false" aria-label="Ovozni yoqish"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" stroke="none"/><path class="on" d="M16 9c1.5 1.6 1.5 4.4 0 6M18.5 6.5c3 3 3 8 0 11"/><path class="off" d="m16 9.5 5 5m0-5-5 5"/></svg><span>Ovoz</span></button></nav>
-<footer class="band"><div class="wrap"><span>Bogʻbon, tomorqa maslahatchisi. Sugʻorish hisobi Hargreaves usuli boʻyicha, taxminiy.</span><span>3D modellar: <a href="https://quaternius.com">Quaternius</a>, CC0. Ovozlar kodda yaratilgan.</span></div></footer>
+<nav class="dock" id="dock" aria-label="Boʻlimlar"><span class="pill" id="pill" aria-hidden="true"></span><a href="#top" data-s="top" aria-label="Bosh sahifa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z"/></svg><span>Bosh</span></a><a href="#tomorqa" data-s="tomorqa" aria-label="Tomorqam"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v13H3z"/><path d="M3 12h18M3 16h18M8 7v13M16 7v13"/></svg><span>Tomorqa</span></a><a href="#ishlar" data-s="ishlar" aria-label="Ish rejasi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 6 1.5 1.5L7.5 5M3.5 12l1.5 1.5L7.5 11M3.5 18l1.5 1.5L7.5 17"/></svg><span>Ishlar</span></a><a href="#taqvim" data-s="taqvim" aria-label="Ekish taqvimi"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span>Taqvim</span></a><a href="#bot" data-s="bot" aria-label="Telegram bot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4 3 11l6 2 2 6 3-4 4 3z"/><path d="m9 13 7-5"/></svg><span>Bot</span></a><button class="snd" id="snd" aria-pressed="false" aria-label="Ovozni yoqish"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" stroke="none"/><path class="on" d="M16 9c1.5 1.6 1.5 4.4 0 6M18.5 6.5c3 3 3 8 0 11"/><path class="off" d="m16 9.5 5 5m0-5-5 5"/></svg><span>Ovoz</span></button></nav>
+<footer class="band"><div class="wrap"><span>Bogʻbon, tomorqa maslahatchisi. Sugʻorish FAO-56 (bugʻlanish × ekin koeffitsiyenti) boʻyicha; hosil, oʻgʻit va xavflar taxminiy.</span><span>3D modellar: <a href="https://quaternius.com">Quaternius</a>, CC0. Ovozlar kodda yaratilgan.</span></div></footer>
 
 <script src="js/vendor/gsap.min.js"></script>
 <script src="js/vendor/ScrollTrigger.min.js"></script>
 <script src="js/vendor/SplitText.min.js"></script>
 <script>window.BOGBON_APP=true</script>
 <script src="js/audio.js"></script>
+<script src="js/agro.js"></script>
 <script src="js/app.js"></script>
 <script src="js/scene.js"></script>
 </body>

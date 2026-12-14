@@ -1,19 +1,30 @@
 # Bogʻbon
 
-Tomorqa rejasi va haqiqiy ob-havo boʻyicha sugʻorish maslahati.
+Tomorqa rejasi va haqiqiy ob-havo boʻyicha kunlik ish rejasi: sugʻorish, oʻgʻit, kasallik va zararkunandalar, dorilash vaqti, hosil prognozi.
 
 - **Sayt:** https://abduvahobb.github.io/Bog-bon/
 - **Telegram bot:** [@TomorqaUzBot](https://t.me/TomorqaUzBot)
 
-Ob-havo [Open-Meteo](https://open-meteo.com) dan olinadi (16 kunlik prognoz, Oʻzbekistonning 14 hududi va 209 ta joyi).
+Ob-havo [Open-Meteo](https://open-meteo.com) dan olinadi: 16 kunlik prognoz, soatlik maʼlumot (namlik, yogʻin ehtimoli, shamol), oʻtgan 92 kun va FAO-56 bugʻlanish (ET0). Oʻzbekistonning 14 hududi va 209 ta joyi, yoki GPS boʻyicha aniq nuqta.
+
+## Hisoblar (src/js/agro.js, sayt va bot uchun bitta)
+
+- **Oʻsish bosqichi va pishish vaqti**: ekilgan kundan yigʻilgan issiqlik (gradus-kun), oʻtgan kunlar uchun haqiqiy harorat, keyingi kunlar uchun prognoz va iqlim meʼyori. Sovuq urishi ham hisobga olinadi.
+- **Hosil**: qator maydoni × ekinning odatdagi hosildorligi (kg/m², past–yuqori), haftalarga taqsimlangan.
+- **Oʻgʻit**: har ekin uchun bosqichga bogʻlangan jadval, grammi qator maydoniga hisoblangan.
+- **Kasallik va zararkunanda xavfi**: yaqin 8 kunlik harorat va namlikdan (masalan, fitoftoroz: nam va +10…+25°).
+- **Dorilash vaqti**: soatlik prognozdan yomgʻirsiz, shamolsiz va salqin soatlar.
+- **Sugʻorish**: FAO ET0 × ekin koeffitsiyenti (bosqichga qarab) − yogʻin.
+
+Hammasi taxminiy: nav, tuproq va parvarishga qarab farq qiladi. Dori meʼyori doim preparat yorligʻi boʻyicha.
 
 ## Bot qanday ishlaydi
 
 Bot alohida server talab qilmaydi: GitHub Actions uni har 5 daqiqada ishga tushiradi (`.github/workflows/bot.yml`).
 
 - Saytda tomorqani chizib, **«Telegram botga ulash»** tugmasini bosing: reja botga oʻtadi.
-- Bot har kuni ertalab (07:00 dan keyin, Toshkent vaqti) qaysi qatorni qancha sugʻorish kerakligini yozadi.
-- Buyruqlar: `/bugun`, `/ertaga`, `/reja`, `/sugordim`, `/toxtat`, `/davom`.
+- Bot har kuni soat 06:00 da (Toshkent vaqti) kunlik ish rejasini yuboradi. GitHub jadvali kechiksa, bir necha daqiqa keyin keladi.
+- Buyruqlar: `/bugun`, `/ertaga`, `/ogit`, `/himoya`, `/dorilash`, `/hosil`, `/reja`, `/sugordim`, `/toxtat`, `/davom`.
 - Javob 5–15 daqiqada keladi (GitHub jadvali shunday ishlaydi).
 
 Obunachilar roʻyxati `bot-state` shoxchasida **shifrlangan** holda saqlanadi (AES-256-GCM, kalit bot tokenidan olinadi).

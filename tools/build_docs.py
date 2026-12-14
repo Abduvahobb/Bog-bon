@@ -3,7 +3,7 @@ import os, re, shutil, subprocess, sys, base64, json
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); SRC=ROOT+'/src'; NM=ROOT+'/node_modules'; T=NM+'/.cache'; os.makedirs(T, exist_ok=True)
 W=ROOT+'/docs'
 shutil.rmtree(W, ignore_errors=True); os.makedirs(W+'/js/vendor'); os.makedirs(W+'/fonts')
-for f in ['app.js','audio.js']: shutil.copy(f'{SRC}/js/{f}', f'{W}/js/{f}')
+for f in ['app.js','audio.js','agro.js']: shutil.copy(f'{SRC}/js/{f}', f'{W}/js/{f}')
 MD={f[:-4]:base64.b64encode(open(f'{SRC}/models/{f}','rb').read()).decode() for f in sorted(os.listdir(SRC+'/models')) if f.endswith('.glb')}
 open(W+'/js/models.js','w').write('window.MODELS='+json.dumps(MD)+';\n')
 open(W+'/.nojekyll','w').write('')

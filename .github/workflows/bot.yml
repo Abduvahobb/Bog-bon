@@ -3,6 +3,8 @@ name: Bogʻbon bot
 on:
   schedule:
     - cron: "*/5 * * * *"
+    # 05:40 Toshkent: bot 06:00 gacha kutib, kunlik ish rejasini aynan vaqtida yuboradi
+    - cron: "40 0 * * *"
   workflow_dispatch:
 
 concurrency:
@@ -15,7 +17,7 @@ permissions:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 4
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with:

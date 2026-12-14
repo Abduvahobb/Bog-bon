@@ -237,7 +237,7 @@ function setDay() {
   tClouds = f.cloud > .8 ? 3 : f.cloud > .5 ? 2 : f.cloud > .2 ? 1 : 0; wind = f.wind;
   tCloudC.set({ sun: 0xffffff, heat: 0xffffff, cloud: 0xeef1f4, rain: 0x8d98a3, snow: 0xd6dce2 }[k]);
   iceT = f.tx <= 0 ? 1 : 0;
-  watering = S.rows.map(c => !!(c && APP.PL[c][APP.day].w > 0));
+  watering = S.rows.map((c, i) => !!(c && APP.PL[i] && APP.PL[i][APP.day].w > 0));
   furrows.forEach((w, i) => w.visible = watering[i]);
   beds.forEach((b, i) => b.material.emissive.setHex(APP.sel.has(i) ? 0x1d5fa8 : 0));
   drawSoil(APP.moist(APP.day), tCover);
