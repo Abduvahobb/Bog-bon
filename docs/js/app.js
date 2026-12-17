@@ -477,98 +477,7 @@ addEventListener('online',()=>{if(!live){lastLive=0;reLive()}});
 $('#city').onchange=e=>{S.city=e.target.value;save();loadCity()};
 $('#region').onchange=e=>{S.city=REGIONS[+e.target.value][1][0][0];save();fillCities();sfx('tick');loadCity()};
 APP.loadProgress=p=>{const l=$('#load');if(!l)return;l.textContent=p>=1?'':'Maket yuklanmoqda: '+Math.round(p*100)+'%';if(p>=1)l.style.opacity=0};
-// WebGL unavailable or lost: draw the same interactive plot with Canvas 2D.
-function lightPlot(){
- if(APP.G?.light)return;
- const stage=$('#a-tool'), gl=$('#gl'), labels=$('#lbls');
- gl.hidden=true;gl.style.display='none';labels.style.display='none';
- APP.loadProgress(1);
- const views=$$('.anchor').map(box=>{
-  const cv=document.createElement('canvas');
-  cv.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
-  box.prepend(cv);
-  return {box,cv};
- });
- let angle=-.53,zoom=1,pointer,hit,frame;
- function draw({box,cv}){
-  const w=box.clientWidth,h=box.clientHeight;
-  if(!w||!h)return;
-  const tool=box===stage,soil=box.id==='a-soil',d=Math.min(2,devicePixelRatio);
-  cv.width=w*d;cv.height=h*d;
-  const g=cv.getContext('2d'),a=soil?-.17:tool?angle:-.55,c=Math.cos(a),s=Math.sin(a);
-  const n=S.rows.length,L=clamp(S.len,5,12),B=n+1;
-  const unit=Math.min((w-24)/Math.hypot(L,B),(h-55)/(.62*Math.hypot(L,B)+2))*(tool?zoom:1);
-  if(unit<=0)return;
-  g.scale(d,d);g.translate(w/2,h/2-5);g.scale(unit,unit);
-  const proj=(x,z,y=0)=>[x*c-z*s,(x*s+z*c)*.62-y];
-  function poly(points,color){
-   g.beginPath();points.forEach(p=>g.lineTo(...p));g.closePath();g.fillStyle=color;g.fill();
-  }
-  function oval(x,y,r,t,color,rot=0){
-   g.beginPath();g.ellipse(x,y,r,t,rot,0,Math.PI*2);g.fillStyle=color;g.fill();
-  }
-  const X=L/2,Z=B/2;
-  oval(0,1,L*.47,B*.28,'#25322622');
-  const corners=[[-X,-Z],[X,-Z],[X,Z],[-X,Z]];
-  corners.forEach(([x,z],i)=>{
-   const [u,v]=corners[(i+1)%4];
-   if((x+u)*s+(z+v)*c<=0)return;
-   function side(top,bottom,col){poly([proj(x,z,top),proj(u,v,top),proj(u,v,bottom),proj(x,z,bottom)],col)}
-   side(0,-1,i%2?'#70452f':'#935e3c');side(0,-.18,'#639641');
-   if(soil)side(-1+.78*APP.moist(APP.day)/100,-1,'#349fce');
-  });
-  poly(corners.map(p=>proj(...p)),'#8fb557');
-  const snow=APP.kind(APP.V[APP.day])==='snow', plants=[],tags=[];
-  const beds=[...S.rows].map((crop,i)=>{
-   const z=i-(n-1)/2,k=APP.CROPS[crop],water=APP.PL[i]?.[APP.day]?.w>0;
-   const path=new Path2D();
-   for(const [x,v] of [[-X+.3,-.43],[X-.3,-.43],[X-.3,.43],[-X+.3,.43]])path.lineTo(...proj(x,z+v));
-   path.closePath();g.fillStyle=snow?'#e8f4f7':water?'#76513b':'#ab7349';g.fill(path);
-   if(APP.sel.has(i)){g.strokeStyle='#1273f0';g.lineWidth=.12;g.stroke(path)}
-   if(tool)tags.push([i,...proj(c>0?-X+.3:X-.3,z),water]);
-   if(k)for(let x=-X+1;x<X-.54;x+=.8)plants.push([...proj(x,z),k,crop]);
-   return path;
-  });
-  plants.sort((a,b)=>a[1]-b[1]).forEach(([x,y,k,key],j)=>{
-   const tall=/piyoz|sarimsoq|makkajo/.test(key);
-   oval(x,y,.34,.13,'#382a212e');
-   for(let l=-2;l<=2;l++){
-    const r=l*.48;
-    oval(x+Math.sin(r)*.19,y-.13-Math.cos(r)*.14,tall?.055:.115,tall?.36:.23,['#367330','#528b29','#88bd39','#43842f','#71ac30'][l+2],r);
-   }
-   if(!tall){oval(x-.08,y-.22,.135,.13,k.c);oval(x-.115,y-.27,.038,.025,'#ffffff80')}
-  });
-  for(const [i,x,y,water] of tags){
-   const r=Math.min(.37,12/unit);
-   oval(x,y,r,r,APP.sel.has(i)?'#126be9':water?'#007aab':'#20462e');
-   g.fillStyle='white';g.textAlign='center';g.textBaseline='middle';g.font='bold '+(r*1.18)+'px sans-serif';g.fillText(i+1,x,y);
-  }
-  if(tool)hit=e=>{
-   const rect=cv.getBoundingClientRect(),x=(e.clientX-rect.left-w/2)/unit,y=(e.clientY-rect.top-h/2+5)/unit;
-   const u=x*c+y*s/.62,v=-x*s+y*c/.62,i=Math.round(v+(n-1)/2);
-   if(Math.abs(u)<=X&&i>=0&&i<n)APP.toggle(i);
-  };
- }
- const paint=()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>views.forEach(draw))};
- const observer=new ResizeObserver(paint);views.forEach(v=>observer.observe(v.box));
- const events=new AbortController();
- const on=(el,name,fn)=>el.addEventListener(name,e=>{e.stopImmediatePropagation();fn(e)},{capture:true,signal:events.signal});
- on(stage,'pointerdown',e=>{if(e.target.closest('button'))return;pointer={x:e.clientX,y:e.clientY,a:angle};stage.setPointerCapture(e.pointerId)});
- on(stage,'pointermove',e=>{if(pointer){angle=pointer.a+(e.clientX-pointer.x)*.009;paint()}});
- on(stage,'pointerup',e=>{if(pointer&&Math.hypot(e.clientX-pointer.x,e.clientY-pointer.y)<6)hit?.(e);pointer=null});
- on(stage,'pointercancel',()=>pointer=null);
- for(const [id,f] of [['zin',1.2],['zout',1/1.2],['zre',0]])on($('#'+id),'click',()=>{if(f)zoom=clamp(zoom*f,.6,2);else{angle=-.53;zoom=1}paint()});
- const light={light:true,build:paint,setDay:paint,grow:paint};
- Object.defineProperty(APP,'G',{configurable:true,get:()=>light,set(real){
-  events.abort();observer.disconnect();cancelAnimationFrame(frame);views.forEach(v=>v.cv.remove());
-  gl.hidden=false;gl.style.display='';labels.style.display='';
-  Object.defineProperty(APP,'G',{value:real,writable:true,configurable:true});
- }});
- paint();
-}
-APP.loadFailed=lightPlot;
-$('#gl').addEventListener('webglcontextlost',lightPlot);
-window.addEventListener('error',e=>{if(!APP.G&&/\/scene\.js(?:\?|$)/.test(e.filename||e.target?.src||''))lightPlot()},true);
+APP.loadFailed=()=>{const l=$('#load');if(l){l.style.opacity=1;l.textContent='3D maket yuklanmadi. Reja va maslahatlar ishlayveradi.'}};
 
 
 /* ---------- sahifalar: hash router, pastki menyu, surish ---------- */
@@ -624,6 +533,6 @@ if(window.gsap&&!RM.matches)APP.introDelay=.7;
 FC=synth(cityObj());NOW=nowSynth(FC[0]);APP.V=FC;plan();
 setInterval(()=>{if(!live&&FC[0])NOW=nowSynth(FC[0]);if(APP.mode==='now'&&APP.day===0)refresh(false)},60000);
 loadCity();
-setTimeout(()=>{if(!APP.G)APP.loadFailed()},6500);
+setTimeout(()=>{if(!APP.G)APP.loadFailed()},25000);
 (document.fonts?document.fonts.ready:Promise.resolve()).then(intro,intro);
 }
