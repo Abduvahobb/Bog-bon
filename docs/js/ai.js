@@ -177,7 +177,7 @@
   const PHOTO_ERR = 'Bu rasm ochilmadi. Boshqa rasm tanlang (JPG yoki PNG) yoki qayta suratga oling.';
   function showImg(x) {
     img = x;
-    prev.innerHTML = '<img src="' + x.url + '" alt="Tanlangan rasm"><span>Rasm tayyor. Endi <b>Yuborish</b> ni bosing.</span><button type="button" id="aiprx" aria-label="Rasmni olib tashlash">×</button>';
+    prev.innerHTML = (x.url ? '<img src="' + x.url + '" alt="Tanlangan rasm">' : '<b class="aiph" aria-hidden="true">📷</b>') + '<span>Rasm tayyor. Endi <b>Yuborish</b> ni bosing.</span><button type="button" id="aiprx" aria-label="Rasmni olib tashlash">×</button>';
     prev.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
   function colors(g, w, h) {
@@ -217,7 +217,7 @@
       if (!hints.length) hints.push('barg asosan yashil, katta dogʻ koʻrinmadi');
     }
     const h = hints.join('; ');
-    return '<b>Rasmda:</b> ' + h.charAt(0).toUpperCase() + h.slice(1) + '.' +
+    return (c ? '<b>Rasmda:</b> ' + h.charAt(0).toUpperCase() + h.slice(1) + '.' : '<b>Rasm qabul qilindi.</b>') +
       '<br>Aniq aytishim uchun ' + (ks[0] ? 'bitta savolga' : '2 ta savolga') + ' javob bering (tugmani bosing):' + (ks[0] ? symButtons(ks[0], c) : cropButtons(c));
   }
 
@@ -261,7 +261,7 @@
       try {
         const ac = new AbortController(), to = setTimeout(() => ac.abort(), 90000);
         const r = await fetch(url(), { method: 'POST', headers: { 'content-type': 'application/json' }, signal: ac.signal,
-          body: JSON.stringify({ messages: H.slice(-10).map(m => ({ role: m.role, text: m.text })), context: context(), image: im ? { media_type: im.media_type, data: im.data } : null }) });
+          body: JSON.stringify({ messages: H.slice(-10).map(m => ({ role: m.role, text: m.text })), context: context(), image: im && im.data ? { media_type: im.media_type, data: im.data } : null }) });
         clearTimeout(to);
         const j = await r.json();
         if (j.text) { html = md(j.text); off = false; } else html = '<small>' + esc(j.error || 'AI javob bermadi') + '</small><br>';
@@ -284,7 +284,11 @@
     const f = file.files && file.files[0]; file.value = ''; if (!f) return;
     prev.innerHTML = '<span>Rasm ochilmoqda…</span>';
     try { showImg(await loadImage(f)); }
-    catch (e) { prev.innerHTML = ''; APP.toast(PHOTO_ERR + (e && e.message === 'HEIC' ? ' Bu rasm HEIC turida: kamera sozlamasida «JPG» ni tanlang.' : '') + ' <small>(' + esc(String(e && e.message || e)) + ')</small>'); }
+    catch (e) {
+      // rasmni koʻrsatib boʻlmasa ham yordamchi ishlaydi: ekin va belgi tugmalar bilan tanlanadi
+      if (/^image\//.test(f.type || 'image/')) { showImg({ media_type: '', data: null, url: '', colors: null }); APP.toast('Rasmni koʻrsatib boʻlmadi' + (e && e.message === 'HEIC' ? ' (HEIC turi)' : '') + ', lekin yordam beraman: <b>Yuborish</b> ni bosing va ekin hamda belgini tanlang.'); }
+      else { prev.innerHTML = ''; APP.toast(PHOTO_ERR + ' <small>(' + esc(String(e && e.message || e)) + ')</small>'); }
+    }
   });
   // Android ilova: rasm telefonning oʻzida ochiladi (kamera, galereya, HEIC, katta rasm)
   const N = window.BogbonNative;
