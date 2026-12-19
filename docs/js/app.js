@@ -609,8 +609,8 @@ renderFields();
 
 APP.applyPlan=(rows,pd)=>{snap();S.rows=rows.slice(0,S.n);S.pd=pd.slice(0,S.n);S.demo=false;fix();APP.sel.clear();save();refresh(true,S.rows.map((_,i)=>i))};
 APP.toast=toast;APP.esc=esc;
-const PAGES=['bugun','tomorqa','ishlar','hosil','hisob','himoya','bot'];
-const PN={bugun:'Bugun',tomorqa:'Tomorqa',ishlar:'Ish rejasi',hosil:'Hosil va taqvim',hisob:'Xarid va daromad',himoya:'Kasallik va zararkunandalar',bot:'AI yordamchi va Telegram'};
+const PAGES=['bugun','tomorqa','bot','ishlar','hosil','hisob','himoya'];
+const PN={bugun:'Bugun',tomorqa:'Tomorqa',ishlar:'Ish rejasi',hosil:'Hosil va taqvim',hisob:'Xarid va daromad',himoya:'Kasallik va zararkunandalar',bot:'Yordamchi'};
 const dockLinks=$$('#dock a'),pill=$('#pill');let curP='';APP.page='bugun';
 document.documentElement.classList.add('mp');
 function movePill(a,instant){if(!a)return;if(instant)pill.style.transition='none';pill.style.width=a.offsetWidth+'px';pill.style.transform='translateX('+a.offsetLeft+'px)';

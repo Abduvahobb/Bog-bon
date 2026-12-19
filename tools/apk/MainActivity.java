@@ -11,6 +11,13 @@ import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Matrix;
+import android.media.ExifInterface;
+import android.util.Base64;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -36,7 +43,9 @@ public class MainActivity extends Activity {
     private GeolocationPermissions.Callback geoCb;
     private String geoOrigin;
     private ValueCallback<Uri[]> fileCb;
-    private Uri camUri;
+    private Uri camUri, photoCam;
+    private volatile String photo;      // tayyor rasm (data:image/jpeg;base64,...) JS olib ketguncha
+    private volatile String photoErr;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -104,6 +113,7 @@ public class MainActivity extends Activity {
         });
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         setContentView(web);
+        if (b != null) { String pc = b.getString("photoCam"); if (pc != null) photoCam = Uri.parse(pc); }
         if (b != null) web.restoreState(b);
         else web.loadUrl("file:///android_asset/index.html");
     }
@@ -134,14 +144,95 @@ public class MainActivity extends Activity {
         if (code == 8 && fileCb != null) {
             Uri[] r = null;
             if (res == RESULT_OK) {
-                if (data != null && data.getData() != null) r = new Uri[]{data.getData()};
+                if (data != null && data.getData() != null) { r = new Uri[]{data.getData()}; dropCam(camUri, data.getData()); }
                 else if (camUri != null) r = new Uri[]{camUri};
             } else if (camUri != null) {
                 try { getContentResolver().delete(camUri, null, null); } catch (Exception e) { }
             }
             fileCb.onReceiveValue(r);
             fileCb = null;
+        } else if (code == 10) {
+            Uri u = null; Bitmap thumb = null;
+            if (res == RESULT_OK) {
+                if (data != null && data.getData() != null) { u = data.getData(); dropCam(photoCam, u); }
+                else if (photoCam != null) u = photoCam;
+                else if (data != null && data.getExtras() != null && data.getExtras().get("data") instanceof Bitmap) thumb = (Bitmap) data.getExtras().get("data");
+            } else dropCam(photoCam, null);
+            photoCam = null;
+            if (u == null && thumb == null) return;
+            final Uri fu = u; final Bitmap ft = thumb;
+            new Thread(new Runnable() { public void run() {
+                try { photo = "data:image/jpeg;base64," + encode(ft != null ? ft : decode(fu)); photoErr = null; }
+                catch (Throwable e) { photo = null; photoErr = "Rasmni ochib boʻlmadi. Boshqa rasm tanlang yoki qayta suratga oling."; }
+                runOnUiThread(new Runnable() { public void run() { web.evaluateJavascript("window.bogbonPhoto&&bogbonPhoto()", null); }});
+            }}).start();
         } else super.onActivityResult(code, res, data);
+    }
+
+    /* foydalanilmagan boʻsh kamera yozuvini galereyadan oʻchirish */
+    private void dropCam(Uri cam, Uri used) {
+        if (cam == null || cam.equals(used)) return;
+        try { getContentResolver().delete(cam, null, null); } catch (Exception e) { }
+    }
+
+    /* AI uchun rasm tanlash: kamera + galereya (ilova ichida oʻqiladi, HEIC va katta rasmlar ham) */
+    void openPhoto() {
+        Intent pick = new Intent(Intent.ACTION_GET_CONTENT);
+        pick.addCategory(Intent.CATEGORY_OPENABLE);
+        pick.setType("image/*");
+        Intent chooser = Intent.createChooser(pick, "Rasm: kamera yoki galereya");
+        photoCam = null;
+        try {
+            Intent cam = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+            if (cam.resolveActivity(getPackageManager()) != null) {
+                if (Build.VERSION.SDK_INT >= 29) {
+                    ContentValues cv = new ContentValues();
+                    cv.put(MediaStore.Images.Media.DISPLAY_NAME, "bogbon_" + System.currentTimeMillis() + ".jpg");
+                    cv.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
+                    photoCam = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, cv);
+                    if (photoCam != null) {
+                        cam.putExtra(MediaStore.EXTRA_OUTPUT, photoCam);
+                        cam.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    }
+                }
+                chooser.putExtra(Intent.EXTRA_INITIAL_INTENTS, new Intent[]{cam});
+            }
+        } catch (Exception e) { photoCam = null; }
+        try { startActivityForResult(chooser, 10); }
+        catch (Exception e) { dropCam(photoCam, null); photoCam = null; photoErr = "Kamera yoki galereya ochilmadi."; web.evaluateJavascript("window.bogbonPhoto&&bogbonPhoto()", null); }
+    }
+
+    private Bitmap decode(Uri u) throws Exception {
+        BitmapFactory.Options o = new BitmapFactory.Options();
+        o.inJustDecodeBounds = true;
+        try (InputStream in = getContentResolver().openInputStream(u)) { BitmapFactory.decodeStream(in, null, o); }
+        if (o.outWidth <= 0 || o.outHeight <= 0) throw new Exception("format");
+        int ss = 1, max = Math.max(o.outWidth, o.outHeight);
+        while (max / (ss * 2) >= 1280) ss *= 2;
+        BitmapFactory.Options d = new BitmapFactory.Options();
+        d.inSampleSize = ss;
+        Bitmap bm;
+        try (InputStream in = getContentResolver().openInputStream(u)) { bm = BitmapFactory.decodeStream(in, null, d); }
+        if (bm == null) throw new Exception("decode");
+        int rot = 0;
+        try (InputStream in = getContentResolver().openInputStream(u)) {
+            int or = new ExifInterface(in).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL);
+            rot = or == ExifInterface.ORIENTATION_ROTATE_90 ? 90 : or == ExifInterface.ORIENTATION_ROTATE_180 ? 180 : or == ExifInterface.ORIENTATION_ROTATE_270 ? 270 : 0;
+        } catch (Exception e) { }
+        float sc = Math.min(1f, 1024f / Math.max(bm.getWidth(), bm.getHeight()));
+        if (rot != 0 || sc < 1f) {
+            Matrix m = new Matrix(); m.postScale(sc, sc); if (rot != 0) m.postRotate(rot);
+            Bitmap r = Bitmap.createBitmap(bm, 0, 0, bm.getWidth(), bm.getHeight(), m, true);
+            if (r != bm) bm.recycle();
+            bm = r;
+        }
+        return bm;
+    }
+
+    private static String encode(Bitmap bm) {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        bm.compress(Bitmap.CompressFormat.JPEG, 85, out);
+        return Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP);
     }
 
     /* ---------- eslatma ---------- */
@@ -224,6 +315,12 @@ public class MainActivity extends Activity {
             }});
         }
         @JavascriptInterface
+        public void pickPhoto() { runOnUiThread(new Runnable() { public void run() { openPhoto(); } }); }
+        @JavascriptInterface
+        public String takePhoto() { String p = photo; photo = null; return p == null ? "" : p; }
+        @JavascriptInterface
+        public String photoError() { String e = photoErr; photoErr = null; return e == null ? "" : e; }
+        @JavascriptInterface
         public void disable() {
             prefs(MainActivity.this).edit().putBoolean("on", false).apply();
             schedule(MainActivity.this);
@@ -238,7 +335,7 @@ public class MainActivity extends Activity {
     }
 
     @Override
-    protected void onSaveInstanceState(Bundle o) { super.onSaveInstanceState(o); web.saveState(o); }
+    protected void onSaveInstanceState(Bundle o) { super.onSaveInstanceState(o); web.saveState(o); if (photoCam != null) o.putString("photoCam", photoCam.toString()); }
     @Override
     protected void onPause() { web.onPause(); super.onPause(); }
     @Override

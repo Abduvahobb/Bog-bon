@@ -142,17 +142,31 @@
 
   /* ---------- rasm: kichraytirish va ranglar tahlili ---------- */
   let img = null; // {media_type, data, url, colors}
-  function loadImage(f) {
+  // src: rasm manzili (blob: yoki data:). Katta rasm 1024 px gacha kichraytiriladi.
+  function loadSrc(src) {
     return new Promise((res, rej) => {
-      const r = new FileReader(); r.onerror = rej;
-      r.onload = () => { const im = new Image(); im.onerror = rej; im.onload = () => {
-        const M = 1024, s = Math.min(1, M / Math.max(im.width, im.height)), w = Math.round(im.width * s), h = Math.round(im.height * s);
-        const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d'); g.drawImage(im, 0, 0, w, h);
-        const u = cv.toDataURL('image/jpeg', .85);
-        res({ media_type: 'image/jpeg', data: u.split(',')[1], url: u, colors: colors(g, w, h) });
-      }; im.src = r.result; };
-      r.readAsDataURL(f);
+      const im = new Image(); im.onerror = () => rej(new Error('format'));
+      im.onload = () => {
+        try {
+          const M = 1024, s = Math.min(1, M / Math.max(im.naturalWidth, im.naturalHeight)), w = Math.max(1, Math.round(im.naturalWidth * s)), h = Math.max(1, Math.round(im.naturalHeight * s));
+          const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d'); g.drawImage(im, 0, 0, w, h);
+          const u = cv.toDataURL('image/jpeg', .85);
+          res({ media_type: 'image/jpeg', data: u.split(',')[1], url: u, colors: colors(g, w, h) });
+        } catch (e) { rej(e); }
+      };
+      im.src = src;
     });
+  }
+  function loadImage(f) {
+    if (f.type && !/^image\//.test(f.type)) return Promise.reject(new Error('type'));
+    const u = URL.createObjectURL(f);
+    return loadSrc(u).finally(() => URL.revokeObjectURL(u));
+  }
+  const PHOTO_ERR = 'Bu rasm ochilmadi. Boshqa rasm tanlang (JPG yoki PNG) yoki qayta suratga oling.';
+  function showImg(x) {
+    img = x;
+    prev.innerHTML = '<img src="' + x.url + '" alt="Tanlangan rasm"><span>Rasm tayyor. Endi <b>Yuborish</b> ni bosing.</span><button type="button" id="aiprx" aria-label="Rasmni olib tashlash">×</button>';
+    prev.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
   function colors(g, w, h) {
     const d = g.getImageData(0, 0, w, h).data; let n = 0, gr = 0, ye = 0, br = 0, wh = 0, bk = 0;
@@ -190,8 +204,9 @@
       if (c.yellow >= 15) hints.push('sargʻayish bor: azot yetishmasligi, ortiqcha suv, shira yoki kana');
       if (!hints.length) hints.push('barg asosan yashil, katta dogʻ koʻrinmadi');
     }
-    return 'Rasmdagi ranglar: yashil ' + c.green + '%, sariq ' + c.yellow + '%, qoʻngʻir ' + c.brown + '%, oq ' + c.white + '%. ' + hints.join('; ') + '.' +
-      '<br>Aniq aytishim uchun 2 ta savolga javob bering:' + (ks[0] ? symButtons(ks[0], c) : cropButtons(c));
+    const h = hints.join('; ');
+    return '<b>Rasmda:</b> ' + h.charAt(0).toUpperCase() + h.slice(1) + '.' +
+      '<br>Aniq aytishim uchun ' + (ks[0] ? 'bitta savolga' : '2 ta savolga') + ' javob bering (tugmani bosing):' + (ks[0] ? symButtons(ks[0], c) : cropButtons(c));
   }
 
   /* ---------- chat ---------- */
@@ -255,9 +270,23 @@
   txt.addEventListener('input', () => { txt.style.height = ''; txt.style.height = Math.min(txt.scrollHeight, 140) + 'px'; });
   file.addEventListener('change', async () => {
     const f = file.files && file.files[0]; file.value = ''; if (!f) return;
-    try { img = await loadImage(f); prev.innerHTML = '<img src="' + img.url + '" alt="Tanlangan rasm"><span>Rasm tayyor. Savol yozing yoki darhol yuboring.</span><button type="button" id="aiprx" aria-label="Rasmni olib tashlash">×</button>'; }
-    catch (e) { APP.toast && APP.toast('Rasmni ochib boʻlmadi'); }
+    prev.innerHTML = '<span>Rasm ochilmoqda…</span>';
+    try { showImg(await loadImage(f)); }
+    catch (e) { prev.innerHTML = ''; APP.toast(PHOTO_ERR); }
   });
+  // Android ilova: rasm telefonning oʻzida ochiladi (kamera, galereya, HEIC, katta rasm)
+  const N = window.BogbonNative;
+  if (N && N.pickPhoto) {
+    file.closest('label').addEventListener('click', e => { e.preventDefault(); N.pickPhoto(); });
+    window.bogbonPhoto = async () => {
+      const u = N.takePhoto(), er = N.photoError && N.photoError();
+      if (er) { APP.toast(er); return; }
+      if (!u) return;
+      prev.innerHTML = '<span>Rasm ochilmoqda…</span>';
+      try { showImg(await loadSrc(u)); } catch (e) { prev.innerHTML = ''; APP.toast(PHOTO_ERR); }
+    };
+    window.bogbonPhoto(); // ilova xotira tufayli qayta ochilgan boʻlsa, kutib turgan rasm
+  }
   prev.addEventListener('click', e => { if (e.target.id === 'aiprx') { img = null; prev.innerHTML = ''; } });
   $('#aiq').addEventListener('click', e => { const b = e.target.closest('button[data-q]'); if (b) send(b.dataset.q, null); });
   log.addEventListener('click', e => {

@@ -399,7 +399,7 @@ html.isdemo .demonote{display:flex}
 .ctab2 tr:not(.sec){display:grid;grid-template-columns:1fr auto;gap:6px 10px;padding:12px 2px;border-bottom:1px solid var(--line)}
 .ctab2 tr:not(.sec) td{border:0;padding:0}.ctab2 tr:not(.sec) td:first-child,.ctab2 tr:not(.sec) td.q{grid-column:1/-1}
 .ctab2 td.q:empty{display:none}.ctab2 td.c{align-self:end;white-space:normal;text-align:right}.ctab2 tr.sec th{display:block}}
-.apkdl .btn{justify-self:start;background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}.apkdl{display:grid;gap:6px;margin:14px 0 0;max-width:46ch}.apkdl small{font-size:13px;color:var(--mut);line-height:1.45}
+.apkdl .btn{justify-self:start;background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}.apkdl{display:grid;gap:6px;margin:14px 0 0;max-width:46ch}.apkdl small{font-size:13px;color:var(--mut);line-height:1.45}.bot .apkdl small{color:rgba(255,247,236,.78)}
 .ai .wrap{max-width:860px}.ailead{max-width:60ch;color:var(--mut);margin:8px 0 18px}
 .aibox{background:var(--card);border-radius:22px;box-shadow:inset 0 0 0 1px var(--line);padding:14px;display:grid;gap:10px}
 .aihead{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;color:var(--mut)}
@@ -420,10 +420,13 @@ html.isdemo .demonote{display:flex}
 .aiform{display:flex;gap:8px;align-items:flex-end}.aiform textarea{flex:1;min-height:48px;max-height:140px;resize:none;border-radius:14px;border:1px solid var(--line);background:var(--bg2,transparent);color:var(--ink);padding:12px;font:inherit;font-size:16px}
 .aiimg{display:grid;place-items:center;width:48px;height:48px;border-radius:14px;border:1px solid var(--line);cursor:pointer;flex:none}.aiimg svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8}
 .aiimg:focus-within{outline:2px solid var(--leaf);outline-offset:2px}.aiform .btn{min-height:48px;padding-inline:14px}.aiform textarea::placeholder{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+details.more{display:block;flex:1 1 100%}details.more>summary{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:999px;border:1px dashed var(--line);cursor:pointer;list-style:none;font:inherit;font-size:14px;color:var(--ink2,var(--ink))}
+details.more>summary::-webkit-details-marker{display:none}details.more>summary::after{content:"▾";font-size:12px}details.more[open]>summary::after{content:"▴"}
+details.more>div{display:flex;flex-wrap:wrap;gap:8px;width:100%;margin-top:4px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .remind{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:18px;background:var(--card);border-radius:18px;padding:14px 16px;box-shadow:inset 0 0 0 1px var(--line)}.remind p{margin:4px 0 0;font-size:14px;color:var(--mut)}.remind[hidden]{display:none}
 .spr{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:13px}.spr input{width:64px;min-height:36px;border-radius:8px;border:1px solid var(--line);background:var(--card);padding:2px 6px;font:inherit;color:var(--ink)}
-@media(max-width:480px){.dock a span{font-size:11px}}
+@media(max-width:480px){.dock a span{font-size:10.5px;letter-spacing:-.01em}}
 .ahead time small{display:block;font-weight:400;color:var(--mut)}
 .ahead li{grid-template-columns:120px minmax(0,1fr)}
 @media(max-width:560px){.ahead li{grid-template-columns:minmax(0,1fr)}}
@@ -467,16 +470,17 @@ html.isdemo .demonote{display:flex}
 <section class="soil" id="tuproq" data-s="bugun" data-page="bugun">
   <div class="anchor" id="a-soil" data-th="0.1" data-ph="1.22" data-k="1.18"></div>
   <div>
-    <h2>Qanday ishlaydi: tuproq namligi</h2>
-    <p>Maket yonidagi koʻk qatlam tuproqdagi suvni koʻrsatadi. Har kuni uning bir qismi bugʻlanadi, yomgʻir va qor esa toʻldiradi. Namlik yarmidan pastga tushgan kuni Bogʻbon sugʻorishni aytadi.</p>
+    <h2>Tuproqdagi suv</h2>
+    <p>Maketdagi koʻk qatlam: tuproqdagi suv. Namlik 50% dan pastga tushsa, sugʻorishni aytamiz.</p>
     <ol class="steps" id="steps"></ol>
   </div>
 </section>
 
 <section class="band tool" id="tomorqa" data-s="tomorqa" data-page="tomorqa"><div class="wrap">
   <div class="fields" role="group" aria-label="Mening dalalarim"><label class="field">Mening dalalarim<select id="fsel"></select></label>
-    <button class="tb" id="fnew" type="button">+ Yangi dala</button><button class="tb" id="fren" type="button">Nomini oʻzgartirish</button><button class="tb" id="fdel" type="button">Oʻchirish</button>
-    <button class="tb" id="fexp" type="button">Faylga saqlash</button><button class="tb" id="fimp" type="button">Fayldan ochish</button><input type="file" id="ffile" accept=".json,application/json" hidden></div>
+    <button class="tb" id="fnew" type="button">+ Yangi dala</button>
+    <details class="more"><summary>Boshqa amallar</summary><div><button class="tb" id="fren" type="button">Nomini oʻzgartirish</button><button class="tb" id="fdel" type="button">Oʻchirish</button>
+    <button class="tb" id="fexp" type="button">Faylga saqlash</button><button class="tb" id="fimp" type="button">Fayldan ochish</button></div></details><input type="file" id="ffile" accept=".json,application/json" hidden></div>
   <div class="thead">
     <h2>Tomorqangizni tuzing</h2>
     <div class="place"><label class="field">Viloyat<select id="region"></select></label><label class="field" id="cityf">Shahar yoki tuman<select id="city"></select></label><button class="tb geo" id="geo" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="10" r="3"/><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/></svg>Joyimni aniqlash</button></div>
@@ -511,14 +515,16 @@ html.isdemo .demonote{display:flex}
           <label class="field">Ekish sanasi<input type="date" id="pdate"><small>Boʻsh qolsa, mavsum boʻyicha qoʻyiladi</small></label>
         </div>
         <div class="tools">
+          <button class="tb pri2" id="auto">Qayerga nima ekishni maslahat ber</button>
           <button class="tb" id="sAll">Hammasini tanlash</button>
+          <button class="tb" id="undo">Ortga qaytarish</button>
+          <details class="more"><summary>Boshqa amallar</summary><div>
           <button class="tb" id="sOdd">Toq: 1, 3, 5…</button>
           <button class="tb" id="sEven">Juft: 2, 4, 6…</button>
           <button class="tb" id="sNone">Tanlovni bekor qilish</button>
-          <button class="tb" id="undo">Ortga qaytarish</button>
           <button class="tb" id="demo">Namuna reja</button>
           <button class="tb" id="clear">Rejani tozalash</button>
-          <button class="tb pri2" id="auto">Qayerga nima ekishni maslahat ber</button>
+          </div></details>
         </div>
         <div class="cntbar" id="cntbar" hidden><span id="cntl"></span><div class="step"><button class="sb" id="cntm" aria-label="Egatni kamaytirish">−</button><button class="cntv" id="cntv" title="Raqamni yozish uchun bosing"></button><button class="sb" id="cntp" aria-label="Egat qoʻshish">+</button></div></div>
         <div class="autop" id="autop" hidden></div>
@@ -611,7 +617,7 @@ html.isdemo .demonote{display:flex}
 <nav class="pnav wrap" id="pnav" aria-label="Sahifalar orasida"></nav>
 </main>
 <div class="toast" id="toast" role="status" hidden></div>
-<nav class="dock" id="dock" aria-label="Sahifalar"><span class="pill" id="pill" aria-hidden="true"></span><a href="#bugun" data-s="bugun"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z"/></svg><span>Bugun</span></a><a href="#tomorqa" data-s="tomorqa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v13H3z"/><path d="M3 12h18M3 16h18M8 7v13M16 7v13"/></svg><span>Tomorqa</span></a><a href="#ishlar" data-s="ishlar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 6 1.5 1.5L7.5 5M3.5 12l1.5 1.5L7.5 11M3.5 18l1.5 1.5L7.5 17"/></svg><span>Ishlar</span></a><a href="#hosil" data-s="hosil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20c-4.4 0-7-2.9-7-6.6C5 9.6 8 7 12 7s7 2.6 7 6.4c0 3.7-2.6 6.6-7 6.6z"/><path d="M12 7c0-2 1-3.5 3-4M9.5 7.5 12 9l2.5-1.5"/></svg><span>Hosil</span></a><a href="#hisob" data-s="hisob"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h2M12 11h2M16 11h0M8 15h2M12 15h2M8 18h6"/></svg><span>Hisob</span></a><a href="#himoya" data-s="himoya"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 4.6 3 8.2 7 10 4-1.8 7-5.4 7-10V6z"/><path d="m9 12 2 2 4-4"/></svg><span>Himoya</span></a><a href="#bot" data-s="bot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4 3 11l6 2 2 6 3-4 4 3z"/><path d="m9 13 7-5"/></svg><span>AI</span></a></nav>
+<nav class="dock" id="dock" aria-label="Sahifalar"><span class="pill" id="pill" aria-hidden="true"></span><a href="#bugun" data-s="bugun"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z"/></svg><span>Bugun</span></a><a href="#tomorqa" data-s="tomorqa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v13H3z"/><path d="M3 12h18M3 16h18M8 7v13M16 7v13"/></svg><span>Tomorqa</span></a><a href="#bot" data-s="bot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-7l-4 3.5V16H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/><path d="M9 10.5h.01M12 10.5h.01M15 10.5h.01"/></svg><span>Yordam</span></a><a href="#ishlar" data-s="ishlar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 6 1.5 1.5L7.5 5M3.5 12l1.5 1.5L7.5 11M3.5 18l1.5 1.5L7.5 17"/></svg><span>Ishlar</span></a><a href="#hosil" data-s="hosil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20c-4.4 0-7-2.9-7-6.6C5 9.6 8 7 12 7s7 2.6 7 6.4c0 3.7-2.6 6.6-7 6.6z"/><path d="M12 7c0-2 1-3.5 3-4M9.5 7.5 12 9l2.5-1.5"/></svg><span>Hosil</span></a><a href="#hisob" data-s="hisob"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h2M12 11h2M16 11h0M8 15h2M12 15h2M8 18h6"/></svg><span>Hisob</span></a><a href="#himoya" data-s="himoya"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 4.6 3 8.2 7 10 4-1.8 7-5.4 7-10V6z"/><path d="m9 12 2 2 4-4"/></svg><span>Himoya</span></a></nav>
 <footer class="band"><div class="wrap"><span>Bogʻbon, tomorqa maslahatchisi. Sugʻorish ob-havo va ekin bosqichi boʻyicha hisoblanadi; hosil, oʻgʻit va xavflar taxminiy.</span><span>3D modellar: <a href="https://quaternius.com">Quaternius</a>, CC0. Ovozlar kodda yaratilgan.</span></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>

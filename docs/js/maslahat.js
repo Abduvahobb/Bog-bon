@@ -94,7 +94,15 @@
     ev.sort((a, b) => a.j - b.j);
     APP.aheadEv = ev;
     const dOf = j => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + j); return d; };
-    el.innerHTML = ev.length ? ev.slice(0, 10).map(x => '<li class="k-' + x.kind + '"><time>' + (x.j === 1 ? 'Ertaga' : x.j + ' kundan keyin') + '<small>' + fdD(dOf(x.j)) + '</small></time><div><b>' + esc(x.t) + '</b><p>' + esc(x.d) + '</p></div></li>').join('') :
+    // bir xil ogohlantirish (masalan, bir necha kun qor) bitta qatorga yigʻiladi
+    const shown = [];
+    for (const x of ev) {
+      const g = shown.find(y => y.kind === x.kind && y.d === x.d && y.kind !== 'ogit');
+      if (g) { g.more.push(x.j); continue; }
+      shown.push(Object.assign({}, x, { more: [] }));
+    }
+    for (const g of shown) if (g.more.length) { g.t = g.t.split(':')[0] + ' kutilmoqda'; g.d = 'Kunlari: ' + [g.j].concat(g.more).map(j => fdD(dOf(j))).join(', ') + '. ' + g.d; }
+    el.innerHTML = shown.length ? shown.slice(0, 8).map(x => '<li class="k-' + x.kind + '"><time>' + (x.j === 1 ? 'Ertaga' : x.j + ' kundan keyin') + '<small>' + fdD(dOf(x.j)) + '</small></time><div><b>' + esc(x.t) + '</b><p>' + esc(x.d) + '</p></div></li>').join('') :
       '<li><time>16 kun</time><div><b>Yaqin 2 haftada xavfli holat koʻrinmayapti</b><p>Prognoz har kuni yangilanadi; oʻzgarsa shu yerda va Telegram botda aytamiz.</p></div></li>';
   }
   const prev = APP.renderCalc;
