@@ -142,25 +142,37 @@
 
   /* ---------- rasm: kichraytirish va ranglar tahlili ---------- */
   let img = null; // {media_type, data, url, colors}
-  // src: rasm manzili (blob: yoki data:). Katta rasm 1024 px gacha kichraytiriladi.
+  // rasm (Image yoki ImageBitmap) -> 1024 px JPEG + ranglar. Kanvas ishlamasa ham rasm qabul qilinadi.
+  function fromBitmap(im, w0, h0, src) {
+    try {
+      const s = Math.min(1, 1024 / Math.max(w0, h0)), w = Math.max(1, Math.round(w0 * s)), h = Math.max(1, Math.round(h0 * s));
+      const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d'); g.drawImage(im, 0, 0, w, h);
+      const u = cv.toDataURL('image/jpeg', .85);
+      let c = null; try { c = colors(g, w, h); } catch (e) { }
+      return { media_type: 'image/jpeg', data: u.split(',')[1], url: u, colors: c };
+    } catch (e) {
+      if (src && /^data:image\/jpeg;base64,/.test(src)) return { media_type: 'image/jpeg', data: src.split(',')[1], url: src, colors: null };
+      throw new Error('kanvas');
+    }
+  }
   function loadSrc(src) {
     return new Promise((res, rej) => {
       const im = new Image(); im.onerror = () => rej(new Error('format'));
-      im.onload = () => {
-        try {
-          const M = 1024, s = Math.min(1, M / Math.max(im.naturalWidth, im.naturalHeight)), w = Math.max(1, Math.round(im.naturalWidth * s)), h = Math.max(1, Math.round(im.naturalHeight * s));
-          const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d'); g.drawImage(im, 0, 0, w, h);
-          const u = cv.toDataURL('image/jpeg', .85);
-          res({ media_type: 'image/jpeg', data: u.split(',')[1], url: u, colors: colors(g, w, h) });
-        } catch (e) { rej(e); }
-      };
+      im.onload = () => { try { res(fromBitmap(im, im.naturalWidth, im.naturalHeight, src)); } catch (e) { rej(e); } };
       im.src = src;
     });
   }
-  function loadImage(f) {
-    if (f.type && !/^image\//.test(f.type)) return Promise.reject(new Error('type'));
+  async function loadImage(f) {
+    if (f.type && !/^image\//.test(f.type)) throw new Error('turi: ' + f.type);
     const u = URL.createObjectURL(f);
-    return loadSrc(u).finally(() => URL.revokeObjectURL(u));
+    try { return await loadSrc(u); }
+    catch (e) {
+      if (window.createImageBitmap) {
+        try { const bm = await createImageBitmap(f); return fromBitmap(bm, bm.width, bm.height); } catch (x) { }
+      }
+      if (/hei[cf]/i.test(f.type + f.name)) throw new Error('HEIC');
+      throw e;
+    } finally { URL.revokeObjectURL(u); }
   }
   const PHOTO_ERR = 'Bu rasm ochilmadi. Boshqa rasm tanlang (JPG yoki PNG) yoki qayta suratga oling.';
   function showImg(x) {
@@ -195,9 +207,9 @@
   function photoOffline(c, q) {
     const t = norm(q), ks = cropsIn(t);
     if (q && (has(t, /dog|gubor|sargay|kemir|teshik|hasharot|shira|sol|chiri|qongiz|qurt|kana/))) return answer(q);
-    const plant = c.green + c.yellow + c.brown;
     const hints = [];
-    if (plant < 15) hints.push('rasmda oʻsimlik kam koʻrinyapti: bargni yaqindan, kunduzgi yorugʻda oling');
+    if (!c) hints.push('rasm qabul qilindi');
+    else if (c.green + c.yellow + c.brown < 15) hints.push('rasmda oʻsimlik kam koʻrinyapti: bargni yaqindan, kunduzgi yorugʻda oling');
     else {
       if (c.white >= 8 && c.green >= 20) hints.push('oq qism bor: un-shudring yoki oqqanot boʻlishi mumkin');
       if (c.brown >= 5) hints.push('qoʻngʻir dogʻlar bor: fitoftoroz, alternarioz yoki kuyish boʻlishi mumkin');
@@ -272,7 +284,7 @@
     const f = file.files && file.files[0]; file.value = ''; if (!f) return;
     prev.innerHTML = '<span>Rasm ochilmoqda…</span>';
     try { showImg(await loadImage(f)); }
-    catch (e) { prev.innerHTML = ''; APP.toast(PHOTO_ERR); }
+    catch (e) { prev.innerHTML = ''; APP.toast(PHOTO_ERR + (e && e.message === 'HEIC' ? ' Bu rasm HEIC turida: kamera sozlamasida «JPG» ni tanlang.' : '') + ' <small>(' + esc(String(e && e.message || e)) + ')</small>'); }
   });
   // Android ilova: rasm telefonning oʻzida ochiladi (kamera, galereya, HEIC, katta rasm)
   const N = window.BogbonNative;
@@ -283,7 +295,7 @@
       if (er) { APP.toast(er); return; }
       if (!u) return;
       prev.innerHTML = '<span>Rasm ochilmoqda…</span>';
-      try { showImg(await loadSrc(u)); } catch (e) { prev.innerHTML = ''; APP.toast(PHOTO_ERR); }
+      try { showImg(await loadSrc(u)); } catch (e) { prev.innerHTML = ''; APP.toast(PHOTO_ERR + ' <small>(ilova: ' + esc(String(e && e.message || e)) + ')</small>'); }
     };
     window.bogbonPhoto(); // ilova xotira tufayli qayta ochilgan boʻlsa, kutib turgan rasm
   }

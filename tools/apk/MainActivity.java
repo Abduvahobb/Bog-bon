@@ -85,6 +85,13 @@ public class MainActivity extends Activity {
             /* AI yordamchiga rasm: kamera yoki galereya */
             @Override
             public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams fp) {
+                // rasm: har doim ilovaning oʻz yoʻli (Java ochadi), sayt fayl tanlovchisi ishlatilmaydi
+                String[] acc = fp != null ? fp.getAcceptTypes() : null;
+                if (acc != null && acc.length > 0 && acc[0] != null && acc[0].startsWith("image")) {
+                    cb.onReceiveValue(null);
+                    openPhoto();
+                    return true;
+                }
                 if (fileCb != null) fileCb.onReceiveValue(null);
                 fileCb = cb; camUri = null;
                 Intent pick = new Intent(Intent.ACTION_GET_CONTENT);
