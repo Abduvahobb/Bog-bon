@@ -8,7 +8,7 @@ HERE="$(cd "$(dirname "$0")" && pwd)"; TPL="$HERE"
 GAME="$(cd "$1" && pwd)"; OUT="$2"; KS="${3:-}"; PASS="${4:-android123}"
 : "${APP_ID:?set APP_ID}"; : "${APP_NAME:?set APP_NAME}"
 W="$(mktemp -d)"; T="${APK_TOOLS:-$HOME/.cache/bogbon-apk}"; mkdir -p "$T"
-dl(){ [ -s "$T/$1" ] || curl -sSLf -o "$T/$1" "$2"; }
+dl(){ [ -s "$T/$1" ] || curl -sSLf --retry 6 --retry-all-errors --retry-delay 15 -o "$T/$1" "$2"; }
 dl dx.jar      https://repo1.maven.org/maven2/com/jakewharton/android/repackaged/dalvik-dx/16.0.1/dalvik-dx-16.0.1.jar
 dl apksig.jar  https://repo1.maven.org/maven2/com/android/tools/build/apksig/2.3.0/apksig-2.3.0.jar
 dl android.jar https://raw.githubusercontent.com/Sable/android-platforms/master/android-30/android.jar

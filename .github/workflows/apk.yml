@@ -31,6 +31,12 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      - name: Asboblar keshi
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/bogbon-apk
+          key: apk-tools-v1
+
       - name: Pillow
         run: pip install -q pillow
 
