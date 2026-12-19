@@ -41,5 +41,11 @@ h=h.replace('<script type="module" src="js/scene.js"></script>','<script src="js
 h=h.replace('<script src="js/audio.js"></script>','<script>window.BOGBON_APP=true</script>\n<script src="js/audio.js"></script>')
 assert 'cdn.jsdelivr' not in h and 'googleapis' not in h and 'type="module"' not in h
 open(W+'/index.html','w').write(h)
+# internetsiz ishlash (PWA): hamma fayllarni keshlaydigan service worker
+import hashlib
+fl=sorted(os.path.relpath(os.path.join(d,f),W) for d,_,fs in os.walk(W) for f in fs if not f.startswith('.') and f!='sw.js' and f!='CREDITS.txt')
+hv=hashlib.sha256(b''.join(open(os.path.join(W,f),'rb').read() for f in fl)).hexdigest()[:12]
+sw=open(ROOT+'/tools/sw.js').read().replace('__VER__',hv).replace('__FILES__',json.dumps(['./']+fl))
+open(W+'/sw.js','w').write(sw)
 tot=sum(os.path.getsize(os.path.join(d,f)) for d,_,fs in os.walk(W) for f in fs)
 print('www ready', round(tot/1e6,2),'MB')

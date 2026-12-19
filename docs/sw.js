@@ -1,0 +1,10 @@
+/* Bogʻbon: saytni bir marta ochgandan keyin internetsiz ham ochiladi. Fayllar roʻyxati build_docs.py da qoʻyiladi. */
+const C = 'bogbon-017eb8de0276', FILES = ["./", "fonts.css", "fonts/golos-text-latin-400-normal.woff2", "fonts/golos-text-latin-500-normal.woff2", "fonts/golos-text-latin-600-normal.woff2", "fonts/golos-text-latin-700-normal.woff2", "fonts/golos-text-latin-ext-400-normal.woff2", "fonts/golos-text-latin-ext-500-normal.woff2", "fonts/golos-text-latin-ext-600-normal.woff2", "fonts/golos-text-latin-ext-700-normal.woff2", "fonts/unbounded-latin-500-normal.woff2", "fonts/unbounded-latin-700-normal.woff2", "fonts/unbounded-latin-800-normal.woff2", "fonts/unbounded-latin-ext-500-normal.woff2", "fonts/unbounded-latin-ext-700-normal.woff2", "fonts/unbounded-latin-ext-800-normal.woff2", "icon-192.png", "icon-512.png", "index.html", "js/agro.js", "js/ai.js", "js/app.js", "js/audio.js", "js/config.js", "js/hisob.js", "js/maslahat.js", "js/models.js", "js/scene.js", "js/vendor/ScrollTrigger.min.js", "js/vendor/SplitText.min.js", "js/vendor/gsap.min.js", "manifest.json", "og.png"];
+self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
+self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('bogbon-') && k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
+self.addEventListener('fetch', e => {
+  const r = e.request, u = new URL(r.url);
+  if (r.method !== 'GET' || u.origin !== location.origin) return; // ob-havo va AI soʻrovlari toʻgʻridan-toʻgʻri tarmoqqa
+  if (r.mode === 'navigate') { e.respondWith(fetch(r).then(x => { const y = x.clone(); caches.open(C).then(c => c.put('./', y)); return x; }).catch(() => caches.match('./'))); return; }
+  e.respondWith(caches.match(r, { ignoreSearch: true }).then(hit => hit || fetch(r).then(x => { if (x.ok) { const y = x.clone(); caches.open(C).then(c => c.put(r, y)); } return x; })));
+});

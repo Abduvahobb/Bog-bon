@@ -670,3 +670,5 @@ setTimeout(()=>{if(!APP.G)APP.loadFailed()},25000);
 
 /* APK ichida yuklab olish tugmasi kerak emas */
 if(location.protocol==='file:'){const e=document.getElementById('apkdl');if(e)e.hidden=true}
+/* internetsiz ishlash: saytda (https) service worker; APK ichida fayllar allaqachon telefonda */
+if('serviceWorker' in navigator&&isSecureContext&&location.protocol!=='file:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
