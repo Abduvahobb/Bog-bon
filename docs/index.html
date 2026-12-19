@@ -356,7 +356,7 @@ html.isdemo .demonote{display:flex}
 .toast[hidden]{display:none}.toast .tb{background:var(--card);color:var(--ink);min-height:36px;padding:6px 12px}
 .tasks li.up time{color:var(--mut)}
 .nav .snd{opacity:.7}.nav .snd[aria-pressed=true]{opacity:1}
-@media(max-width:960px){.adv{order:-1}.main>div:first-child{display:flex;flex-direction:column}.main>div:first-child>.finder{order:3;margin-top:14px}}
+@media(max-width:960px){.adv{order:-1}.main>div:first-child{display:flex;flex-direction:column}.main>div:first-child>.finder{order:-2;margin-top:4px}.main>div:first-child>.stage{order:-1}}
 @media(max-width:560px){.place .field{flex:1 1 100%}}
 @media(prefers-reduced-motion:reduce){.nudge{animation:none}}
 .tgnote a{color:#fff7ec;font-weight:600;text-underline-offset:3px}
@@ -489,7 +489,7 @@ details.more>div{display:flex;flex-wrap:wrap;gap:8px;width:100%;margin-top:4px}
   <p class="demonote"><span>Hozir namuna reja koʻrsatilyapti. Oʻzingizning qatorlaringizni kiriting yoki namunani oʻzgartiring.</span><button type="button" class="tb" data-fresh>Boʻsh rejadan boshlash</button></p>
   <div class="main">
     <div>
-      <div class="finder"><span class="fl" id="fl">Qor yoki yomgʻir qachon? Tugmani bosing: Bogʻbon prognozdan oʻsha kunni topib koʻrsatadi</span><div class="chips" id="chips" role="group" aria-labelledby="fl"></div><p class="wnote" id="wnote" aria-live="polite"></p></div>
+      <div class="finder"><span class="fl" id="fl">Yomgʻir, qor, ayoz qachon? Tugmani bosing: maketda oʻsha kunni koʻrasiz</span><div class="chips" id="chips" role="group" aria-labelledby="fl"></div><p class="wnote" id="wnote" aria-live="polite"></p></div>
       <div class="anchor stage" id="a-tool" data-th="-0.5" data-ph="1.0" data-k="1.02" aria-label="Tomorqaning 3D maketi: suring va aylantiring, qatorni bosib tanlang">
         <div class="zoom"><button id="zin" aria-label="Yaqinlashtirish">+</button><button id="zout" aria-label="Uzoqlashtirish">−</button><button id="zre" aria-label="Koʻrinishni tiklash">⟲</button></div>
         <div class="badge" id="badge"></div>

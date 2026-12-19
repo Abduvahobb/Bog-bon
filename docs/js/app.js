@@ -111,7 +111,7 @@ function synth(city){
 }
 async function fetchLive(city){
  const u='https://api.open-meteo.com/v1/forecast?latitude='+city.lat+'&longitude='+city.lon+'&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum,wind_speed_10m_max,et0_fao_evapotranspiration,precipitation_probability_max&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,precipitation,wind_speed_10m&timezone=auto&past_days=92&forecast_days=16&current=temperature_2m,weather_code,wind_speed_10m,is_day&wind_speed_unit=ms';
- const ac=new AbortController(),t=setTimeout(()=>ac.abort(),window.BOGBON_APP?12000:5000);
+ const ac=new AbortController(),t=setTimeout(()=>ac.abort(),15000);
  try{
   const j=await(await fetch(u,{signal:ac.signal})).json();const D=j.daily,C=j.current;
   const ty=(code,sn)=>sn>0||[71,73,75,77,85,86].includes(code)?'snow':(code>=51&&code<=67)||(code>=80&&code<=82)||code>=95?'rain':code<=1?'sun':'cloud';
@@ -141,13 +141,13 @@ APP.night=()=>APP.mode==='now'&&APP.day===0&&NOW?NOW.night:0;
 /* ob-havo turlari: tugma bosilganda prognozdan shu holat bo'ladigan kun topiladi */
 const FIND=[
  ['now','Hozir',null],
- ['sun','Quyosh',f=>f.type==='sun'&&f.tx<35],
- ['cloud','Bulut',f=>f.type==='cloud'],
  ['rain','Yomgʻir',f=>f.type==='rain'],
  ['snow','Qor',f=>f.type==='snow'],
  ['frost','Ayoz',f=>f.tn<=-1],
  ['heat','Jazirama',f=>f.tx>=35],
- ['wind','Shamol',f=>f.wind>=9]];
+ ['wind','Shamol',f=>f.wind>=9],
+ ['sun','Quyosh',f=>f.type==='sun'&&f.tx<35],
+ ['cloud','Bulut',f=>f.type==='cloud']];
 const FNAME={sun:'quyoshli kun',cloud:'bulutli kun',rain:'yomgʻir',snow:'qor',frost:'ayoz',heat:'jazirama',wind:'kuchli shamol'};
 /* 16 kunda bo'lmasa, iqlim bo'yicha odatda qaysi oylarda bo'lishini aytamiz */
 const CLM={snow:m=>(TX[m]+TN[m])/2+cityObj().dt<=3,frost:m=>TN[m]+cityObj().dt<=0,heat:m=>TX[m]+cityObj().dt>=33.5,rain:m=>PP[m]>=.25};
@@ -258,7 +258,7 @@ const wcount=i=>S.rows.reduce((n,k,j)=>n+(k&&APP.PL[j][i].w>0?1:0),0);
 function renderWeek(){const V=APP.V;
  $('#week').innerHTML=V.map((f,i)=>{const n=wcount(i);
   return '<button class="day" data-d="'+i+'" aria-pressed="'+(i===APP.day)+'"><b>'+dname(i)+'</b><span>'+fd(f.d)+'</span>'+icon(f)+'<span class="t">'+deg(f.tx)+' / '+deg(f.tn)+'</span><span>'+(f.pr>0?(f.type==='snow'?'Qor':'Yomgʻir')+(live?' '+f.pr+' mm':' boʻlishi mumkin'):tlabel[f.type])+'</span><span class="w">'+(n?n+' qator sugʻoriladi':'Sugʻorish kerak emas')+'</span></button>'}).join('');
- document.documentElement.classList.toggle('est',!live);$('#src').innerHTML=live?'<b>Jonli prognoz, 16 kun</b>: Open-Meteo, '+esc(place())+'. Yangilandi: '+liveAt+'.':(window.BOGBON_APP?(liveTry?'<b>Prognoz yuklanmoqda…</b> '+esc(place())+'.':'<b>Internetga ulanib boʻlmadi.</b> Quyidagi kunlar haqiqiy prognoz emas: '+esc(place())+' uchun koʻp yillik oʻrtacha ob-havo. Unga qarab ish rejalamang; internet yoqilgach, haqiqiy prognoz oʻzi yuklanadi.'):'<b>Taxminiy ob-havo, haqiqiy prognoz emas</b>: '+esc(place())+' uchun koʻp yillik oʻrtacha. Jonli prognoz yuklanmadi; sahifani keyinroq yangilang.');
+ document.documentElement.classList.toggle('est',!live);$('#src').innerHTML=live?(cachedAt?'<b>Oxirgi yuklangan prognoz</b> ('+(d=>fd(d)+', '+d.getHours()+':'+String(d.getMinutes()).padStart(2,'0'))(new Date(cachedAt))+'): '+esc(place())+'. Internet yoqilgach yangilanadi.':'<b>Jonli prognoz, 16 kun</b>: Open-Meteo, '+esc(place())+'. Yangilandi: '+liveAt+'.')+(cityObj().geo?' Ob-havo tomorqangiz turgan nuqta uchun.':' Bu tuman markazi ob-havosi. <b>Aniqroq boʻlishi uchun tomorqangizda turib «Joyimni aniqlash» ni bosing.</b>'):(window.BOGBON_APP?(liveTry?'<b>Prognoz yuklanmoqda…</b> '+esc(place())+'.':'<b>Internetga ulanib boʻlmadi.</b> Quyidagi kunlar haqiqiy prognoz emas: '+esc(place())+' uchun koʻp yillik oʻrtacha ob-havo. Unga qarab ish rejalamang; internet yoqilgach, haqiqiy prognoz oʻzi yuklanadi.'):'<b>Taxminiy ob-havo, haqiqiy prognoz emas</b>: '+esc(place())+' uchun koʻp yillik oʻrtacha. Jonli prognoz yuklanmadi; sahifani keyinroq yangilang.');
 }
 function renderRows(){
  $('#nval').textContent=S.n;if(document.activeElement!==$('#len'))$('#len').value=S.len;$('#ew').value=String(S.ew);$('#last').value=S.last;fillCities();
@@ -482,7 +482,7 @@ $('#geo').onclick=()=>{const n=$('#geonote');if(!navigator.geolocation){n.textCo
  navigator.geolocation.getCurrentPosition(p=>{const id=geoId(p.coords.latitude,p.coords.longitude),c=cityById(id);
   if(!c){n.textContent='Joylashuv Oʻzbekistondan tashqarida. Roʻyxatdan tumanni tanlang.';return}
   S.city=id;save();n.textContent='Ob-havo aniq nuqtangiz uchun olinadi (eng yaqin tuman: '+c.near+').';sfx('tick');loadCity()},
-  err=>{n.textContent=err.code===1?'Joylashuvga ruxsat berilmadi. Roʻyxatdan tumanni tanlang.':'Joylashuvni aniqlab boʻlmadi. Roʻyxatdan tumanni tanlang.'},{enableHighAccuracy:false,timeout:15000,maximumAge:6e5})};
+  err=>{n.textContent=err.code===1?'Joylashuvga ruxsat berilmadi. Roʻyxatdan tumanni tanlang.':'Joylashuvni aniqlab boʻlmadi. Roʻyxatdan tumanni tanlang.'},{enableHighAccuracy:true,timeout:20000,maximumAge:6e5})};
 let lastKind='';
 function refresh(build,growRows){
  document.documentElement.classList.toggle('isdemo',!!S.demo);
@@ -561,11 +561,17 @@ $('#chips').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=
  APP.day=i;APP.mode='day';APP.pick=k;const f=V[i],more=h.filter(j=>j!==i),nm=FNAME[k];
  nt.innerHTML='<b>'+esc(nm[0].toUpperCase()+nm.slice(1)+': '+(i===0?'bugun':i===1?'ertaga':WD[f.d.getDay()].toLowerCase())+', '+fd(f.d))+'</b>'+(i>1?', '+i+' kundan keyin':'')+'. '+(more.length?'Yana: '+more.slice(0,4).map(j=>sd(V[j].d)).join(', ')+(more.length>4?' va yana '+(more.length-4)+' kun':'')+'. Qayta bossangiz, keyingisiga oʻtadi.':'Yaqin '+V.length+' kunda boshqa yoʻq.');
  sfx('tick');refresh(true);showDay();toStage()};
+/* oxirgi haqiqiy prognoz telefonda saqlanadi: internet sekin yoki yoʻq boʻlsa, oʻrtacha emas, shu ishlatiladi */
+const wxKey=id=>'bogbon.wx.'+id;let cachedAt=0;
+function saveWx(c,r){try{const t0=dnOfD(new Date())-1;localStorage.setItem(wxKey(c.id),JSON.stringify({at:Date.now(),days:r.days,now:r.now,hours:(r.hours||[]).filter(h=>h.dn>=t0)}))}catch(e){}}
+function loadWx(c){try{const o=JSON.parse(localStorage.getItem(wxKey(c.id))||'null');if(!o||Date.now()-o.at>4*864e5)return null;
+ const today=new Date();today.setHours(0,0,0,0);const days=o.days.map(f=>Object.assign({},f,{d:new Date(f.d)})).filter(f=>+f.d>=+today);
+ if(days.length<5)return null;return{days,now:null,hist:{},hours:o.hours,at:o.at}}catch(e){return null}}
 async function getLive(c){liveTry=true;
- for(let k=0;k<2;k++){try{const r=await fetchLive(c),l=r.days;
-  if(l.length>=7&&l.every(f=>isFinite(f.tx)&&isFinite(f.tn))){liveTry=false;return r}}catch(e){}
-  if(S.city!==c.id)break}
- liveTry=false;return null}
+ for(let k=0;k<3;k++){try{const r=await fetchLive(c),l=r.days;
+  if(l.length>=7&&l.every(f=>isFinite(f.tx)&&isFinite(f.tn))){liveTry=false;cachedAt=0;saveWx(c,r);return r}}catch(e){}
+  if(S.city!==c.id)break;await new Promise(z=>setTimeout(z,1500))}
+ liveTry=false;const o=loadWx(c);if(o){cachedAt=o.at;return o}return null}
 function applyLive(r){const keep=FC[APP.day]&&FC[APP.day].d;FC=r.days;HIST=r.hist||{};HOURS=r.hours&&r.hours.length?r.hours:null;NOW=r.now||nowSynth(FC[0]);live=true;liveAt=hhmm();
  if(keep){const i=FC.findIndex(f=>+f.d===+keep);APP.day=i<0?0:i}refresh(true)}
 async function loadCity(){
@@ -576,8 +582,8 @@ async function loadCity(){
 let lastLive=Date.now();
 async function reLive(){if(Date.now()-lastLive<5*60e3)return;lastLive=Date.now();const c=cityObj(),r=await getLive(c);if(r&&S.city===c.id)applyLive(r)}
 setInterval(()=>{lastLive=0;reLive()},30*60e3);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(!live||Date.now()-lastLive>30*60e3)){lastLive=0;reLive()}});
-addEventListener('online',()=>{if(!live){lastLive=0;reLive()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(!live||cachedAt||Date.now()-lastLive>30*60e3)){lastLive=0;reLive()}});
+addEventListener('online',()=>{if(!live||cachedAt){lastLive=0;reLive()}});
 $('#city').onchange=e=>{S.city=e.target.value;save();loadCity()};
 $('#region').onchange=e=>{S.city=REGIONS[+e.target.value][1][0][0];save();fillCities();sfx('tick');loadCity()};
 APP.loadProgress=p=>{const l=$('#load');if(!l)return;l.textContent=p>=1?'':'Maket yuklanmoqda: '+Math.round(p*100)+'%';if(p>=1)l.style.opacity=0};

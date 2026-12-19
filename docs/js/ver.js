@@ -1,1 +1,1 @@
-window.BOGBON_VER='19.12-4e70';
+window.BOGBON_VER='19.12-21f8';

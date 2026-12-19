@@ -69,6 +69,47 @@
   }
 
   /* ---------- internetsiz javoblar ---------- */
+  const strip = h => String(h || '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+  const qbtn = (q, l) => '<button type="button" data-q="' + esc(q) + '">' + esc(l || q) + '</button>';
+  function myCrops() { const S = APP.S(); return [...new Set(S.rows.filter(Boolean))]; }
+  function rowsOf(k) { return APP.S().rows.map((x, i) => x === k ? i + 1 : 0).filter(Boolean); }
+  function suggest(ks) {
+    const my = ks && ks.length ? ks : myCrops(), out = [];
+    for (const k of my.slice(0, 2)) { const n = APP.CROPS[k].n.toLowerCase(); out.push(qbtn(n + ' qachon ekiladi'), qbtn(n + 'ga qanday oʻgʻit'), qbtn(n + ' kasalliklari')); }
+    out.push(qbtn('bugun nima qilay'), qbtn('ob-havo, sovuq boʻladimi'));
+    return '<div class="aiwiz">' + out.slice(0, 7).join('') + '</div>';
+  }
+  function todayTasks() {
+    let tasks = []; try { tasks = (APP.workCtx(0).tasks || []).filter(x => x.kind !== 'oy'); } catch (e) { }
+    return tasks;
+  }
+  /* bilimlar bazasidan qidiruv: kasallik, zararkunanda, dori, ekin maslahati */
+  function smart(q, t, ks) {
+    // salomlashish va rahmat: tomorqangiz haqida qisqa holat
+    if (/^(salom|assalom|asalom|salam|hayrli|xayrli|qalay|qalesan|qalaysiz|privet|hello|hi)\b/.test(t) && t.split(' ').length <= 4) {
+      const my = myCrops(), tk = todayTasks();
+      return 'Assalomu alaykum! ' + (my.length ? 'Tomorqangizda: ' + my.map(k => APP.CROPS[k].n.toLowerCase() + ' (' + rowsOf(k).join(', ') + '-' + APP.UN() + ')').join(', ') + '. ' : 'Hali tomorqangizga ekin qoʻymagansiz: <a href="#tomorqa">Tomorqa</a> sahifasida qoʻshing. ') +
+        (tk.length ? '<br><b>Bugun ' + tk.length + ' ta ish bor:</b> ' + esc(strip(tk[0].title)) + (tk.length > 1 ? ' va boshqalar.' : '.') : '<br>Bugun shoshilinch ish yoʻq.') + '<br>Nima haqida soʻraysiz?' + suggest(ks);
+    }
+    if (/^(rahmat|raxmat|tashakkur|spasibo|katta rahmat)/.test(t)) return 'Arzimaydi! Yana savol boʻlsa yozing. Hosilingiz moʻl boʻlsin.';
+    // bugun / ertaga nima qilish kerak
+    if (/(bugun|ertaga|hozir).*(nima|ish|qil)/.test(t) || (/^(nima qil(ay|ish|amiz)|ishlar)/.test(t) && t.split(' ').length <= 4)) {
+      const j = /ertaga/.test(t) ? 1 : 0; let tk = []; try { tk = APP.workCtx(j).tasks || []; } catch (e) { }
+      if (!tk.length) return (j ? 'Ertaga' : 'Bugun') + ' rejangizda ish yoʻq. <a href="#ishlar">Ish rejasi</a>';
+      return '<b>' + (j ? 'Ertaga' : 'Bugun') + ' qilinadigan ishlar:</b><ul>' + tk.slice(0, 6).map(x => '<li>' + (x.t ? esc(x.t) + ' ' : '') + '<b>' + esc(strip(x.title)) + '</b>' + (x.text ? ': ' + esc(strip(x.text)).slice(0, 220) : '') + '</li>').join('') + '</ul><a href="#ishlar">Toʻliq ish rejasi</a>';
+    }
+    // dori nomi
+    for (const id in AGRO.PREP) { const P = AGRO.PREP[id], w = norm(P.n + ' ' + P.items.map(x => x[0]).join(' ')).split(' ').filter(x => x.length >= 4 && !/suyuq|eritma/.test(x));
+      if (w.some(x => t.includes(x.slice(0, 5)))) return '<div class="aicard"><b>' + esc(P.n) + '</b><p>10 L suvga: ' + P.items.map(([n, g]) => esc(n) + ' <b>' + nf(g) + ' g</b>').join(', ') + '.</p>' + (P.how ? '<p>Tayyorlash: ' + esc(P.how) + '.</p>' : '') + (P.wait ? '<p>Hosildan oldin kutish: ' + esc(P.wait) + '.</p>' : '') + '<p>Qoʻlqop va niqob taqing, shamolsiz paytda seping.</p></div>'; }
+    // kasallik va zararkunanda: nomi yoki belgisi boʻyicha eng mosi
+    const qs = stems(q); if (!qs.size) return '';
+    const sc = txt => { const ws = stems(txt); let n = 0; for (const w of qs) if (ws.has(w)) n++; return n; };
+    const all = [...Object.entries(AGRO.DIS).map(([id, X]) => ({ id, X, ty: 'kasallik' })), ...Object.entries(AGRO.PEST).map(([id, X]) => ({ id, X, ty: 'zararkunanda' }))]
+      .map(o => ({ ...o, s: sc(o.X.n) * 3 + sc(o.X.sign) + sc(o.X.prev || '') * .5 })).filter(o => o.s >= 2).sort((a, b) => b.s - a.s);
+    if (all.length) return all.slice(0, 2).map(o => '<div class="aicard"><b>' + esc(o.X.n) + '</b> <small>' + o.ty + '</small><p>Belgisi: ' + esc(o.X.sign) + '.</p><p>Nima qilish: ' + esc(o.X.treat) + '.</p>' + (o.X.prev ? '<p>Oldini olish: ' + esc(o.X.prev) + '.</p>' : '') + '</div>').join('');
+    // tushunilmadi: halol javob va oʻz ekinlariga mos tugmalar
+    return 'Bu savolni internetsiz yaxshi tushunmadim. Ekin nomini va nima boʻlganini qisqa yozing (masalan «pomidor bargi sargʻaydi») yoki tugmani bosing:' + suggest(ks);
+  }
   function answer(q) {
     const t = norm(q), ks = cropsIn(t), A0 = areaIn(t), S = APP.S(), U = APP.UN();
     const cropArea = k => A0 || planArea(k) || 100;
@@ -136,6 +177,7 @@
     if (waterQ && !R.length) R.push('Har bir egatga necha litr suv kerakligi Bugun sahifasida, ob-havo va ekin bosqichiga qarab hisoblangan. ' + (ks[0] ? esc(APP.CROPS[ks[0]].tip) : '') + ' <a href="#bugun">Bugunni ochish</a>');
     if (!R.length && ks.length) { const k = ks[0], c = APP.CROPS[k], sd = AGRO.SEED[k];
       R.push('<b>' + esc(c.n) + '</b>: ' + esc(c.tip) + ' Tuplar orasi ' + nf(sd.inrow * 100) + ' sm. Sovuqqa chidami: ' + c.frost + '°. Soʻrashingiz mumkin: «' + c.n.toLowerCase() + ' 2 sotixga nechta koʻchat», «' + c.n.toLowerCase() + ' qachon ekiladi», «' + c.n.toLowerCase() + ' bargi sargʻaydi».'); }
+    if (!R.length) { const x = smart(q, t, ks); if (x) R.push(x); }
     if (!R.length) R.push('Men tomorqa boʻyicha yordam beraman. Masalan soʻrang:<ul><li>«1 gektar kartoshkaga qancha urugʻ kerak»</li><li>«pomidor bargida qoʻngʻir dogʻ, nima sepay»</li><li>«bodring qachon ekiladi»</li><li>«ob-havo, sovuq boʻladimi»</li><li>«oʻgʻit qachon solaman»</li></ul>');
     return R.join('<br>');
   }
