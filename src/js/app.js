@@ -48,7 +48,9 @@ const fd=d=>d.getDate()+'-'+MON[d.getMonth()];
 const r1=v=>Math.round(v*10)/10;
 const deg=v=>(v>0?'+':v<0?'−':'')+Math.abs(Math.round(v))+'°';
 
-const DEMO={n:6,len:10,rows:['pomidor','kartoshka','pomidor','kartoshka','sarimsoq','piyoz'],city:'tas',last:4};
+/* namuna reja joriy faslga qarab tuziladi: qishda pomidor koʻrsatilmaydi */
+const DEMO_ROWS=(m=>m===11||m<=1?['sarimsoq','sarimsoq','piyoz','piyoz','','']:m<=3?['kartoshka','kartoshka','piyoz','sabzi','karam','']:m<=7?['pomidor','bodring','pomidor','kartoshka','qalampir','sabzi']:['sarimsoq','piyoz','karam','sabzi','',''])(new Date().getMonth());
+const DEMO={n:6,len:10,rows:DEMO_ROWS,city:'tas',last:4,demo:true};
 let S=JSON.parse(JSON.stringify(DEMO));
 try{const s=JSON.parse(localStorage.getItem('bogbon.v1')||'null');if(s&&Array.isArray(s.rows))S={...S,...s}}catch(e){}
 const fix=()=>{S.n=clamp(Math.round(+S.n)||6,1,12);S.len=clamp(Math.round(+S.len)||10,3,20);
@@ -61,7 +63,7 @@ const BOT='TomorqaUzBot';
 const encodePlan=()=>S.city+'-'+S.len.toString(36)+S.last.toString(36)+'-'+S.rows.map(k=>k?(KEYS.indexOf(k)+1).toString(36):'0').join('')+'-'+S.rows.map((k,i)=>AGRO.encD(k?S.pd[i]:TODAY)).join('');
 let fromLink=false;
 try{const q=new URLSearchParams(location.search).get('p'),m=q&&/^([a-z0-9_]+)-([0-9a-z])([0-9a-z])-([0-9a-z]{1,12})(?:-([0-9a-z]{2,24}))?$/.exec(q);
- if(m&&cityById(m[1])){S={...S,city:m[1],len:parseInt(m[2],36),last:parseInt(m[3],36),
+ if(m&&cityById(m[1])){S={...S,demo:false,city:m[1],len:parseInt(m[2],36),last:parseInt(m[3],36),
   rows:[...m[4]].map(ch=>{const i=parseInt(ch,36);return i>0&&i<=KEYS.length?KEYS[i-1]:''}),n:m[4].length,
   pd:m[5]?[...m[4]].map((_,i)=>AGRO.decD(m[5].substr(i*2,2),TODAY)):[]};fix();fromLink=true;
   history.replaceState(null,'',location.pathname+location.hash)}}catch(e){}
@@ -69,7 +71,7 @@ const save=()=>{try{localStorage.setItem('bogbon.v1',JSON.stringify(S))}catch(e)
 if(fromLink)save();
 const APP=window.APP={S:()=>S,V:[],PL:{},day:0,sel:new Set(),G:null,CROPS};
 let undo=[],FC=[],live=false,NOW=null,liveTry=false,liveAt='';const ND=16;APP.mode='now';APP.pick='';
-const snap=()=>{undo.push(JSON.stringify(S));if(undo.length>40)undo.shift()};
+const snap=()=>{undo.push(JSON.stringify(S));if(undo.length>40)undo.shift();S.demo=false};
 const dname=i=>i===0?'Bugun':i===1?'Ertaga':WD[FC[i].d.getDay()];
 
 /* ---------- ob-havo ---------- */
@@ -238,15 +240,15 @@ $('#crops').innerHTML=KEYS.map(k=>'<button class="cb" data-c="'+k+'"><i class="d
 const wcount=i=>S.rows.reduce((n,k,j)=>n+(k&&APP.PL[j][i].w>0?1:0),0);
 function renderWeek(){const V=APP.V;
  $('#week').innerHTML=V.map((f,i)=>{const n=wcount(i);
-  return '<button class="day" data-d="'+i+'" aria-pressed="'+(i===APP.day)+'"><b>'+dname(i)+'</b><span>'+fd(f.d)+'</span>'+icon(f)+'<span class="t">'+deg(f.tx)+' / '+deg(f.tn)+'</span><span>'+(f.pr>0?(f.type==='snow'?'Qor ':'Yomgʻir ')+f.pr+' mm':tlabel[f.type])+'</span><span class="w">'+(n?n+' qator sugʻoriladi':'Sugʻorish yoʻq')+'</span></button>'}).join('');
- $('#src').innerHTML=live?'<b>Jonli prognoz, 16 kun</b>: Open-Meteo, '+esc(place())+'. Yangilandi: '+liveAt+'.':(window.BOGBON_APP?(liveTry?'<b>Prognoz yuklanmoqda…</b> '+esc(place())+'.':'<b>Internetga ulanib boʻlmadi.</b> Hozircha '+esc(place())+' iqlim meʼyorlari asosidagi namunaviy prognoz koʻrsatilmoqda. Internet yoqilgach, haqiqiy prognoz oʻzi yuklanadi.'):'<b>Namunaviy prognoz, 16 kun</b>: '+esc(place())+' iqlim meʼyorlari asosida hisoblangan. Jonli maʼlumot bot serveriga ulanganda keladi.');
+  return '<button class="day" data-d="'+i+'" aria-pressed="'+(i===APP.day)+'"><b>'+dname(i)+'</b><span>'+fd(f.d)+'</span>'+icon(f)+'<span class="t">'+deg(f.tx)+' / '+deg(f.tn)+'</span><span>'+(f.pr>0?(f.type==='snow'?'Qor':'Yomgʻir')+(live?' '+f.pr+' mm':' boʻlishi mumkin'):tlabel[f.type])+'</span><span class="w">'+(n?n+' qator sugʻoriladi':'Sugʻorish kerak emas')+'</span></button>'}).join('');
+ document.documentElement.classList.toggle('est',!live);$('#src').innerHTML=live?'<b>Jonli prognoz, 16 kun</b>: Open-Meteo, '+esc(place())+'. Yangilandi: '+liveAt+'.':(window.BOGBON_APP?(liveTry?'<b>Prognoz yuklanmoqda…</b> '+esc(place())+'.':'<b>Internetga ulanib boʻlmadi.</b> Quyidagi kunlar haqiqiy prognoz emas: '+esc(place())+' uchun koʻp yillik oʻrtacha ob-havo. Unga qarab ish rejalamang; internet yoqilgach, haqiqiy prognoz oʻzi yuklanadi.'):'<b>Taxminiy ob-havo, haqiqiy prognoz emas</b>: '+esc(place())+' uchun koʻp yillik oʻrtacha. Jonli prognoz yuklanmadi; sahifani keyinroq yangilang.');
 }
 function renderRows(){
  $('#nval').textContent=S.n;$('#lval').textContent=S.len;$('#len').value=S.len;$('#last').value=S.last;fillCities();
  $('#rows').innerHTML=S.rows.map((k,i)=>'<button class="rb" data-r="'+i+'" aria-pressed="'+APP.sel.has(i)+'"><small>'+(i+1)+'</small><i class="dot'+(k?'':' none')+'"'+(k?' style="background:'+CROPS[k].c+'"':'')+'></i>'+(k?CROPS[k].n:'Boʻsh')+'</button>').join('');
- for(const b of $$('.cb'))b.disabled=!APP.sel.size;
+ for(const b of $$('.cb'))b.setAttribute('aria-disabled',!APP.sel.size);
  $('#undo').disabled=!undo.length;
- $('#status').textContent=APP.sel.size?'Tanlandi: '+[...APP.sel].sort((a,b)=>a-b).map(i=>i+1).join(', ')+'-qator. Endi ekinni bosing.':'Qatorni roʻyxatdan yoki maketdan bosib tanlang, soʻng ekinni tanlang.';
+ $('#status').innerHTML=APP.sel.size?'<b>Tanlandi: '+[...APP.sel].sort((a,b)=>a-b).map(i=>i+1).join(', ')+'-qator.</b> Endi pastdan ekinni bosing.':(lastMsg||'1) Qatorni tanlang (roʻyxatdan yoki maketdan). 2) Ekinni bosing.');
 }
 const mrange=w=>{const a=Math.floor(w[0]),b=Math.floor(Math.min(w[1],11.99));return a===b?MON[a]:MON[a]+'–'+MON[b]};
 function renderAdvice(){
@@ -265,7 +267,7 @@ function renderAdvice(){
   else if(f.type==='rain')a='Yomgʻir yetarli';
   else a='Namlik '+st.m+'%, kerak emas';
   return '<li><span class="nm">'+(i+1)+'-qator, '+c.n.toLowerCase()+'</span><span class="wd" aria-label="7 kunlik sugʻorish">'+PL[i].slice(w0s,w0s+7).map((s,jj)=>{const j=jj+w0s;return '<span class="'+(s.w>0?'w':s.frozen?'f':'')+(j===day?' cur':'')+'" title="'+esc(dname(j)+', '+fd(V[j].d))+'"></span>'}).join('')+'</span><span class="act'+(go?' go':'')+'">'+a+'<span class="mbar"><i style="width:'+(st.w>0?100:st.m||0)+'%"></i></span></span></li>'}).join('');
- const W=[],planted=[...new Set(S.rows.filter(Boolean))],tm=(f.tx+f.tn)/2;
+ const W=[],planted=[...new Set(S.rows.filter((k,i)=>k&&PL[i]&&PL[i][day].m!==null))],tm=(f.tx+f.tn)/2;
  const tender=planted.filter(k=>f.tn<CROPS[k].frost).map(k=>CROPS[k].n);
  if(f.type==='snow')W.push(['snow','Qor yogʻmoqda','Qor qatlami ildizni sovuqdan saqlaydi va bahorga namlik toʻplaydi. Plyonka va issiqxona ustidagi ogʻir qorni tushirib turing.']);
  if(f.tn<=0)W.push(['frost','Ayoz: '+deg(f.tn)+' gacha',tender.length?tender.join(', ')+' ochiq yerda shikastlanadi: agrotolaga oʻrang yoki issiqxonaga oling.':'Ekkanlaringiz bu sovuqqa chidaydi. Qatorlarni somon yoki chirindi bilan mulchalang.']);
@@ -285,17 +287,19 @@ function renderAdvice(){
  const isNow=APP.mode==='now'&&day===0&&NOW;
  $('#badge').innerHTML=icon(isNow?{...f,type:NOW.type}:f)+'<span><b>'+deg(isNow?NOW.t:f.tx)+'</b>'+(isNow?'Hozir, '+hhmm()+(NOW.night>.5?', tun':'')+', '+tlabel[NOW.type]:esc(dname(day)+', '+fd(f.d))+', '+tlabel[f.type])+'</span>';
  const f0=V[0],w0=rows.filter(o=>PL[o.i][0].w>0);
- $('#today').innerHTML=icon(f0)+'<span>Hozir '+esc(short())+'da '+(NOW?deg(NOW.t):deg(f0.tx))+', '+tlabel[NOW?NOW.type:f0.type]+'. Bugun '+deg(f0.tn)+'…'+deg(f0.tx)+'. '+(w0.length?w0.length+' qator sugʻoriladi.':'Sugʻorish kerak emas.')+'</span>';
+ $('#today').innerHTML=icon(NOW?{...f0,type:NOW.type}:f0)+'<span>'+(live?'Hozir ':'Taxminan, ')+esc(short())+'da '+(NOW?deg(NOW.t):deg(f0.tx))+', '+tlabel[NOW?NOW.type:f0.type]+'. Kun boʻyi '+deg(f0.tn)+'…'+deg(f0.tx)+'. '+(w0.length?w0.length+' qator sugʻoriladi.':'Sugʻorish kerak emas.')+(live?'':' <em>Jonli prognoz yuklanmadi.</em>')+' <a class="chp" href="#region">Joyni oʻzgartirish</a></span>';
  const o1=rows.find(o=>PL[o.i][day].m!==null),k1=o1&&o1.k,st=o1?PL[o1.i][day]:null;
  $('#steps').innerHTML=st?'<li><b>'+r1(st.e).toFixed(1)+' mm</b><span>Bugʻlanadi</span><small>'+esc(dname(day))+', '+CROPS[k1].n.toLowerCase()+' qatorida, harorat va quyoshga qarab</small></li><li class="w"><b>'+r1(st.rain).toFixed(1)+' mm</b><span>Yogʻin qoʻshadi</span><small>'+(f.pr?(f.type==='snow'?'Qor erib, suvining bir qismi tuproqqa singadi':'Yomgʻirning koʻp qismi tuproqqa singadi'):'Bu kun yogʻin yoʻq')+'</small></li><li class="w"><b>'+st.m+'%</b><span>Tuproq namligi</span><small>'+(st.w>0?'Chegaradan pastga tushdi, shu kuni sugʻoriladi':'Sugʻorish chegarasi: 50%')+'</small></li>':'<li><span>Tomorqaga ekin qoʻshing, hisob shu yerda chiqadi.</span></li>';
- const pc=S.rows.filter(Boolean).length;$('#tg').href='https://t.me/'+BOT+'?start='+encodePlan();
- $('#tgnote').textContent=pc?'Tugma rejangizni ('+short()+', '+pc+' ta ekilgan qator) botga oʻtkazadi.':'Avval tomorqada qatorlarga ekin qoʻying, keyin botga ulang.';
+ const pc=S.rows.filter(Boolean).length;$('#tg').href='https://t.me/'+BOT+(S.demo||!pc?'':'?start='+encodePlan());
+ $('#tgnote').innerHTML=S.demo?'Hozir namuna reja turibdi, u botga yuborilmaydi. <a href="#tomorqa" data-fresh>Avval oʻz tomorqangizni tuzing</a>, keyin tugma rejangizni botga oʻtkazadi.':pc?'Tugma rejangizni ('+esc(short())+', '+pc+' ta ekilgan qator) botga oʻtkazadi. Ismingiz va telefon raqamingiz yuborilmaydi.':'Avval tomorqada qatorlarga ekin qoʻying, keyin botga ulang.';
  renderMsg();
 }
+const lum=h=>{const v=[1,3,5].map(j=>parseInt(h.substr(j,2),16)/255).map(c=>c<=.03928?c/12.92:Math.pow((c+.055)/1.055,2.4));return .2126*v[0]+.7152*v[1]+.0722*v[2]};
+const onC=h=>lum(h)>.18?'#22150b':'#fff';
 function renderCal(){
  const now=(today.getMonth()+(today.getDate()-1)/31)/12*100,mine=new Set(S.rows);
  $('#cal').innerHTML='<div class="crow"><span></span><div class="mh">'+MS.map(m=>'<span>'+m+'</span>').join('')+'</div></div>'+KEYS.map(k=>{const c=CROPS[k];
-  return '<div class="crow'+(mine.has(k)?' mine':'')+'"><span class="cn"><i class="dot" style="background:'+c.c+'"></i>'+c.n+'</span><div class="trk">'+c.win.map(w=>'<span class="bar" style="left:'+(w[0]/12*100)+'%;width:'+((w[1]-w[0])/12*100)+'%;background:'+c.c+'" title="'+esc(w[2]+': '+mrange(w))+'">'+esc(w[2])+'</span>').join('')+'<i class="now" style="left:'+now+'%"></i></div></div>'}).join('');
+  return '<div class="crow'+(mine.has(k)?' mine':'')+'"><span class="cn"><i class="dot" style="background:'+c.c+'"></i>'+c.n+'</span><div class="trk">'+c.win.map(w=>'<span class="bar" style="left:'+(w[0]/12*100)+'%;width:'+((w[1]-w[0])/12*100)+'%;background:'+c.c+';color:'+onC(c.c)+'" title="'+esc(w[2]+': '+mrange(w))+'">'+esc(w[2])+'</span>').join('')+'<i class="now" style="left:'+now+'%"></i></div></div>'}).join('');
 }
 /* ---------- ish rejasi: kunlik vazifalar, qatorlar holati, hosil, kasallik va zararkunandalar ---------- */
 const TI={
@@ -317,11 +321,16 @@ function workCtx(day){const f=APP.V[day],dn0=dnOfD(APP.V[0].d);
  const rows=S.rows.map((k,i)=>k?{i,k,pd:S.pd[i]}:null).filter(Boolean);
  const water=rows.filter(o=>APP.PL[o.i]&&APP.PL[o.i][day].w>0).map(o=>({i:o.i,k:o.k,l:APP.PL[o.i][day].w*.7*S.len}));
  return AGRO.dayPlan({rows,len:S.len,crops:CROPS,today:dn0,day,wx:wxAt,wxd:wxdAt,f,water,hours:HOURS,nowHr:new Date().getHours()})}
+function upcoming(dn){const out=[],y=today.getFullYear();
+ for(const k of KEYS)for(const w of CROPS[k].win){const m=Math.floor(w[0]);let d=new Date(y,m,1+Math.round((w[0]-m)*30));if(d<today)d=new Date(y+1,m,d.getDate());
+  const dd=Math.round((d-today)/864e5);if(dd<=120)out.push([dd,fd(d)+': '+CROPS[k].n.toLowerCase()+(/urugʻ/i.test(w[2])?' urugʻini koʻchatga sepish':' ekish boshlanadi ('+w[2].toLowerCase()+')')])}
+ return out.sort((a,b)=>a[0]-b[0]).slice(0,5).map(x=>x[1])}
 function renderWork(){
  const day=APP.day,f=APP.V[day],dn=dnOfD(f.d),P=workCtx(day);WORK=P;
  $('#wtitle').textContent=(day===0?'Bugun':day===1?'Ertaga':WD[f.d.getDay()])+', '+fd(f.d)+': nima qilish kerak';
  $('#wlead').textContent=place()+', '+deg(f.tn)+'…'+deg(f.tx)+', '+tlabel[f.type]+(f.pp!==undefined?', yogʻin ehtimoli '+Math.round(f.pp)+'%':'')+(f.rh?', namlik '+Math.round(f.rh)+'%':'')+'. Ish rejasi qatorlarning ekilgan sanasi, oʻsish bosqichi va ob-havoga qarab tuziladi; Telegram bot har kuni soat 6 da xuddi shu rejani yuboradi.';
  $('#tasks').innerHTML=P.tasks.map(t=>'<li class="k-'+t.kind+'"><time>'+esc(t.t||'Kun davomida')+'</time><span class="ti">'+tico(t.kind)+'</span><div><b>'+esc(t.title)+'</b><p>'+esc(t.text)+'</p></div></li>').join('');
+ if(P.tasks.length<3){const nx=upcoming(dn);if(nx.length)$('#tasks').innerHTML+='<li class="k-ekish up"><time>Yaqinda</time><span class="ti">'+tico('ekish')+'</span><div><b>Keyingi ekish ishlari</b><p>'+nx.map(x=>esc(x)).join('<br>')+'</p></div></li>'}
  renderHours(day);
  $('#rowcards').innerHTML=P.infos.length?P.infos.map(({r,I})=>rowCard(r,I,dn)).join(''):'<p class="empty">Tomorqada qatorlarga ekin qoʻying: har bir qator uchun oʻsish bosqichi, hosil vaqti va oʻgʻit jadvali shu yerda chiqadi.</p>';
  renderHarvest(P.infos,dn);renderRisks(P.infos);renderSum(day===0?P:workCtx(0));
@@ -338,11 +347,47 @@ function renderSum(P){const dn=TODAY,f=APP.V[0];
  const tile=(cls,href,ic,b,sm)=>'<a class="tile '+cls+'" href="#'+href+'">'+ic+'<b>'+esc(b)+'</b><small>'+esc(sm)+'</small></a>';
  $('#sumh').textContent='Bugun, '+fd(f.d)+': nima qilamiz';
  $('#tiles').innerHTML=
-  tile('t-suv','tomorqa',tico('suv'),wr.length?wr.length+' qatorni sugʻoring':'Sugʻorish shart emas',wr.length?'Qatorlar: '+wr.join(', ')+'. Miqdori Tomorqa sahifasida':(S.rows.some(Boolean)?'Tuproqda namlik yetarli':'Avval Tomorqa sahifasida ekin qoʻying'))+
+  tile('t-suv','tomorqa',tico('suv'),wr.length?wr.length+' qatorni sugʻoring':'Sugʻorish kerak emas',wr.length?'Qatorlar: '+wr.join(', ')+'. Miqdori Tomorqa sahifasida':(S.rows.some(Boolean)?'Tuproqda namlik yetarli':'Avval Tomorqa sahifasida ekin qoʻying'))+
   tile('t-hosil','hosil',tico('hosil'),hv.length?'Hosil yigʻish vaqti':fut.length?'Hosil '+AGRO.fd(fut[0].I.T.first):'Hosil kutilmaydi',hv.length?uniq(hv.map(o=>cn(o.r.k))).join(', '):fut.length?cn(fut[0].r.k)+(fut[0].I.T.first-dn>0?', '+(fut[0].I.T.first-dn)+' kundan keyin':''):'Ekilgan sanani kiriting')+
   tile('t-xavf','himoya',tico('dori'),rs.length?rs.length+' ta xavf, '+LV[rs[0].lv]:'Xavf yoʻq',rs.length?rs.slice(0,2).map(x=>x.n).join(', '):'Kasallik va zararkunanda belgisi kutilmaydi')+
   tile('t-bot','bot','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4 3 11l6 2 2 6 3-4 4 3z"/><path d="m9 13 7-5"/></svg>','Har kuni soat 6 da','Shu rejani Telegramga yuboramiz')
 }
+
+/* ---------- «Ekinim saytdagidek oʻsmayapti»: sabab, nima qilish, rejani haqiqatga moslash ---------- */
+const LAGQ=[['unmadi','Hali unib chiqmadi'],['sekin','Kichkina, ortda qolyapti'],['sariq','Barglari sargʻaygan'],['gul','Gullamayapti yoki meva tugmayapti'],['soluv','Soʻlib qolyapti']];
+function lagBox(i,st){return '<details class="lag"><summary>Tomorqamdagi ekin bunday emas</summary><p class="lagp">Saytdagi hisob oʻrtacha ob-havo va parvarishga asoslangan. Sizdagi holatni tanlang: sababini va nima qilishni aytamiz.</p><div class="lagq">'+
+ LAGQ.filter(q=>st==='osish'||q[0]!=='unmadi').map(q=>'<button type="button" class="tb" data-lag="'+q[0]+'" data-i="'+i+'">'+q[1]+'</button>').join('')+'</div><div class="laga" aria-live="polite"></div></details>'}
+function lagEvidence(i){const k=S.rows[i],c=CROPS[k];let cold=0,hot=0,rain=0,n=0;
+ for(let d=TODAY-14;d<TODAY;d++){const w=wxdAt(d);if(!w)continue;n++;if((w.tx+w.tn)/2<c.tmin)cold++;if(w.tx>=35)hot++;rain+=w.pr||0}
+ return n?{cold,hot,rain:Math.round(rain),n}:null}
+function lagAnswer(kind,i){const k=S.rows[i],c=CROPS[k],cn=c.n.toLowerCase(),ev=lagEvidence(i),cuc=['bodring','qovoq','tarvuz'].includes(k);
+ const why=[],todo=[];
+ const coldTxt=ev&&ev.cold?'Soʻnggi 2 haftada '+ev.cold+' kun havo '+cn+' uchun sovuq boʻldi (oʻrtacha +'+c.tmin+'° dan past): oʻsish sekinlashadi.':'';
+ const hotTxt=ev&&ev.hot?'Soʻnggi 2 haftada '+ev.hot+' kun +35° dan issiq boʻldi.':'';
+ if(kind==='unmadi'){coldTxt&&why.push(coldTxt);why.push('Tuproq quruq yoki ustida qatqaloq (qattiq poʻst) bor.','Urugʻ juda chuqur ekilgan: chuqurlik urugʻ kattaligidan 2–3 barobar boʻlishi kerak.','Urugʻ eski yoki sifatsiz.');
+  todo.push('Qator ustini har kuni yengil namlang, qatqaloqni ehtiyotlab yumshating.','Yana 7–10 kun kuting. Chiqmasa, qayta eking.','Urugʻni sinang: 10 ta urugʻni nam salfetkaga oʻrab, iliq joyda 5–7 kun saqlang. 7 tadan kami unsa, yangi urugʻ oling.')}
+ if(kind==='sekin'){coldTxt&&why.push(coldTxt);why.push('Azot yetishmaydi: barglar och-yashil va mayda.','Suv kam yoki aksincha koʻp.','Begona oʻt bor yoki juda zich ekilgan.','Quyosh kam: kuniga 6 soatdan kam tushadi.');
+  todo.push('Begona oʻtni oʻting, zich joylarni siyraklashtiring.','Oziqlantiring: 10 litr suvga 15–20 g ammiakli selitra yoki mol goʻngi eritmasi (1:10), tupiga 0,5–1 litr.','Barmoqni tuproqqa 5 sm tiqib koʻring: nam boʻlsin, lekin botqoq emas.')}
+ if(kind==='sariq'){why.push('Faqat pastki eski barglar sargʻaysa: azot yetishmaydi yoki koʻp sugʻorilgan.','Yosh barglar sargʻayib, tomirlari yashil qolsa: temir yetishmaydi (shoʻr yoki ohakli tuproqda koʻp boʻladi).','Bargda dogʻ yoki gʻubor boʻlsa: kasallik.');
+  todo.push('Egatda suv turib qolmasin, sugʻorishni kamaytiring.','Azot bering (yuqoridagi meʼyorda) yoki temirli oʻgʻitni barg orqali, yorliqdagi meʼyorda seping.','Dogʻ boʻlsa, Himoya sahifasida belgilarini solishtiring.')}
+ if(kind==='gul'){hotTxt&&why.push(hotTxt+' Issiqda gul toʻkilib ketadi.');why.push('Azot haddan koʻp: barg koʻp, gul kam.','Kechalar +12° dan sovuq.','Suv notekis berilgan.');cuc&&why.push('Changlatadigan ari va hasharotlar kam.');
+  todo.push('Azotli oʻgʻitni toʻxtating, fosfor va kaliy bering (superfosfat, kaliy sulfat).','Ertalab sugʻoring, jaziramada soyabon toʻr torting.');
+  k==='pomidor'&&todo.push('Gullash paytida ertalab tupni yengil silkiting: gul changlanadi.');cuc&&todo.push('Ertalab erkak gul changini moʻyqalam bilan urgʻochi gulga (tagida kichik meva bor) surting.')}
+ if(kind==='soluv'){hotTxt&&why.push(hotTxt);why.push('Kunduzi soʻlib, kechqurun tiklansa: suv kam yoki ildiz qizib ketgan.','Kechqurun ham soʻlik tursa: ildiz chirishi, fuzarioz yoki ildiz zararkunandasi (medvedka).','Koʻp sugʻorish ham ildizni boʻgʻadi.');
+  todo.push('Tuproqni tekshiring: quruq boʻlsa chuqur sugʻoring va somon bilan mulchalang; hoʻl boʻlsa sugʻorishni toʻxtating.','Kasal tupni ildizi bilan olib tashlang, joyiga kul seping.','Belgilarni Himoya sahifasida solishtiring.')}
+ const li=a=>a.map(x=>'<li>'+esc(x)+'</li>').join('');
+ return '<h4>Sabablari boʻlishi mumkin</h4><ul>'+li(why)+'</ul><h4>Nima qilish kerak</h4><ul>'+li(todo)+'</ul>'+
+  '<h4>Rejani tomorqangizga moslash</h4><p>Ekiningiz saytdagidan ortda boʻlsa, hisobni suring: hosil, oʻgʻit va sugʻorish sanalari shunga qarab qayta hisoblanadi.</p><div class="lagq">'+
+  '<button type="button" class="tb" data-shift="7" data-i="'+i+'">1 hafta ortda</button><button type="button" class="tb" data-shift="14" data-i="'+i+'">2 hafta ortda</button><button type="button" class="tb" data-shift="21" data-i="'+i+'">3 hafta ortda</button>'+
+  (kind==='unmadi'||kind==='soluv'?'<button type="button" class="tb" data-dead="'+i+'">Nobud boʻldi, qatorni boʻshatish</button>':'')+'</div>'}
+let toastT=0;function toast(html,ms){const t=$('#toast');if(!t)return;t.innerHTML=html;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{t.hidden=true},ms||6000)}
+APP.toast=toast;
+$('#rowcards').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.lag){const box=b.closest('.lag');for(const x of box.querySelectorAll('[data-lag]'))x.setAttribute('aria-pressed',x===b);box.querySelector('.laga').innerHTML=lagAnswer(b.dataset.lag,+b.dataset.i);sfx('tick');return}
+ if(b.dataset.shift){const i=+b.dataset.i,n=+b.dataset.shift;snap();S.pd[i]+=n;save();TL={};refresh(false);const T=tlAt(i,TODAY);
+  toast('<b>'+(i+1)+'-qator rejasi '+n/7+' hafta surildi.</b> '+(T.first?'Endi hosil ~'+AGRO.fd(T.first)+'.':'')+' <button type="button" class="tb" data-undo>Ortga qaytarish</button>');return}
+ if(b.dataset.dead!=null){const i=+b.dataset.dead;if(!confirm((i+1)+'-qator boʻshatiladi. Keyin boshqa ekin yoki qayta ekish mumkin.'))return;snap();S.rows[i]='';fix();save();refresh(true);toast('<b>'+(i+1)+'-qator boʻshatildi.</b> Qayta ekish uchun Tomorqa sahifasida qatorni tanlang. <button type="button" class="tb" data-undo>Ortga qaytarish</button>')}});
+document.addEventListener('click',e=>{if(e.target.closest('#toast [data-undo]')){$('#undo').click();$('#toast').hidden=true}});
 function rowCard(r,I,dn){const c=CROPS[r.k],T=I.T,st=T.status,a=AGRO.A[r.k];
  const s0=T.pd,e0=T.first?T.end:Math.max(T.pd+90,dn),span=Math.max(1,e0-s0),pos=v=>clamp((v-s0)/span*100,0,100);
  const hs=T.first?pos(T.first):100,nowP=pos(dn);
@@ -351,10 +396,10 @@ function rowCard(r,I,dn){const c=CROPS[r.k],T=I.T,st=T.status,a=AGRO.A[r.k];
   '<div class="prog" role="img" aria-label="'+esc(AGRO.fd(T.pd)+' ekilgan'+(T.first?', hosil '+AGRO.fdr(T.first,T.end):''))+'"><span class="grow" style="width:'+hs+'%"></span>'+(T.first?'<span class="hv" style="left:'+hs+'%;width:'+(100-hs)+'%;background:'+c.c+'"></span>':'')+(dn>=s0&&dn<=e0?'<i class="now" style="left:'+nowP+'%"></i>':'')+'</div>'+
   '<div class="pl"><span>'+AGRO.fd(T.pd)+'</span>'+(T.first?'<span>'+AGRO.fdr(T.first,T.end)+'</span>':'')+'</div>'+
   '<p class="sx">'+esc(AGRO.statusText(I,c))+'</p>'+
-  '<label class="field">Ekilgan sana<input type="date" data-pd="'+r.i+'" value="'+isoDn(T.pd)+'"></label>'+
-  '<dl><dt>Hosil</dt><dd>'+esc(AGRO.harvestText(I,dn))+' <small>(taxminiy, '+AGRO.kg(I.Y.area)+' m²)</small></dd>'+
+  '<label class="field">Ekilgan sana: <b>'+AGRO.fd(T.pd)+' '+AGRO.dDate(T.pd).getUTCFullYear()+'</b><input type="date" data-pd="'+r.i+'" value="'+isoDn(T.pd)+'" aria-label="Ekilgan sanani oʻzgartirish"></label>'+
+  '<dl><dt>Hosil</dt><dd>'+esc(AGRO.harvestText(I,dn))+' <small>(taxminiy, '+AGRO.kg(I.Y.area)+' m²; sotixiga ~'+Math.round(I.Y.lo/I.Y.area*100)+'–'+Math.round(I.Y.hi/I.Y.area*100)+' kg)</small></dd>'+
   '<dt>Oʻgʻit</dt><dd>'+(nf?'<b>'+esc((nf.dn<=dn+1&&nf.dn>=dn-2?'Hozir: ':AGRO.fd(nf.dn)+': ')+nf.name)+'</b>, '+esc(AGRO.fertText(nf)+' ('+nf.note+')'):(st==='reja'?esc('Ekishdan oldin: '+AGRO.fertText(I.F.find(e=>e.pre)||{items:[]})):'Bu mavsumda oʻgʻit qolmadi'))+'</dd>'+
-  '<dt>Xavf</dt><dd>'+(risk.length?risk.slice(0,3).map(x=>esc(x.n)+' <span class="lv lv'+x.lv+'">'+LV[x.lv]+'</span>').join(', '):'Hozircha xavf yoʻq')+'</dd></dl></article>';
+  '<dt>Xavf</dt><dd>'+(risk.length?risk.slice(0,3).map(x=>esc(x.n)+' <span class="lv lv'+x.lv+'">'+LV[x.lv]+'</span>').join(', '):'Hozircha xavf yoʻq')+'</dd></dl>'+(st==='osish'||st==='hosil'?lagBox(r.i,st):'')+'</article>';
 }
 function renderHours(day){const el=$('#hours');
  if(!HOURS||day>1){el.innerHTML='<p class="empty">'+(HOURS?'Soatlik prognoz bugun va ertaga uchun chiqadi.':'Soatlik prognoz jonli ob-havo yuklanganda chiqadi.')+'</p>';return}
@@ -399,13 +444,13 @@ function renderRisks(infos){const el=$('#risks'),seen={};
  const L=Object.values(seen).sort((a,b)=>b.lv-a.lv||a.d.n.localeCompare(b.d.n));
  const on=L.filter(x=>x.lv),off=L.filter(x=>!x.lv),item=x=>'<details'+(x.lv>1?' open':'')+'><summary><span class="lv lv'+x.lv+'">'+(x.lv?'xavf '+LV[x.lv]:'hozir xavf yoʻq')+'</span><b>'+esc(x.d.n)+'</b><small>'+(x.type==='kasallik'?'kasallik':'zararkunanda')+', '+[...new Set(x.lv?x.hot:x.rows)].join(', ')+'-qator</small></summary>'+
   '<dl><dt>Alomati</dt><dd>'+esc(x.d.sign)+'</dd><dt>Davolash</dt><dd>'+esc(x.d.treat)+'</dd>'+(x.d.prev?'<dt>Oldini olish</dt><dd>'+esc(x.d.prev)+'</dd>':'')+'</dl></details>';
- el.innerHTML=L.length?(on.length?on.map(item).join(''):'<p class="empty">Yaqin kunlarda ekinlaringiz uchun kasallik yoki zararkunanda xavfi yoʻq.</p>')+
+ el.innerHTML=L.length?(on.length?on.map(item).join(''):'<p class="empty">Yaqin kunlarda ekinlaringiz uchun kasallik yoki zararkunanda xavfi yoʻq. Isib ketishi bilan (odatda aprel–may) shira, kolorado qoʻngʻizi va qoʻziqorin kasalliklari chiqadi: xavf boʻlsa, shu yerda va Telegram botda ogohlantiramiz.</p>')+
   (off.length?'<details class="more"><summary><b>Ekinlaringizga xos boshqa kasallik va zararkunandalar</b><small>'+off.length+' ta, hozir xavf yoʻq</small></summary><div class="risks">'+off.map(item).join('')+'</div></details>':'')+
   '<p class="note">Kimyoviy preparatlarni faqat yorliqdagi meʼyorda, qoʻlqop va niqob bilan, shamolsiz paytda seping. Oxirgi sepishdan hosilgacha kutish muddati yorliqda yozilgan.</p>':'<p class="empty">Qatorlarga ekin qoʻyilgach, ularga xos kasallik va zararkunandalar shu yerda chiqadi.</p>';
 }
 function renderMsg(){const P=workCtx(0),f0=APP.V[0];
  $('#msg').innerHTML='<div class="h">Bogʻbon</div>Xayrli tong! Bugun '+esc(short())+'da '+deg(f0.tn)+'…'+deg(f0.tx)+', '+tlabel[f0.type]+'.<br>'+P.tasks.slice(0,4).map(t=>(t.t?'<b>'+esc(t.t.split('–')[0])+'</b> ':'')+esc(t.title)).join('<br>')+'<div class="tm">06:00</div>'}
-$('#rowcards').addEventListener('change',e=>{const inp=e.target.closest('input[data-pd]');if(!inp||!inp.value)return;const i=+inp.dataset.pd,v=Math.round(Date.parse(inp.value)/864e5);if(!isFinite(v))return;
+$('#rowcards').addEventListener('change',e=>{const inp=e.target.closest('input[data-pd]');if(!inp||!inp.value)return;S.demo=false;const i=+inp.dataset.pd,v=Math.round(Date.parse(inp.value)/864e5);if(!isFinite(v))return;
  snap();S.pd[i]=v;save();sfx('tick');refresh(false)});
 /* joylashuv: GPS bo'yicha aniq nuqta ob-havosi */
 $('#geo').onclick=()=>{const n=$('#geonote');if(!navigator.geolocation){n.textContent='Brauzer joylashuvni aniqlay olmaydi.';return}
@@ -416,6 +461,7 @@ $('#geo').onclick=()=>{const n=$('#geonote');if(!navigator.geolocation){n.textCo
   err=>{n.textContent=err.code===1?'Joylashuvga ruxsat berilmadi. Roʻyxatdan tumanni tanlang.':'Joylashuvni aniqlab boʻlmadi. Roʻyxatdan tumanni tanlang.'},{enableHighAccuracy:false,timeout:15000,maximumAge:6e5})};
 let lastKind='';
 function refresh(build,growRows){
+ document.documentElement.classList.toggle('isdemo',!!S.demo);
  APP.V=FC;
  plan();renderWeek();renderRows();renderAdvice();renderWork();renderCal();
  const f=APP.V[APP.day];paintSky();setPrecip(APP.mode==='now'&&APP.day===0&&NOW&&f.type!==NOW.type?{...f,type:NOW.type}:f);
@@ -426,14 +472,23 @@ function refresh(build,growRows){
 APP.refresh=refresh;
 
 /* ---------- harakatlar ---------- */
-function toggle(i){APP.sel.has(i)?APP.sel.delete(i):APP.sel.add(i);sfx('tick');renderRows();if(APP.G)APP.G.setDay()}
+function toggle(i){lastMsg='';APP.sel.has(i)?APP.sel.delete(i):APP.sel.add(i);sfx('tick');renderRows();if(APP.G)APP.G.setDay()}
 APP.toggle=toggle;
 $('#rows').onclick=e=>{const b=e.target.closest('.rb');if(b)toggle(+b.dataset.r)};
-$('#crops').onclick=e=>{const b=e.target.closest('.cb');if(!b||!APP.sel.size)return;snap();const rs=[...APP.sel];const pv=$('#pdate').value,pdn=pv?Math.round(Date.parse(pv)/864e5):null;for(const i of rs){S.rows[i]=b.dataset.c;S.pd[i]=b.dataset.c?(pdn!=null&&isFinite(pdn)?pdn:AGRO.defaultPd(b.dataset.c,CROPS[b.dataset.c],TODAY)):null}APP.sel.clear();save();sfx('plant',{bus:'sfx'});refresh(true,rs)};
+let lastMsg='';
+const mposOf=d=>d.getMonth()+(d.getDate()-1)/31;
+function seasonNote(k){const c=CROPS[k],m=mposOf(today),ow=c.win.filter(w=>!/urugʻ/i.test(w[2]));
+ if(ow.some(w=>m>=w[0]-.5&&m<=w[1]+.5))return'';
+ return' Diqqat: '+c.n.toLowerCase()+' hozir ochiq yerga ekilmaydi (ekish: '+ow.map(w=>mrange(w)).join(', ')+'). Issiqxona yoki koʻchat boʻlsa, mumkin; aks holda sana keyingi mavsumga qoʻyiladi.'}
+$('#crops').onclick=e=>{const b=e.target.closest('.cb');if(!b)return;if(!APP.sel.size){lastMsg='';$('#status').innerHTML='<b>Avval qatorni tanlang:</b> yuqoridagi roʻyxatdan qator raqamini bosing.';$('#rows').classList.remove('nudge');void $('#rows').offsetWidth;$('#rows').classList.add('nudge');return}snap();const rs=[...APP.sel];const pv=$('#pdate').value,pdn=pv?Math.round(Date.parse(pv)/864e5):null;for(const i of rs){S.rows[i]=b.dataset.c;S.pd[i]=b.dataset.c?(pdn!=null&&isFinite(pdn)?pdn:AGRO.defaultPd(b.dataset.c,CROPS[b.dataset.c],TODAY)):null}const ck=b.dataset.c;lastMsg=ck?'<b>'+rs.sort((a,b)=>a-b).map(i=>i+1).join(', ')+'-qatorga '+CROPS[ck].n.toLowerCase()+' qoʻyildi</b>, ekilgan sana '+AGRO.fd(S.pd[rs[0]])+'.'+esc(seasonNote(ck))+' Xato boʻlsa, «Ortga qaytarish» ni bosing.':'<b>'+rs.map(i=>i+1).join(', ')+'-qator boʻshatildi.</b>';APP.sel.clear();save();sfx('plant',{bus:'sfx'});refresh(true,rs)};
 const selBy=fn=>{APP.sel=new Set(S.rows.map((_,i)=>i).filter(fn));sfx('tick');renderRows();if(APP.G)APP.G.setDay()};
 $('#sAll').onclick=()=>selBy(()=>true);$('#sOdd').onclick=()=>selBy(i=>i%2===0);$('#sEven').onclick=()=>selBy(i=>i%2===1);$('#sNone').onclick=()=>selBy(()=>false);
 $('#undo').onclick=()=>{if(!undo.length)return;S=JSON.parse(undo.pop());fix();APP.sel.clear();save();refresh(true)};
-$('#demo').onclick=()=>{snap();S={...JSON.parse(JSON.stringify(DEMO)),city:S.city};fix();APP.sel.clear();save();refresh(true,S.rows.map((_,i)=>i))};
+$('#demo').onclick=()=>{if(!S.demo&&S.rows.some(Boolean)&&!confirm('Hozirgi rejangiz namuna bilan almashtiriladi. «Ortga qaytarish» bilan qaytarish mumkin. Davom etamizmi?'))return;snap();S={...JSON.parse(JSON.stringify(DEMO)),city:S.city};fix();APP.sel.clear();lastMsg='<b>Namuna reja qoʻyildi.</b>';save();refresh(true,S.rows.map((_,i)=>i))};
+function fresh(){snap();S.rows=S.rows.map(()=>'');S.pd=S.rows.map(()=>null);S.demo=false;fix();APP.sel=new Set([0]);lastMsg='';save();refresh(true);
+ if(APP.page!=='tomorqa')location.hash='tomorqa';setTimeout(()=>{const r=$('#rows');if(r)r.scrollIntoView({block:'center'})},60)}
+$('#clear').onclick=()=>{if(S.rows.some(Boolean)&&!S.demo&&!confirm('Barcha qatorlar boʻshatiladi. «Ortga qaytarish» bilan qaytarish mumkin. Davom etamizmi?'))return;fresh()};
+document.addEventListener('click',e=>{const a=e.target.closest('[data-fresh]');if(a){e.preventDefault();fresh()}});
 const setN=n=>{n=clamp(n,1,12);if(n===S.n)return;snap();const old=S.n;S.n=n;S.rows.length=Math.min(S.rows.length,n);S.pd.length=Math.min(S.pd.length,n);fix();APP.sel=new Set([...APP.sel].filter(i=>i<n));save();refresh(true,n>old?[n-1]:null)};
 $('#nminus').onclick=()=>setN(S.n-1);$('#nplus').onclick=()=>setN(S.n+1);
 $('#len').oninput=e=>{$('#lval').textContent=e.target.value};
@@ -502,9 +557,13 @@ function show(p,el){const prev=curP;if(p===prev&&!el)return;curP=p;APP.page=p;
  if(prev&&prev!==p)sfx('tick')}
 function route(){const h=decodeURIComponent(location.hash.slice(1));let p='bugun',el=null;
  if(PAGES.includes(h))p=h;else if(h&&h!=='top'){const e=document.getElementById(h),pg=e&&e.closest('[data-page]');if(pg){p=pg.dataset.page;el=e}}
- if(el&&el.tagName==='DETAILS')el.open=true;show(p,el)}
+ if(el&&el.tagName==='DETAILS')el.open=true;show(p,el);if(el&&el.matches('select,input')){el.scrollIntoView({block:'center'});el.focus({preventScroll:true})}}
 APP.go=p=>{if(PAGES.includes(p))location.hash=p};
+history.scrollRestoration='manual';
 addEventListener('hashchange',route);route();
+addEventListener('load',()=>{const h=location.hash.slice(1);if(!h||PAGES.includes(h))scrollTo(0,0)});
+$('#skip').onclick=e=>{e.preventDefault();const h=$('[data-page].on h1, [data-page].on h2');if(h){h.tabIndex=-1;h.focus()}};
+try{if(matchMedia('(pointer:coarse)').matches&&!localStorage.getItem('bogbon.swipe'))setTimeout(()=>{toast('Sahifalarni barmoq bilan chapga yoki oʻngga surib ham almashtirish mumkin.',7000);localStorage.setItem('bogbon.swipe','1')},2500)}catch(e){}
 addEventListener('resize',()=>markDock(true));
 (document.fonts?document.fonts.ready:Promise.resolve()).then(()=>markDock(true));
 /* telefonda chapga/oʻngga surib sahifa almashtirish */
@@ -521,7 +580,7 @@ function intro(){
  if(!window.gsap||!window.ScrollTrigger||!window.SplitText||RM.matches)return;
  if(APP.page!=='bugun'){gsap.from('#dock',{y:110,duration:.6,ease:'power3.out',clearProps:'transform',onComplete:()=>markDock(true)});return}
  gsap.registerPlugin(ScrollTrigger,SplitText);
- const h=SplitText.create('#h1',{type:'chars',mask:'chars'});
+ const h=SplitText.create('#h1',{type:'words,chars',mask:'chars'});
  const tl=gsap.timeline({defaults:{ease:'power3.out'}});
  tl.from(h.chars,{yPercent:115,duration:1,stagger:{amount:.32,ease:'power2.out'}})
    .from('#lead',{y:18,opacity:0,duration:.7},.35)

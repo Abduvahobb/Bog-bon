@@ -341,6 +341,7 @@ function frame(now) {
   const ys = pos.filter(Boolean).map(p => p[1]).sort((a, b) => a - b);
   let gap = 1e9; for (let k = 1; k < ys.length; k++) gap = Math.min(gap, ys[k] - ys[k - 1]);
   if (gap < 25) short = true; const none = gap < 17;
+  $('#lbls').style.clipPath = show ? 'inset(' + Math.max(0, tr.top) + 'px ' + Math.max(0, W - tr.right) + 'px ' + Math.max(0, H - tr.bottom) + 'px ' + Math.max(0, tr.left) + 'px)' : '';
   lbls.forEach(el => { const p = pos[+el.dataset.i]; if (!p || none) { el.style.display = 'none'; return; }
     el.classList.toggle('short', short); el.style.display = ''; el.style.transform = 'translate(' + p[0] + 'px,' + p[1] + 'px) translate(-100%,-50%)'; });
 }
