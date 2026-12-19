@@ -1,41 +1,44 @@
-# Bogʻbon AI serveri (Cloudflare Worker + Claude)
+# Bogʻbon AI serveri (Cloudflare Worker + Google Gemini)
 
-Bu kichik server sayt va Android ilovadagi «AI yordamchi» savollarini (va rasmni) Claude modeliga yuboradi.
-Kalit faqat Cloudflare sirida turadi: saytga ham, ilovaga ham chiqmaydi. Server ishlamasa yoki internet yoʻq boʻlsa,
-ilova oʻzidagi bilimlar bazasidan javob beradi.
+Bu kichik server sayt va Android ilovadagi «AI yordamchi» savollarini (va rasmni) Google Gemini modeliga yuboradi.
+Kalit faqat Cloudflare sirida turadi: saytga ham, ilovaga ham chiqmaydi. Server ishlamasa, kunlik tekin limit tugasa
+yoki internet yoʻq boʻlsa, ilova oʻzidagi bilimlar bazasidan javob beradi.
 
-## 1. Kerak boʻladi
-- Anthropic hisobi va API kaliti: https://platform.claude.com (Settings → API keys). Hisobga oz miqdorda pul qoʻying.
-- Bepul Cloudflare hisobi: https://dash.cloudflare.com
-- Kompyuterda Node.js 20 yoki yangisi.
+## 1. Kerak boʻladi (hammasi tekin)
+- Google AI Studio kaliti: https://aistudio.google.com/apikey → «Create API key». Karta kerak emas.
+- Cloudflare hisobi: https://dash.cloudflare.com
+  - API token: My Profile → API Tokens → Create Token → «Edit Cloudflare Workers» shabloni.
+  - Account ID: Workers & Pages sahifasining oʻng tomonida.
 
-## 2. Joylash (bir marta)
+## 2. Eng oson yoʻl: GitHub orqali
+1. GitHub → repo → Settings → Secrets and variables → Actions → New repository secret. Uchta sir qoʻshing:
+   `GEMINI_API_KEY`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`.
+2. Actions → «AI serverni joylash» → Run workflow.
+3. U serverni joylaydi, manzilni `config.js` ga yozadi, sayt va APK ni yangilaydi.
+
+## 3. Kompyuterdan (ixtiyoriy)
 ```bash
 cd tools/ai-worker
 npm install
-npx wrangler login                        # brauzerda Cloudflare ga kirasiz
-npx wrangler secret put ANTHROPIC_API_KEY # kalitni shu yerga yopishtirasiz (ekranda koʻrinmaydi)
+npx wrangler login
+npx wrangler secret put GEMINI_API_KEY   # kalitni yopishtirasiz (ekranda koʻrinmaydi)
 npx wrangler deploy
 ```
-Oxirida `https://bogbon-ai.<sizning-nom>.workers.dev` manzili chiqadi.
-
-## 3. Saytga ulash
-`src/js/config.js` faylida shu manzilni yozing:
-```js
-window.BOGBON_AI_URL = 'https://bogbon-ai.<sizning-nom>.workers.dev';
-```
-Keyin `python3 tools/build_docs.py`, commit va push. Sayt va APK (GitHub Actions oʻzi yigʻadi) yangilanadi.
+Chiqqan `https://bogbon-ai.<nom>.workers.dev` manzilini `src/js/config.js` dagi `BOGBON_AI_URL` ga yozing,
+keyin `python3 tools/build_docs.py`, commit va push.
 
 ## Sozlamalar (`wrangler.toml`)
-- `MODEL` — model nomi. Standart: `claude-opus-5-5` (eng aniq javob va rasm tahlili).
-  Arzonroq qilish uchun `claude-sonnet-5-5` yozish mumkin.
-- `RATE_PER_10MIN` — bitta IP manzildan 10 daqiqada nechta savol (standart 20). Begona odamlar pulingizni sarflamasligi uchun.
-- `ALLOWED_ORIGINS` — qaysi saytlar ulana oladi. `null` — Android ilova.
+- `GEMINI_MODEL`: model nomi, standart `gemini-3.8-flash`.
+- `RATE_PER_10MIN`: bitta IP manzildan 10 daqiqada nechta savol (standart 20).
+- `ALLOWED_ORIGINS`: qaysi saytlar ulana oladi. `null` bu Android ilova.
+- Claude (pullik, aniqroq) kerak boʻlsa: `GEMINI_API_KEY` sirini oʻchirib, `ANTHROPIC_API_KEY` sirini qoʻying.
 
-## Narx haqida
-Har bir savol uchun toʻlov Anthropic hisobidan yechiladi (kirish va chiqish tokenlari boʻyicha, rasm qoʻshilsa biroz koʻproq).
-Narxlar: https://platform.claude.com/docs/en/about-claude/pricing. Anthropic konsolida oylik limit qoʻyib qoʻying.
+## Tekin tarif haqida
+- Kunlik va daqiqalik soʻrovlar soni cheklangan. Limit tugasa ilova «limit tugadi» deydi va internetsiz yordamchiga oʻtadi.
+- Tekin tarifda Google yuborilgan savollardan oʻz xizmatlarini yaxshilash uchun foydalanishi mumkin.
+  Shuning uchun ilova ism va telefonni yubormaydi.
+- Aniq limit va shartlar: https://ai.google.dev/gemini-api/docs/rate-limits
 
 ## Xavfsizlik
-- Kalitni hech qachon `config.js` ga, kodga yoki chatga yozmang. Faqat `wrangler secret put` orqali.
+- Kalitni hech qachon `config.js` ga, kodga yoki chatga yozmang. Faqat GitHub/Cloudflare sirlariga.
 - Fermerning rejasi (ekinlar, maydon, ob-havo) javob aniq boʻlishi uchun savol bilan birga yuboriladi; ism va telefon yuborilmaydi.

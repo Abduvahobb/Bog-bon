@@ -1,9 +1,9 @@
 name: AI serverni joylash
 
-# IXTIYORIY va PULLIK (Anthropic API). Ilova busiz ham toʻliq tekin ishlaydi.
+# IXTIYORIY. Google Gemini tekin tarifi bilan ishlaydi (kunlik limit bor). Ilova busiz ham toʻliq ishlaydi.
 # Bir marta qoʻlda ishga tushiriladi (Actions -> «AI serverni joylash» -> Run workflow).
 # Kerakli sirlar (Settings -> Secrets and variables -> Actions):
-#   ANTHROPIC_API_KEY, CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID
+#   GEMINI_API_KEY, CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID
 # Worker joylanadi, kalit uning siriga yoziladi, manzil src/js/config.js ga qoʻyiladi va APK qayta yigʻiladi.
 on:
   workflow_dispatch:
@@ -30,12 +30,12 @@ jobs:
 
       - name: Sirlarni tekshirish
         env:
-          A: ${{ secrets.ANTHROPIC_API_KEY }}
+          A: ${{ secrets.GEMINI_API_KEY }}
           C: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           I: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           miss=""
-          [ -n "$A" ] || miss="$miss ANTHROPIC_API_KEY"
+          [ -n "$A" ] || miss="$miss GEMINI_API_KEY"
           [ -n "$C" ] || miss="$miss CLOUDFLARE_API_TOKEN"
           [ -n "$I" ] || miss="$miss CLOUDFLARE_ACCOUNT_ID"
           if [ -n "$miss" ]; then echo "::error::Yetishmayotgan sirlar:$miss"; exit 1; fi
@@ -45,12 +45,12 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
           set -e
           npm ci --no-audit --no-fund
           npx wrangler deploy | tee deploy.log
-          printf '%s' "$ANTHROPIC_API_KEY" | npx wrangler secret put ANTHROPIC_API_KEY >/dev/null
+          printf '%s' "$GEMINI_API_KEY" | npx wrangler secret put GEMINI_API_KEY >/dev/null
           URL=$(grep -o 'https://[a-z0-9.-]*\.workers\.dev' deploy.log | head -1)
           [ -n "$URL" ] || { echo "::error::workers.dev manzili topilmadi. Cloudflare -> Workers & Pages da workers.dev subdomenini yoqing."; exit 1; }
           echo "URL=$URL" >> "$GITHUB_ENV"

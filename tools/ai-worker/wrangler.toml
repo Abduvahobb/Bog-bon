@@ -6,7 +6,10 @@ compatibility_flags = ["nodejs_compat"]
 [vars]
 # Qaysi saytlar soʻrov yubora oladi (vergul bilan). "null" = Android ilova (file://).
 ALLOWED_ORIGINS = "https://abduvahobb.github.io,null"
+# Gemini (tekin tarif) modeli; GEMINI_API_KEY siri boʻlsa shu ishlatiladi
+GEMINI_MODEL = "gemini-3.8-flash"
+# Claude modeli (pullik), faqat GEMINI_API_KEY boʻlmasa
 MODEL = "claude-opus-5-5"
 # Bitta IP dan 10 daqiqada nechta savol
 RATE_PER_10MIN = "20"
-# ANTHROPIC_API_KEY bu yerga YOZILMAYDI: `npx wrangler secret put ANTHROPIC_API_KEY`
+# Kalitlar bu yerga YOZILMAYDI: `npx wrangler secret put GEMINI_API_KEY`

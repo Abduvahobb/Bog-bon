@@ -1,5 +1,5 @@
 /* Bogʻbon AI yordamchi.
-   Internet boʻlsa va BOGBON_AI_URL sozlangan boʻlsa: savol (va rasm) Claude ga boradi (tools/ai-worker).
+   Internet boʻlsa va BOGBON_AI_URL sozlangan boʻlsa: savol (va rasm) AI serverga (Gemini) boradi (tools/ai-worker).
    Aks holda telefonning oʻzidagi maʼlumotlar bazasi javob beradi: ekinlar, kasalliklar, dorilar meʼyori,
    urugʻ va koʻchat soni, ekish vaqti, oʻgʻit, ob-havo. Rasmni internetsiz faqat ranglar boʻyicha tahlil qiladi. */
 (function () {
@@ -220,7 +220,7 @@
     if (APP.V && APP.V.length) lines.push('Ob-havo 7 kun: ' + APP.V.slice(0, 7).map(f => dstr(f.d) + ' ' + Math.round(f.tn) + '…' + Math.round(f.tx) + '°' + (f.pr >= 1 ? ' ' + nf(f.pr, 1) + 'mm' : '')).join('; '));
     return lines.join('\n');
   }
-  function setStat() { stat.textContent = online() ? 'AI ulangan: savol va rasmni Claude tahlil qiladi.' : url() ? 'Internet yoʻq: telefondagi bilimlar bazasi javob beradi.' : 'Internetsiz rejim: javoblar telefondagi bilimlar bazasidan.'; stat.dataset.on = online() ? '1' : ''; }
+  function setStat() { stat.textContent = online() ? 'AI ulangan: savol va rasmni AI tahlil qiladi.' : url() ? 'Internet yoʻq: telefondagi bilimlar bazasi javob beradi.' : 'Internetsiz rejim: javoblar telefondagi bilimlar bazasidan.'; stat.dataset.on = online() ? '1' : ''; }
   addEventListener('online', setStat); addEventListener('offline', setStat);
 
   let busy = false;

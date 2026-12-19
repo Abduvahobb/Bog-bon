@@ -1,6 +1,8 @@
-// Bogʻbon AI yordamchisi: sayt va Android ilovadan kelgan savolni (ixtiyoriy rasm bilan) Claude ga yuboradi.
-// Kalit faqat Cloudflare sirida (ANTHROPIC_API_KEY), brauzerga hech qachon chiqmaydi.
+// Bogʻbon AI yordamchisi: sayt va Android ilovadan kelgan savolni (ixtiyoriy rasm bilan) AI ga yuboradi.
+// GEMINI_API_KEY boʻlsa Google Gemini (tekin tarif), aks holda ANTHROPIC_API_KEY boʻlsa Claude.
+// Kalit faqat Cloudflare sirida, brauzerga hech qachon chiqmaydi.
 import Anthropic from "@anthropic-ai/sdk";
+import { GoogleGenAI, ApiError } from "@google/genai";
 
 const SYSTEM = `Siz «Bogʻbon» ilovasining agronom yordamchisisiz. Oʻzbekistondagi tomorqa va fermer xoʻjaliklariga oʻzbek tilida (lotin yozuvi) javob berasiz.
 
@@ -25,7 +27,7 @@ export default {
     if (req.method === "OPTIONS") return new Response(null, { status: ok ? 204 : 403, headers: cors });
     if (req.method !== "POST") return json({ error: "Faqat POST" }, 405, cors);
     if (!ok) return json({ error: "Bu manzildan ruxsat yoʻq" }, 403, cors);
-    if (!env.ANTHROPIC_API_KEY) return json({ error: "Serverda kalit sozlanmagan" }, 500, cors);
+    if (!env.GEMINI_API_KEY && !env.ANTHROPIC_API_KEY) return json({ error: "Serverda kalit sozlanmagan" }, 500, cors);
 
     const ip = req.headers.get("cf-connecting-ip") || "?", now = Date.now(), lim = +(env.RATE_PER_10MIN || 20);
     const h = (hits.get(ip) || []).filter(t => now - t < 600000);
@@ -57,6 +59,8 @@ export default {
     content.push({ type: "text", text: last.content });
     last.content = content;
 
+    if (env.GEMINI_API_KEY) return gemini(env, messages, cors);
+
     const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
     try {
       const r = await client.beta.messages.create({
@@ -78,3 +82,27 @@ export default {
     }
   },
 };
+
+/* Google Gemini: Anthropic formatidagi xabarlarni Gemini formatiga oʻtkazadi */
+async function gemini(env, messages, cors) {
+  const contents = messages.map(m => ({
+    role: m.role === "assistant" ? "model" : "user",
+    parts: typeof m.content === "string" ? [{ text: m.content }] : m.content.map(c => c.type === "image" ? { inlineData: { mimeType: c.source.media_type, data: c.source.data } } : { text: c.text }),
+  }));
+  const ai = new GoogleGenAI({ apiKey: env.GEMINI_API_KEY });
+  try {
+    const r = await ai.models.generateContent({
+      model: env.GEMINI_MODEL || "gemini-3.8-flash",
+      contents,
+      config: { systemInstruction: SYSTEM, maxOutputTokens: 8192 },
+    });
+    if (r.promptFeedback && r.promptFeedback.blockReason) return json({ error: "Bu savolga javob bera olmayman. Savolni boshqacha yozib koʻring." }, 200, cors);
+    const text = (r.text || "").trim();
+    return json({ text: text || "Javob boʻsh keldi, qayta urinib koʻring." }, 200, cors);
+  } catch (e) {
+    const code = e instanceof ApiError ? e.status : 0;
+    console.log("gemini xato", code);
+    if (code === 429) return json({ error: "Bugungi tekin AI limiti tugadi yoki AI band. Internetsiz yordamchi javob beradi." }, 429, cors);
+    return json({ error: "AI xizmatida xato. Internetsiz yordamchi javob beradi." }, 502, cors);
+  }
+}
