@@ -174,7 +174,7 @@
       throw e;
     } finally { URL.revokeObjectURL(u); }
   }
-  const PHOTO_ERR = 'Bu rasm ochilmadi. Boshqa rasm tanlang (JPG yoki PNG) yoki qayta suratga oling.';
+  const PHOTO_ERR = 'Bu rasm ochilmadi. Boshqa rasm tanlang (JPG yoki PNG) yoki qayta suratga oling.' + (window.BOGBON_VER ? ' [v' + BOGBON_VER + ']' : '');
   function showImg(x) {
     img = x;
     prev.innerHTML = (x.url ? '<img src="' + x.url + '" alt="Tanlangan rasm">' : '<b class="aiph" aria-hidden="true">📷</b>') + '<span>Rasm tayyor. Endi <b>Yuborish</b> ni bosing.</span><button type="button" id="aiprx" aria-label="Rasmni olib tashlash">×</button>';
@@ -247,7 +247,7 @@
     if (APP.V && APP.V.length) lines.push('Ob-havo 7 kun: ' + APP.V.slice(0, 7).map(f => dstr(f.d) + ' ' + Math.round(f.tn) + '…' + Math.round(f.tx) + '°' + (f.pr >= 1 ? ' ' + nf(f.pr, 1) + 'mm' : '')).join('; '));
     return lines.join('\n');
   }
-  function setStat() { stat.textContent = online() ? 'AI ulangan: savol va rasmni AI tahlil qiladi.' : url() ? 'Internet yoʻq: telefondagi bilimlar bazasi javob beradi.' : 'Internetsiz rejim: javoblar telefondagi bilimlar bazasidan.'; stat.dataset.on = online() ? '1' : ''; }
+  function setStat() { stat.textContent = online() ? 'AI ulangan: savol va rasmni AI tahlil qiladi.' : url() ? 'Internet yoʻq: telefondagi bilimlar bazasi javob beradi.' : 'Internetsiz rejim: javoblar telefondagi bilimlar bazasidan.'; stat.dataset.on = online() ? '1' : ''; if (window.BOGBON_VER) stat.title = 'Versiya ' + BOGBON_VER; }
   addEventListener('online', setStat); addEventListener('offline', setStat);
 
   let busy = false;
@@ -299,7 +299,8 @@
       if (er) { APP.toast(er); return; }
       if (!u) return;
       prev.innerHTML = '<span>Rasm ochilmoqda…</span>';
-      try { showImg(await loadSrc(u)); } catch (e) { prev.innerHTML = ''; APP.toast(PHOTO_ERR + ' <small>(ilova: ' + esc(String(e && e.message || e)) + ')</small>'); }
+      // ilova rasmni tayyor JPEG qilib beradi: brauzer koʻrsata olmasa ham shu rasm ishlatiladi
+      try { showImg(await loadSrc(u)); } catch (e) { showImg({ media_type: 'image/jpeg', data: u.split(',')[1], url: '', colors: null }); }
     };
     window.bogbonPhoto(); // ilova xotira tufayli qayta ochilgan boʻlsa, kutib turgan rasm
   }
@@ -311,5 +312,6 @@
     else if (b) send(b.dataset.q, null);
   });
   const clr = $('#aiclr'); if (clr) clr.onclick = () => { H = []; save(); log.innerHTML = ''; bubble({ role: 'ai', off: true, html: 'Suhbat tozalandi. Savolingizni yozing.' }); };
+  const ft = document.querySelector('footer .wrap'); if (ft && window.BOGBON_VER) ft.insertAdjacentHTML('beforeend', '<span>Versiya ' + BOGBON_VER + '</span>');
   APP.aiAnswer = answer; // test uchun
 })();

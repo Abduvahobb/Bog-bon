@@ -45,6 +45,9 @@ open(W+'/index.html','w').write(h)
 import hashlib
 fl=sorted(os.path.relpath(os.path.join(d,f),W) for d,_,fs in os.walk(W) for f in fs if not f.startswith('.') and f!='sw.js' and f!='CREDITS.txt')
 hv=hashlib.sha256(b''.join(open(os.path.join(W,f),'rb').read() for f in fl)).hexdigest()[:12]
+import time
+open(W+'/js/ver.js','w').write("window.BOGBON_VER='"+time.strftime('%d.%m')+'-'+hv[:4]+"';\n")
+fl=sorted(set(fl+['js/ver.js']))
 sw=open(ROOT+'/tools/sw.js').read().replace('__VER__',hv).replace('__FILES__',json.dumps(['./']+fl))
 open(W+'/sw.js','w').write(sw)
 tot=sum(os.path.getsize(os.path.join(d,f)) for d,_,fs in os.walk(W) for f in fs)
