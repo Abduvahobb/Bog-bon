@@ -415,11 +415,13 @@ html.isdemo .demonote{display:flex}
 .aidots{display:inline-flex;gap:4px}.aidots i{width:7px;height:7px;border-radius:50%;background:var(--mut);animation:aid 1s infinite alternate}.aidots i:nth-child(2){animation-delay:.2s}.aidots i:nth-child(3){animation-delay:.4s}
 @keyframes aid{to{opacity:.25}}@media (prefers-reduced-motion:reduce){.aidots i{animation:none}}
 .aiq{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}.aiq button{flex:none;min-height:40px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
+.aiwiz{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.aiwiz button{min-height:40px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
 .aiprev{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--mut)}.aiprev:empty{display:none}.aiprev img{width:56px;height:56px;object-fit:cover;border-radius:10px}.aiprev button{margin-left:auto;min-width:40px;min-height:40px;border-radius:50%;border:1px solid var(--line);background:none;color:var(--ink);font-size:20px;cursor:pointer}
 .aiform{display:flex;gap:8px;align-items:flex-end}.aiform textarea{flex:1;min-height:48px;max-height:140px;resize:none;border-radius:14px;border:1px solid var(--line);background:var(--bg2,transparent);color:var(--ink);padding:12px;font:inherit;font-size:16px}
 .aiimg{display:grid;place-items:center;width:48px;height:48px;border-radius:14px;border:1px solid var(--line);cursor:pointer;flex:none}.aiimg svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8}
-.aiimg:focus-within{outline:2px solid var(--leaf);outline-offset:2px}.aiform .btn{min-height:48px;padding-inline:16px}
+.aiimg:focus-within{outline:2px solid var(--leaf);outline-offset:2px}.aiform .btn{min-height:48px;padding-inline:14px}.aiform textarea::placeholder{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.remind{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:18px;background:var(--card);border-radius:18px;padding:14px 16px;box-shadow:inset 0 0 0 1px var(--line)}.remind p{margin:4px 0 0;font-size:14px;color:var(--mut)}.remind[hidden]{display:none}
 .spr{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:13px}.spr input{width:64px;min-height:36px;border-radius:8px;border:1px solid var(--line);background:var(--card);padding:2px 6px;font:inherit;color:var(--ink)}
 @media(max-width:480px){.dock a span{font-size:11px}}
 .ahead time small{display:block;font-weight:400;color:var(--mut)}
@@ -460,6 +462,7 @@ html.isdemo .demonote{display:flex}
   <h2 class="sh">Keyingi 2 hafta: oldindan tayyorlaning</h2>
   <p class="wsub">16 kunlik prognoz va ekinlaringiz holatiga qarab: sovuq, jazirama, kuchli yomgʻir, oʻgʻit, ekish va hosil kunlari.</p>
   <ol class="tasks ahead" id="ahead"></ol>
+  <div class="remind" id="remind" hidden><div><b>Har kuni ertalab telefonga eslatma</b><p id="remtxt">Internetsiz ham keladi: bugungi ishlar, sovuq va oʻgʻit kunlari.</p></div><button type="button" class="btn pri" id="rembtn">Yoqish</button></div>
 </div></section>
 <section class="soil" id="tuproq" data-s="bugun" data-page="bugun">
   <div class="anchor" id="a-soil" data-th="0.1" data-ph="1.22" data-k="1.18"></div>
@@ -584,7 +587,7 @@ html.isdemo .demonote{display:flex}
     <div class="ailog" id="ailog" aria-live="polite"></div>
     <div class="aiq" id="aiq" aria-label="Tez savollar"><button type="button" data-q="Bargda qoʻngʻir dogʻ, nima sepay">Qoʻngʻir dogʻ</button><button type="button" data-q="Bargda oq gʻubor, un sepilgandek">Oq gʻubor</button><button type="button" data-q="Barglar sargʻayib ketyapti">Sargʻayish</button><button type="button" data-q="Barglar kemirilgan, teshik, qurt">Kemirilgan</button><button type="button" data-q="Barg ostida mayda hasharot, shira">Mayda hasharot</button><button type="button" data-q="Oʻsimlik soʻlib qolyapti">Soʻlish</button><button type="button" data-q="Ob-havo, sovuq boʻladimi">Ob-havo xavfi</button><button type="button" data-q="Oʻgʻit qachon solaman">Oʻgʻit qachon</button></div>
     <div class="aiprev" id="aiprev"></div>
-    <form class="aiform" id="aiform"><label class="aiimg" title="Rasm yuborish"><input type="file" accept="image/*" id="aifile" class="sr"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span class="sr">Rasm yuborish</span></label><textarea id="aitxt" rows="1" placeholder="Savolingizni yozing" aria-label="Savolingiz"></textarea><button class="btn pri" type="submit">Yuborish</button></form>
+    <form class="aiform" id="aiform"><label class="aiimg" title="Rasm yuborish"><input type="file" accept="image/*" id="aifile" class="sr"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span class="sr">Rasm yuborish</span></label><textarea id="aitxt" rows="1" placeholder="Savol yozing" aria-label="Savolingiz"></textarea><button class="btn pri" type="submit">Yuborish</button></form>
   </div>
 </div></section>
 <section class="band bot" id="bot" data-s="bot" data-page="bot"><div class="wrap">
@@ -621,6 +624,7 @@ html.isdemo .demonote{display:flex}
 <script src="js/maslahat.js"></script>
 <script src="js/config.js"></script>
 <script src="js/ai.js"></script>
+<script src="js/notify.js"></script>
 <script type="module" src="js/scene.js"></script>
 </body>
 </html>

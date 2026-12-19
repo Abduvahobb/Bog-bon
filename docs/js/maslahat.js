@@ -92,6 +92,7 @@
       if (T.status === 'reja' && T.pd > T0 && T.pd <= T0 + 16) ev.push({ j: T.pd - T0, kind: 'ekish', t: 'Ekish: ' + APP.CROPS[o.k].n.toLowerCase(), d: (o.i + 1) + '-' + U + '. Urugʻ yoki koʻchatni, asosiy oʻgʻitni oldindan oling (Hisob sahifasida roʻyxat bor).' });
     }
     ev.sort((a, b) => a.j - b.j);
+    APP.aheadEv = ev;
     const dOf = j => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + j); return d; };
     el.innerHTML = ev.length ? ev.slice(0, 10).map(x => '<li class="k-' + x.kind + '"><time>' + (x.j === 1 ? 'Ertaga' : x.j + ' kundan keyin') + '<small>' + fdD(dOf(x.j)) + '</small></time><div><b>' + esc(x.t) + '</b><p>' + esc(x.d) + '</p></div></li>').join('') :
       '<li><time>16 kun</time><div><b>Yaqin 2 haftada xavfli holat koʻrinmayapti</b><p>Prognoz har kuni yangilanadi; oʻzgarsa shu yerda va Telegram botda aytamiz.</p></div></li>';

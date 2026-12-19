@@ -92,6 +92,8 @@ manifest = E('manifest', [a('versionCode', T_DEC, VCODE), a('versionName', T_STR
     E('uses-permission', [a('name', T_STR, 'android.permission.INTERNET')]),
     E('uses-permission', [a('name', T_STR, 'android.permission.ACCESS_NETWORK_STATE')]),
     E('uses-permission', [a('name', T_STR, 'android.permission.ACCESS_COARSE_LOCATION')]),
+    E('uses-permission', [a('name', T_STR, 'android.permission.POST_NOTIFICATIONS')]),
+    E('uses-permission', [a('name', T_STR, 'android.permission.RECEIVE_BOOT_COMPLETED')]),
     E('application', [a('label', T_STR, LABEL), a('icon', T_REF, ICON_ID),
                       a('hardwareAccelerated', T_BOOL, True)], [
         E('activity', [a('name', T_STR, PKG + '.MainActivity'), a('exported', T_BOOL, True),
@@ -103,6 +105,13 @@ manifest = E('manifest', [a('versionCode', T_DEC, VCODE), a('versionName', T_STR
             E('intent-filter', [], [
                 E('action', [a('name', T_STR, 'android.intent.action.MAIN')]),
                 E('category', [a('name', T_STR, 'android.intent.category.LAUNCHER')]),
+            ])
+        ]),
+        # kunlik eslatma: soat 6 dagi signal, telefon qayta yonganda va ilova yangilanganda qayta rejalash
+        E('receiver', [a('name', T_STR, PKG + '.MainActivity$Reminder'), a('exported', T_BOOL, False)], [
+            E('intent-filter', [], [
+                E('action', [a('name', T_STR, 'android.intent.action.BOOT_COMPLETED')]),
+                E('action', [a('name', T_STR, 'android.intent.action.MY_PACKAGE_REPLACED')]),
             ])
         ])
     ])

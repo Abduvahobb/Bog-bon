@@ -339,6 +339,7 @@ function workCtx(day){const f=APP.V[day],dn0=dnOfD(APP.V[0].d);
  const rows=S.rows.map((k,i)=>k?{i,k,pd:S.pd[i],len:AR(i)/AGRO.ROW_W}:null).filter(Boolean);
  const water=rows.filter(o=>APP.PL[o.i]&&APP.PL[o.i][day].w>0).map(o=>({i:o.i,k:o.k,l:APP.PL[o.i][day].w*AR(o.i)}));
  return AGRO.dayPlan({rows,unit:UN(),len:S.len,crops:CROPS,today:dn0,day,wx:wxAt,wxd:wxdAt,f,water,hours:HOURS,nowHr:new Date().getHours()})}
+APP.workCtx=workCtx;
 function upcoming(dn){const out=[],y=today.getFullYear();
  for(const k of KEYS)for(const w of CROPS[k].win){const m=Math.floor(w[0]);let d=new Date(y,m,1+Math.round((w[0]-m)*30));if(d<today)d=new Date(y+1,m,d.getDate());
   const dd=Math.round((d-today)/864e5);if(dd<=120)out.push([dd,fd(d)+': '+CROPS[k].n.toLowerCase()+(/urugʻ/i.test(w[2])?' urugʻini koʻchatga sepish':' ekish boshlanadi ('+w[2].toLowerCase()+')')])}

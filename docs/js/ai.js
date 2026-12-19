@@ -55,6 +55,7 @@
       const o = seen.get(id); if (!o || o.sc < sc) seen.set(id, { ty, id, k, X, sc });
     }
     for (const o of seen.values()) if (o.sc >= 2) out.push(o);
+    if (!out.length && ks.length) { const best = [...seen.values()].sort((a, b) => b.sc - a.sc)[0]; if (best && best.sc >= 1.3) out.push(best); }
     return out.sort((a, b) => b.sc - a.sc).slice(0, 2);
   }
   function doseFor(id, k, area) {
@@ -94,7 +95,11 @@
             (d.X.prev ? '<p>Oldini olish: ' + esc(d.X.prev) + '.</p>' : '') + '</div>');
         }
         R.push('<small>Aniq bilish uchun barg ustidan va ostidan yaqin rasm yuboring. Dorini shamolsiz paytda, qoʻlqop va niqob bilan seping.</small>');
-      } else R.push('Belgini aniqroq yozing: qaysi ekin, bargmi yoki mevami, rangi qanday (sariq, qoʻngʻir, oq gʻubor), hasharot koʻrindimi. Yoki pastdagi tugmalardan tanlang yoki rasm yuboring.');
+      } else if (ks.length) { const k = ks[0], a = AGRO.A[k], nm = APP.CROPS[k].n;
+        R.push('<b>' + esc(nm) + '</b>da bu belgi kam uchraydi. ' + esc(nm) + 'ning asosiy kasallik va zararkunandalari, qaysi biriga oʻxshaydi?<div class="aiwiz">' +
+          [...a.dis.map(id => AGRO.DIS[id]), ...a.pest.map(id => AGRO.PEST[id])].filter(Boolean).map(X => '<button type="button" data-q="' + esc(nm + ' ' + X.n) + '">' + esc(X.n) + '</button>').join('') + '</div>' +
+          '<small>Agar hech biri oʻxshamasa: koʻpincha sabab sugʻorish (koʻp yoki kam), oʻgʻit yetishmasligi yoki sovuq urishi boʻladi. «Ekinim oʻsmayapti» yordamchisi Hosil sahifasida.</small>'); }
+      else R.push('Belgini aniqroq yozing: qaysi ekin, bargmi yoki mevami, rangi qanday (sariq, qoʻngʻir, oq gʻubor), hasharot koʻrindimi. Yoki pastdagi tugmalardan tanlang yoki rasm yuboring.');
     }
     if (seedQ && ks.length) {
       for (const k of ks) {
@@ -161,16 +166,32 @@
     const p = x => Math.round(x / n * 100);
     return { green: p(gr), yellow: p(ye), brown: p(br), white: p(wh), dark: p(bk) };
   }
+  /* internetsiz rasm: ranglar + 2 qadamli tanlov (ekin -> belgi), natijada aniq tashxis va dori meʼyori */
+  const SYM = [['brown', 'Qoʻngʻir dogʻ', 'bargida qoʻngʻir dogʻ'], ['white', 'Oq gʻubor', 'bargida oq gʻubor, un sepilgandek'], ['yellow', 'Sargʻayish', 'barglari sargʻaymoqda'],
+    ['', 'Kemirilgan, teshik', 'barglari kemirilgan, teshik, qurt'], ['', 'Mayda hasharot', 'barg ostida mayda hasharot, shira'], ['', 'Soʻlish', 'soʻlib qolyapti'],
+    ['brown', 'Mevada dogʻ, chirish', 'mevasida qoʻngʻir dogʻ, chirish'], ['', 'Qoʻngʻiz', 'qoʻngʻiz va qizgʻish lichinka']];
+  function symButtons(k, c) {
+    const nm = APP.CROPS[k].n, ord = SYM.slice().sort((a, b) => ((c && b[0] && c[b[0]] >= 5) ? 1 : 0) - ((c && a[0] && c[a[0]] >= 5) ? 1 : 0));
+    return '<p><b>' + esc(nm) + '</b>: rasmdagi belgi qaysi biriga oʻxshaydi?</p><div class="aiwiz">' + ord.map(x => '<button type="button" data-q="' + esc(nm + ' ' + x[2]) + '">' + esc(x[1]) + '</button>').join('') + '</div>';
+  }
+  function cropButtons(c) {
+    const S = APP.S(), mine = [...new Set(S.rows.filter(Boolean))], all = mine.concat(Object.keys(APP.CROPS).filter(k => !mine.includes(k)));
+    return '<p>Bu qaysi ekin?</p><div class="aiwiz">' + all.map(k => '<button type="button" data-wiz="' + k + '" data-c="' + esc(JSON.stringify(c)) + '">' + esc(APP.CROPS[k].n) + '</button>').join('') + '</div>';
+  }
   function photoOffline(c, q) {
+    const t = norm(q), ks = cropsIn(t);
+    if (q && (has(t, /dog|gubor|sargay|kemir|teshik|hasharot|shira|sol|chiri|qongiz|qurt|kana/))) return answer(q);
     const plant = c.green + c.yellow + c.brown;
-    if (plant < 15) return 'Rasmda oʻsimlik kam koʻrinyapti. Bargni yaqindan, kunduzgi yorugʻda, fonsiz suratga oling.';
     const hints = [];
-    if (c.white >= 8 && c.green >= 20) hints.push('oq gʻubor (un-shudring) yoki oqqanot boʻlishi mumkin');
-    if (c.brown >= 5) hints.push('qoʻngʻir dogʻlar koʻp: fitoftoroz, alternarioz yoki kuyish');
-    if (c.yellow >= 15) hints.push('sargʻayish: azot yetishmasligi, ortiqcha suv, shira yoki kana');
-    if (!hints.length) hints.push('barg asosan yashil: rasmdan aniq kasallik belgisi koʻrinmadi');
-    return 'Internetsiz rasmni toʻliq tanib boʻlmaydi, faqat ranglarni oʻlchadim: yashil ' + c.green + '%, sariq ' + c.yellow + '%, qoʻngʻir ' + c.brown + '%, oq ' + c.white + '%.<br>Taxmin: ' + hints.join('; ') +
-      '.<br>Aniqlash uchun pastdagi belgini tanlang' + (url() ? ' yoki internetga ulanib qayta yuboring: AI rasmni koʻrib aytadi' : '') + '.' + (q ? '<br>' + answer(q) : '');
+    if (plant < 15) hints.push('rasmda oʻsimlik kam koʻrinyapti: bargni yaqindan, kunduzgi yorugʻda oling');
+    else {
+      if (c.white >= 8 && c.green >= 20) hints.push('oq qism bor: un-shudring yoki oqqanot boʻlishi mumkin');
+      if (c.brown >= 5) hints.push('qoʻngʻir dogʻlar bor: fitoftoroz, alternarioz yoki kuyish boʻlishi mumkin');
+      if (c.yellow >= 15) hints.push('sargʻayish bor: azot yetishmasligi, ortiqcha suv, shira yoki kana');
+      if (!hints.length) hints.push('barg asosan yashil, katta dogʻ koʻrinmadi');
+    }
+    return 'Rasmdagi ranglar: yashil ' + c.green + '%, sariq ' + c.yellow + '%, qoʻngʻir ' + c.brown + '%, oq ' + c.white + '%. ' + hints.join('; ') + '.' +
+      '<br>Aniq aytishim uchun 2 ta savolga javob bering:' + (ks[0] ? symButtons(ks[0], c) : cropButtons(c));
   }
 
   /* ---------- chat ---------- */
@@ -239,6 +260,11 @@
   });
   prev.addEventListener('click', e => { if (e.target.id === 'aiprx') { img = null; prev.innerHTML = ''; } });
   $('#aiq').addEventListener('click', e => { const b = e.target.closest('button[data-q]'); if (b) send(b.dataset.q, null); });
+  log.addEventListener('click', e => {
+    const w = e.target.closest('button[data-wiz]'), b = e.target.closest('button[data-q]');
+    if (w) { let c = null; try { c = JSON.parse(w.dataset.c); } catch (x) {} const html = symButtons(w.dataset.wiz, c); bubble({ role: 'ai', html, off: true }); H.push({ role: 'assistant', text: APP.CROPS[w.dataset.wiz].n, html, off: true }); save(); }
+    else if (b) send(b.dataset.q, null);
+  });
   const clr = $('#aiclr'); if (clr) clr.onclick = () => { H = []; save(); log.innerHTML = ''; bubble({ role: 'ai', off: true, html: 'Suhbat tozalandi. Savolingizni yozing.' }); };
   APP.aiAnswer = answer; // test uchun
 })();
