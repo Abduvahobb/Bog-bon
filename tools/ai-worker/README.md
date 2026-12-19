@@ -1,8 +1,13 @@
-# Bogʻbon AI serveri (Cloudflare Worker + Google Gemini)
+# Bogʻbon AI serveri (Cloudflare Worker: Cloudflare AI yoki Google Gemini)
 
 Bu kichik server sayt va Android ilovadagi «AI yordamchi» savollarini (va rasmni) Google Gemini modeliga yuboradi.
 Kalit faqat Cloudflare sirida turadi: saytga ham, ilovaga ham chiqmaydi. Server ishlamasa, kunlik tekin limit tugasa
 yoki internet yoʻq boʻlsa, ilova oʻzidagi bilimlar bazasidan javob beradi.
+
+## 0. Eng oddiy yoʻl: faqat Cloudflare
+Google kaliti boʻlmasa ham ishlaydi: server Cloudflare’ning oʻz tekin AI’sidan (Workers AI) foydalanadi.
+Faqat `CLOUDFLARE_API_TOKEN` va `CLOUDFLARE_ACCOUNT_ID` sirlari kerak. Tokenga «Workers AI: Edit» ruxsatini ham qoʻshing.
+`GEMINI_API_KEY` qoʻyilsa, Gemini ishlatiladi (oʻzbekchada odatda aniqroq).
 
 ## 1. Kerak boʻladi (hammasi tekin)
 - Google AI Studio kaliti: https://aistudio.google.com/apikey → «Create API key». Karta kerak emas.

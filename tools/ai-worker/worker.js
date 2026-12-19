@@ -1,5 +1,6 @@
 // Bogʻbon AI yordamchisi: sayt va Android ilovadan kelgan savolni (ixtiyoriy rasm bilan) AI ga yuboradi.
-// GEMINI_API_KEY boʻlsa Google Gemini (tekin tarif), aks holda ANTHROPIC_API_KEY boʻlsa Claude.
+// GEMINI_API_KEY boʻlsa Google Gemini (tekin), ANTHROPIC_API_KEY boʻlsa Claude (pullik),
+// hech qaysi kalit boʻlmasa Cloudflare Workers AI (tekin kunlik limit, kalit kerak emas).
 // Kalit faqat Cloudflare sirida, brauzerga hech qachon chiqmaydi.
 import Anthropic from "@anthropic-ai/sdk";
 import { GoogleGenAI, ApiError } from "@google/genai";
@@ -27,7 +28,7 @@ export default {
     if (req.method === "OPTIONS") return new Response(null, { status: ok ? 204 : 403, headers: cors });
     if (req.method !== "POST") return json({ error: "Faqat POST" }, 405, cors);
     if (!ok) return json({ error: "Bu manzildan ruxsat yoʻq" }, 403, cors);
-    if (!env.GEMINI_API_KEY && !env.ANTHROPIC_API_KEY) return json({ error: "Serverda kalit sozlanmagan" }, 500, cors);
+    if (!env.GEMINI_API_KEY && !env.ANTHROPIC_API_KEY && !env.AI) return json({ error: "Serverda AI sozlanmagan" }, 500, cors);
 
     const ip = req.headers.get("cf-connecting-ip") || "?", now = Date.now(), lim = +(env.RATE_PER_10MIN || 20);
     const h = (hits.get(ip) || []).filter(t => now - t < 600000);
@@ -60,6 +61,7 @@ export default {
     last.content = content;
 
     if (env.GEMINI_API_KEY) return gemini(env, messages, cors);
+    if (!env.ANTHROPIC_API_KEY) return cfai(env, messages, cors);
 
     const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
     try {
@@ -103,6 +105,34 @@ async function gemini(env, messages, cors) {
     const code = e instanceof ApiError ? e.status : 0;
     console.log("gemini xato", code);
     if (code === 429) return json({ error: "Bugungi tekin AI limiti tugadi yoki AI band. Internetsiz yordamchi javob beradi." }, 429, cors);
+    return json({ error: "AI xizmatida xato. Internetsiz yordamchi javob beradi." }, 502, cors);
+  }
+}
+
+/* Cloudflare Workers AI: kalitsiz, Cloudflare hisobining tekin kunlik limiti bilan */
+async function cfai(env, messages, cors) {
+  const last = messages[messages.length - 1];
+  const parts = Array.isArray(last.content) ? last.content : [{ type: "text", text: last.content }];
+  const img = parts.find(p => p.type === "image");
+  const flat = m => typeof m.content === "string" ? m.content : m.content.filter(c => c.type === "text").map(c => c.text).join("\n\n");
+  const msgs = [{ role: "system", content: SYSTEM }, ...messages.map(m => ({ role: m.role, content: flat(m) }))];
+  try {
+    let r;
+    if (img) {
+      const model = env.CF_VISION_MODEL || "@cf/meta/llama-3.2-11b-vision-instruct";
+      const bin = Uint8Array.from(atob(img.source.data), c => c.charCodeAt(0));
+      const run = () => env.AI.run(model, { messages: msgs, image: [...bin], max_tokens: 1500 });
+      try { r = await run(); }
+      catch (e) { if (/agree/i.test(String(e && e.message))) { await env.AI.run(model, { prompt: "agree" }); r = await run(); } else throw e; }
+    } else {
+      r = await env.AI.run(env.CF_MODEL || "@cf/meta/llama-3.3-70b-instruct-fp8-fast", { messages: msgs, max_tokens: 1500 });
+    }
+    const text = String((r && (r.response ?? r.result?.response)) || "").trim();
+    return json({ text: text || "Javob boʻsh keldi, qayta urinib koʻring." }, 200, cors);
+  } catch (e) {
+    const m = String(e && e.message || e);
+    console.log("cfai xato", m.slice(0, 200));
+    if (/limit|quota|neuron|429|capacity/i.test(m)) return json({ error: "Bugungi tekin AI limiti tugadi. Internetsiz yordamchi javob beradi." }, 429, cors);
     return json({ error: "AI xizmatida xato. Internetsiz yordamchi javob beradi." }, 502, cors);
   }
 }

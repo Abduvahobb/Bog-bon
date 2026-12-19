@@ -3,6 +3,10 @@ main = "worker.js"
 compatibility_date = "2026-12-01"
 compatibility_flags = ["nodejs_compat"]
 
+# Cloudflare Workers AI (kalitsiz, tekin kunlik limit). GEMINI_API_KEY boʻlsa Gemini ishlatiladi.
+[ai]
+binding = "AI"
+
 [vars]
 # Qaysi saytlar soʻrov yubora oladi (vergul bilan). "null" = Android ilova (file://).
 ALLOWED_ORIGINS = "https://abduvahobb.github.io,null"
