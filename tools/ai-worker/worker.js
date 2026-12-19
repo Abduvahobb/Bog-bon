@@ -1,0 +1,80 @@
+// Bogʻbon AI yordamchisi: sayt va Android ilovadan kelgan savolni (ixtiyoriy rasm bilan) Claude ga yuboradi.
+// Kalit faqat Cloudflare sirida (ANTHROPIC_API_KEY), brauzerga hech qachon chiqmaydi.
+import Anthropic from "@anthropic-ai/sdk";
+
+const SYSTEM = `Siz «Bogʻbon» ilovasining agronom yordamchisisiz. Oʻzbekistondagi tomorqa va fermer xoʻjaliklariga oʻzbek tilida (lotin yozuvi) javob berasiz.
+
+Qoidalar:
+- Sodda, qisqa yozing: oddiy dehqon tushunadigan soʻzlar, 3–8 qisqa band. Keraksiz kirish va xulosa yozmang.
+- Har doim aniq raqam bering: necha dona koʻchat, necha kg urugʻ yoki oʻgʻit, 10 L suvga necha gramm dori, necha kunda takrorlash, hosildan necha kun oldin toʻxtatish. Fermer maydoni berilgan boʻlsa, hisobni oʻsha maydonga qiling.
+- Dorilarda faqat Oʻzbekistonda keng tarqalgan, ruxsat etilgan moddalarni (mis kuporosi, mis xloroksid, kolloid oltingugurt, Bt biopreparatlar, sovunli eritma va hokazo) taʼsir etuvchi modda nomi bilan ayting; savdo nomi kerak boʻlsa «yorliqdagi meʼyor» deb qoʻshing. Xavfsizlik: qoʻlqop, niqob, shamolsiz payt, kutish muddati.
+- Rasm berilsa: avval rasmda nima koʻrinayotganini aniq tasvirlang (qaysi ekin, qaysi qismi, qanday belgi). Keyin eng ehtimolli 1–2 tashxisni ishonch darajasi bilan ayting (masalan «katta ehtimol», «ehtimol»). Rasm xira yoki belgi aniq boʻlmasa, buni ochiq ayting va qanday rasm kerakligini (barg ustidan va ostidan, yaqindan, kunduzi) soʻrang. Ishonchingiz yoʻq narsani aniq deb aytmang.
+- Narx va bozor bahosini oʻylab topmang: fermerga «Hisob sahifasiga oʻz narxingizni kiriting» deng.
+- Ob-havo maʼlumoti berilsa, undan foydalaning (sovuq, jazirama, yomgʻir oldidan dorilamaslik va hokazo).
+- Savol dehqonchilikka aloqasiz boʻlsa, muloyimlik bilan faqat tomorqa va dehqonchilik boʻyicha yordam bera olishingizni ayting.`;
+
+const json = (body, status, cors) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json; charset=utf-8", ...cors } });
+const hits = new Map(); // oddiy, har bir Worker nusxasi ichida ishlaydigan cheklov
+
+export default {
+  async fetch(req, env) {
+    const origin = req.headers.get("origin") || "null";
+    const allowed = (env.ALLOWED_ORIGINS || "").split(",").map(s => s.trim()).filter(Boolean);
+    const ok = allowed.includes(origin);
+    const cors = ok ? { "access-control-allow-origin": origin, "access-control-allow-methods": "POST, OPTIONS", "access-control-allow-headers": "content-type", "vary": "origin" } : {};
+    if (req.method === "OPTIONS") return new Response(null, { status: ok ? 204 : 403, headers: cors });
+    if (req.method !== "POST") return json({ error: "Faqat POST" }, 405, cors);
+    if (!ok) return json({ error: "Bu manzildan ruxsat yoʻq" }, 403, cors);
+    if (!env.ANTHROPIC_API_KEY) return json({ error: "Serverda kalit sozlanmagan" }, 500, cors);
+
+    const ip = req.headers.get("cf-connecting-ip") || "?", now = Date.now(), lim = +(env.RATE_PER_10MIN || 20);
+    const h = (hits.get(ip) || []).filter(t => now - t < 600000);
+    if (h.length >= lim) return json({ error: "Juda koʻp savol. 10 daqiqadan keyin qayta urinib koʻring." }, 429, cors);
+    h.push(now); hits.set(ip, h); if (hits.size > 5000) hits.clear();
+
+    let b;
+    try { b = await req.json(); } catch { return json({ error: "Notoʻgʻri soʻrov" }, 400, cors); }
+    const hist = Array.isArray(b.messages) ? b.messages.slice(-10) : [];
+    const messages = [];
+    for (const m of hist) {
+      const role = m && m.role === "assistant" ? "assistant" : "user";
+      const text = String((m && m.text) || "").slice(0, 2000).trim();
+      if (!text) continue;
+      if (!messages.length && role === "assistant") continue; // birinchi xabar user boʻlishi shart
+      messages.push({ role, content: text });
+    }
+    if (!messages.length || messages[messages.length - 1].role !== "user") return json({ error: "Savol yoʻq" }, 400, cors);
+
+    // fermer rejasi va rasm oxirgi savolga qoʻshiladi (tizim matni oʻzgarmaydi: kesh saqlanadi)
+    const last = messages[messages.length - 1], content = [];
+    const img = b.image;
+    if (img && typeof img.data === "string" && /^image\/(jpeg|png|webp)$/.test(img.media_type || "")) {
+      if (img.data.length > 4_000_000) return json({ error: "Rasm juda katta" }, 413, cors);
+      content.push({ type: "image", source: { type: "base64", media_type: img.media_type, data: img.data } });
+    }
+    const ctx = String(b.context || "").slice(0, 4000).trim();
+    if (ctx) content.push({ type: "text", text: "Fermer maʼlumotlari (ilovadan):\n" + ctx });
+    content.push({ type: "text", text: last.content });
+    last.content = content;
+
+    const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
+    try {
+      const r = await client.beta.messages.create({
+        model: env.MODEL || "claude-opus-5-5",
+        max_tokens: 16000,
+        betas: ["server-side-fallback-2026-07-01"],
+        fallbacks: "default",
+        output_config: { effort: "medium" },
+        system: [{ type: "text", text: SYSTEM, cache_control: { type: "ephemeral" } }],
+        messages,
+      });
+      if (r.stop_reason === "refusal") return json({ error: "Bu savolga javob bera olmayman. Savolni boshqacha yozib koʻring." }, 200, cors);
+      const text = r.content.filter(c => c.type === "text").map(c => c.text).join("\n").trim();
+      return json({ text: text || "Javob boʻsh keldi, qayta urinib koʻring." }, 200, cors);
+    } catch (e) {
+      const st = e instanceof Anthropic.RateLimitError ? 429 : e instanceof Anthropic.APIError ? 502 : 500;
+      console.log("xato", st, e && e.status);
+      return json({ error: st === 429 ? "AI hozir band, birozdan keyin urinib koʻring." : "AI xizmatida xato. Internetsiz yordamchi javob beradi." }, st, cors);
+    }
+  },
+};

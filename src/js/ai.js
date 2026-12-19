@@ -1,0 +1,244 @@
+/* Bogʻbon AI yordamchi.
+   Internet boʻlsa va BOGBON_AI_URL sozlangan boʻlsa: savol (va rasm) Claude ga boradi (tools/ai-worker).
+   Aks holda telefonning oʻzidagi maʼlumotlar bazasi javob beradi: ekinlar, kasalliklar, dorilar meʼyori,
+   urugʻ va koʻchat soni, ekish vaqti, oʻgʻit, ob-havo. Rasmni internetsiz faqat ranglar boʻyicha tahlil qiladi. */
+(function () {
+  'use strict';
+  const APP = window.APP, AGRO = window.AGRO;
+  if (!APP || !AGRO) return;
+  const $ = s => document.querySelector(s);
+  const log = $('#ailog'), form = $('#aiform'), txt = $('#aitxt'), file = $('#aifile'), prev = $('#aiprev'), stat = $('#aistat');
+  if (!log || !form) return;
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const nf = (v, d) => { const x = d ? Math.round(v * 10 ** d) / 10 ** d : Math.round(v); return x.toLocaleString('ru-RU').replace(/\u00a0/g, ' ').replace('.', ','); };
+  const sot = m2 => m2 >= 10000 ? nf(m2 / 10000, 2) + ' ga' : nf(m2 / 100, m2 < 1000 ? 1 : 0) + ' sotix';
+  const MON = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'];
+  const dstr = d => d.getDate() + '-' + MON[d.getMonth()];
+  const KEY = 'bogbon.chat';
+  const url = () => (window.BOGBON_AI_URL || '').trim();
+  const online = () => !!url() && navigator.onLine !== false;
+
+  /* ---------- matnni solishtirish ---------- */
+  const norm = s => String(s || '').toLowerCase().replace(/[ʻʼ'`’‘]/g, '').replace(/[^a-z0-9а-яё\s]/g, ' ').replace(/\s+/g, ' ').trim();
+  const stems = s => new Set(norm(s).split(' ').filter(w => w.length >= 3).map(w => w.slice(0, 6)));
+  const has = (t, re) => re.test(t);
+  const SYN = { pomidor: 'pomidor tomat помидор', kartoshka: 'kartoshka kartos kartof картош', bodring: 'bodring ogurets огур', qalampir: 'qalampir murch bolgar перец', piyoz: 'piyoz пияз лук',
+    sarimsoq: 'sarimsoq чеснок', sabzi: 'sabzi морков', karam: 'karam капуст', lavlagi: 'lavlagi свекл', makka: 'makka makkajoxori jo xori кукуруз', tarvuz: 'tarvuz арбуз', qovoq: 'qovoq тыкв' };
+  function cropsIn(t) {
+    const out = [];
+    for (const k of Object.keys(APP.CROPS)) { const words = norm((SYN[k] || k) + ' ' + APP.CROPS[k].n).split(' '); if (words.some(w => w.length >= 4 && t.includes(w.slice(0, Math.min(6, w.length))))) out.push(k); }
+    return out;
+  }
+  /* matndagi maydon: "2 sotix", "1,5 ga", "300 m2" */
+  function areaIn(t) {
+    const m = t.match(/(\d+(?:[.,]\d+)?)\s*(gektar|ga|sotix|sotik|sotih|m2|kv|metr kv)\b/);
+    if (!m) return 0; const v = parseFloat(m[1].replace(',', '.'));
+    return /^(gektar|ga)$/.test(m[2]) ? v * 10000 : /^sot/.test(m[2]) ? v * 100 : v;
+  }
+  /* rejadagi shu ekin maydoni */
+  function planArea(k) { const S = APP.S(); let a = 0; S.rows.forEach((r, i) => { if (r === k) a += APP.AR(i); }); return a; }
+  const BOOST = [[/oq (gubor|un|qatlam)|unsimon|un shudring/, ['unsh', 'pero']], [/qongiz|chipor|yol yol/, ['kolorado']], [/shira|bit\b|yopishqoq/, ['shira']],
+    [/kana|orgimchak|ingichka tor/, ['kana']], [/qurt|kemir|teshik/, ['kosak', 'tunlam', 'karamk', 'simqurt']], [/oq kapalak|oqqanot|mayda oq/, ['oqqanot']],
+    [/qongir|qora dog|dog/, ['fito', 'alter', 'antr', 'tserk']], [/sol(ib|di|moqda|ish)|qurib/, ['fuz']], [/zang/, ['zang']], [/chirib|shilliq|hid/, ['karamb']],
+    [/ildiz bogzi|qora oyoq|nihol yiqil/, ['qoraoyoq']], [/pashsha/, ['piyozp', 'sabzip']], [/trips|kumushrang/, ['trips']]];
+  function diagnose(t, ks) {
+    const us = stems(t), out = [];
+    const pool = (ks.length ? ks : Object.keys(APP.CROPS)).flatMap(k => [...AGRO.A[k].dis.map(id => ['dis', id, k]), ...AGRO.A[k].pest.map(id => ['pest', id, k])]);
+    const seen = new Map();
+    for (const [ty, id, k] of pool) {
+      const X = (ty === 'dis' ? AGRO.DIS : AGRO.PEST)[id]; if (!X) continue;
+      const doc = stems(X.n + ' ' + X.sign); let sc = 0;
+      for (const s of us) if (doc.has(s)) sc += 1;
+      if (norm(X.n).split(' ').some(w => w.length >= 5 && t.includes(w.slice(0, 6)))) sc += 4;
+      for (const [re, ids] of BOOST) if (re.test(t) && ids.includes(id)) sc += 2.5;
+      if (ks.length) sc += .3;
+      const o = seen.get(id); if (!o || o.sc < sc) seen.set(id, { ty, id, k, X, sc });
+    }
+    for (const o of seen.values()) if (o.sc >= 2) out.push(o);
+    return out.sort((a, b) => b.sc - a.sc).slice(0, 2);
+  }
+  function doseFor(id, k, area) {
+    const ids = AGRO.DOSE[id] || []; if (!ids.length) return '';
+    return ids.slice(0, 2).map(pid => {
+      const N = AGRO.prepNeed(pid, k, area); if (!N) return '';
+      const P = N.P;
+      const it = N.items.length ? N.items.map(([n, q]) => n + ' <b>' + AGRO.g(q) + '</b>').join(' + ') : '';
+      return '<li><b>' + esc(P.n) + '</b>: ' + (N.L ? nf(N.L, N.L < 10 ? 1 : 0) + ' L eritma' + (it ? ', unga ' : '') : '') + it + (P.how ? (it || N.L ? '. ' : '') + esc(P.how[0].toUpperCase() + P.how.slice(1)) : '') + (P.wait ? '. Hosilgacha kutish: ' + esc(P.wait) : '') + '.</li>';
+    }).join('');
+  }
+
+  /* ---------- internetsiz javoblar ---------- */
+  function answer(q) {
+    const t = norm(q), ks = cropsIn(t), A0 = areaIn(t), S = APP.S(), U = APP.UN();
+    const cropArea = k => A0 || planArea(k) || 100;
+    const areaNote = k => A0 ? '' : planArea(k) ? ' (rejangizdagi ' + sot(planArea(k)) + ')' : ' (1 sotix uchun; maydonni yozsangiz, masalan «3 sotix», shunga hisoblayman)';
+    const R = [];
+    const seedQ = has(t, /necha|qancha|nechta|miqdor/) && has(t, /kochat|urug|nihol|ekish|ekaman|eksam|tuganak|kerak/);
+    const whenQ = has(t, /qachon|vaqt|muddat|payt/) && has(t, /ek(ish|aman|sa|ay)|ekil/);
+    const fertQ = has(t, /ogit|selitra|karbamid|superfosfat|kaliy|gong|oziqlan/);
+    const sickQ = has(t, /kasal|dori|davol|zararkunanda|hasharot|qurt|dog|sargay|qongiz|shira|kana|gubor|chiri|sol(ib|di|moqda|ish|gan)|qurib|teshik|kemir|bit\b|kapalak|pashsha|chipor/);
+    const wxQ = has(t, /ob havo|havo|sovuq|qor|yomgir|issiq|jazirama|shamol|harorat/);
+    const harvQ = has(t, /hosil|pish|yigish|terish/);
+    const moneyQ = has(t, /foyda|daromad|xarajat|narx|pul|iqtisod|samarador|rentab/);
+    const whatQ = has(t, /nima ek|qayerga|qaysi ekin|nimani ek/);
+    const waterQ = has(t, /sugor|suv\b|litr/);
+
+    if (sickQ) {
+      const D = diagnose(t, ks);
+      if (D.length) {
+        R.push('Belgilarga qarab ehtimoli kattasi:' + (D.length > 1 ? ' (2 ta variant)' : ''));
+        for (const d of D) {
+          const k = ks[0] || d.k, ar = cropArea(k);
+          R.push('<div class="aicard"><b>' + esc(d.X.n) + '</b> <small>' + (d.ty === 'dis' ? 'kasallik' : 'zararkunanda') + '</small><p>Belgisi: ' + esc(d.X.sign) + '.</p><p>Nima qilish: ' + esc(d.X.treat) + '.</p>' +
+            (doseFor(d.id, k, ar) ? '<p>Dori miqdori, ' + esc(APP.CROPS[k].n.toLowerCase()) + ', ' + sot(ar) + areaNote(k) + ', bir marta sepishga:</p><ul>' + doseFor(d.id, k, ar) + '</ul>' : '') +
+            (d.X.prev ? '<p>Oldini olish: ' + esc(d.X.prev) + '.</p>' : '') + '</div>');
+        }
+        R.push('<small>Aniq bilish uchun barg ustidan va ostidan yaqin rasm yuboring. Dorini shamolsiz paytda, qoʻlqop va niqob bilan seping.</small>');
+      } else R.push('Belgini aniqroq yozing: qaysi ekin, bargmi yoki mevami, rangi qanday (sariq, qoʻngʻir, oq gʻubor), hasharot koʻrindimi. Yoki pastdagi tugmalardan tanlang yoki rasm yuboring.');
+    }
+    if (seedQ && ks.length) {
+      for (const k of ks) {
+        const ar = cropArea(k), sn = AGRO.seedNeed(k, ar / (S.ew || .7), S.ew || .7, 1), sd = AGRO.SEED[k];
+        R.push('<div class="aicard"><b>' + esc(APP.CROPS[k].n) + ', ' + sot(ar) + '</b>' + areaNote(k) + '<ul>' + sn.items.map(([n, qv, u, note]) => '<li>' + esc(n) + ': <b>' + (u === 'g' ? AGRO.g(qv) : u === 'kg' ? nf(qv, qv < 10 ? 1 : 0) + ' kg' : nf(qv) + ' ' + u) + '</b>' + (note ? ' — ' + esc(note) : '') + '</li>').join('') + '</ul>' +
+          '<p>Tuplar orasi ' + nf(sd.inrow * 100) + ' sm' + (sd.lines > 1 ? ', egatda ' + sd.lines + ' qator' : '') + ', egat eni ' + nf((S.ew || .7) * 100) + ' sm. Jami taxminan ' + nf(sn.plants) + ' tup.</p>' + (sn.alt ? '<p>' + esc(sn.alt) + '</p>' : '') + '</div>');
+      }
+    }
+    if (whenQ && ks.length && APP.windows) {
+      const today = new Date(); today.setHours(0, 0, 0, 0);
+      for (const k of ks) { const w = APP.windows(k, today)[0]; const c = APP.CROPS[k];
+        R.push('<b>' + esc(c.n) + '</b>: ' + (w ? (w.wait ? 'ochiq yerga ' + dstr(w.a) + ' – ' + dstr(w.b) + ' oraligʻida (' + w.wait + ' kundan keyin)' : 'hozir ekish mumkin, ' + dstr(w.b) + ' gacha') : 'ekish oynasi topilmadi') +
+          '. ' + c.win.map(x => x[2] + ': ' + MON[Math.floor(x[0])] + ' – ' + MON[Math.floor(x[1])]).join('; ') + '. Tunda harorat ' + c.tmin + '° dan past tushmasin.'); }
+    }
+    if (fertQ) {
+      const rows = S.rows.map((k, i) => k && (!ks.length || ks.includes(k)) ? { i, k, I: APP.rowInfoAt(i) } : null).filter(o => o && o.I);
+      const ev = rows.flatMap(o => o.I.F.filter(e => e.dn >= APP.TODAY - 1).slice(0, 2).map(e => ({ o, e }))).sort((a, b) => a.e.dn - b.e.dn).slice(0, 5);
+      if (ev.length) R.push('Rejangiz boʻyicha yaqin oʻgʻitlar:<ul>' + ev.map(({ o, e }) => '<li><b>' + AGRO.fd(e.dn) + '</b>, ' + (o.i + 1) + '-' + U + ' (' + esc(APP.CROPS[o.k].n.toLowerCase()) + '): ' + esc(e.name) + ' — ' + esc(AGRO.fertText(e)) + '. ' + esc(e.note[0].toUpperCase() + e.note.slice(1)) + '.</li>').join('') + '</ul>Butun mavsumga kerak boʻladigan oʻgʻit Hisob sahifasida.');
+      else if (ks.length) { const k = ks[0], a = AGRO.A[k], ar = cropArea(k);
+        R.push('<b>' + esc(APP.CROPS[k].n) + '</b>, ' + sot(ar) + areaNote(k) + ':<ul>' + a.fert.map(f => '<li>' + esc(f[1]) + ' (' + esc(f[2]) + '): ' + f[3].map(([n, gm]) => esc(n) + ' <b>' + AGRO.g(gm * ar) + '</b>').join(', ') + '</li>').join('') + '</ul>'); }
+      else R.push('Qaysi ekin uchun? Masalan: «pomidorga qanday oʻgʻit, 2 sotix».');
+    }
+    if (wxQ && APP.V && APP.V.length) {
+      const V = APP.V.slice(0, 7), cold = V.filter(f => f.tn <= 2), hot = V.filter(f => f.tx >= 35), wet = V.filter(f => f.pr >= 3);
+      R.push('Keyingi 7 kun: ' + V.map(f => dstr(f.d) + ' ' + Math.round(f.tn) + '…' + Math.round(f.tx) + '°' + (f.pr >= 1 ? ', ' + nf(f.pr, 1) + ' mm' : '')).join('; ') + '.' +
+        (cold.length ? ' <b>Sovuq xavfi</b>: ' + cold.map(f => dstr(f.d)).join(', ') + ' — nozik ekinlarni yoping.' : '') + (hot.length ? ' <b>Jazirama</b>: ' + hot.map(f => dstr(f.d)).join(', ') + '.' : '') + (wet.length ? ' Yomgʻir: ' + wet.map(f => dstr(f.d)).join(', ') + ' — oldidan dori sepmang.' : ''));
+    }
+    if (harvQ) {
+      const rows = S.rows.map((k, i) => k && (!ks.length || ks.includes(k)) ? { i, k, I: APP.rowInfoAt(i) } : null).filter(o => o && o.I);
+      if (rows.length) R.push('<ul>' + rows.slice(0, 8).map(o => '<li>' + (o.i + 1) + '-' + U + ', ' + esc(APP.CROPS[o.k].n.toLowerCase()) + ': ' + esc(AGRO.harvestText(o.I, APP.TODAY)) + '</li>').join('') + '</ul>');
+    }
+    if (moneyQ) { const s = $('#calcsum'); R.push('Xarajat, daromad va foyda Hisob sahifasida hisoblanadi: narxlarni oʻzingiz kiritasiz, ilova oʻylab topmaydi.' + (s && s.innerText.trim() ? '<br><small>' + esc(s.innerText.replace(/\s+/g, ' ').slice(0, 260)) + '</small>' : '') + ' <a href="#hisob">Hisobni ochish</a>'); }
+    if (whatQ) R.push('Tomorqa sahifasidagi «Qayerga nima ekishni maslahat ber» tugmasi har bir boʻlak uchun almashlab ekish va mavsumga qarab ekin tanlaydi. <a href="#tomorqa">Tomorqaga oʻtish</a>');
+    if (waterQ && !R.length) R.push('Har bir egatga necha litr suv kerakligi Bugun sahifasida, ob-havo va ekin bosqichiga qarab hisoblangan. ' + (ks[0] ? esc(APP.CROPS[ks[0]].tip) : '') + ' <a href="#bugun">Bugunni ochish</a>');
+    if (!R.length && ks.length) { const k = ks[0], c = APP.CROPS[k], sd = AGRO.SEED[k];
+      R.push('<b>' + esc(c.n) + '</b>: ' + esc(c.tip) + ' Tuplar orasi ' + nf(sd.inrow * 100) + ' sm. Sovuqqa chidami: ' + c.frost + '°. Soʻrashingiz mumkin: «' + c.n.toLowerCase() + ' 2 sotixga nechta koʻchat», «' + c.n.toLowerCase() + ' qachon ekiladi», «' + c.n.toLowerCase() + ' bargi sargʻaydi».'); }
+    if (!R.length) R.push('Men tomorqa boʻyicha yordam beraman. Masalan soʻrang:<ul><li>«1 gektar kartoshkaga qancha urugʻ kerak»</li><li>«pomidor bargida qoʻngʻir dogʻ, nima sepay»</li><li>«bodring qachon ekiladi»</li><li>«ob-havo, sovuq boʻladimi»</li><li>«oʻgʻit qachon solaman»</li></ul>');
+    return R.join('<br>');
+  }
+
+  /* ---------- rasm: kichraytirish va ranglar tahlili ---------- */
+  let img = null; // {media_type, data, url, colors}
+  function loadImage(f) {
+    return new Promise((res, rej) => {
+      const r = new FileReader(); r.onerror = rej;
+      r.onload = () => { const im = new Image(); im.onerror = rej; im.onload = () => {
+        const M = 1024, s = Math.min(1, M / Math.max(im.width, im.height)), w = Math.round(im.width * s), h = Math.round(im.height * s);
+        const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d'); g.drawImage(im, 0, 0, w, h);
+        const u = cv.toDataURL('image/jpeg', .85);
+        res({ media_type: 'image/jpeg', data: u.split(',')[1], url: u, colors: colors(g, w, h) });
+      }; im.src = r.result; };
+      r.readAsDataURL(f);
+    });
+  }
+  function colors(g, w, h) {
+    const d = g.getImageData(0, 0, w, h).data; let n = 0, gr = 0, ye = 0, br = 0, wh = 0, bk = 0;
+    for (let i = 0; i < d.length; i += 16) {
+      const r = d[i], G = d[i + 1], b = d[i + 2], mx = Math.max(r, G, b), mn = Math.min(r, G, b), s = mx ? (mx - mn) / mx : 0; n++;
+      if (mx > 200 && s < .15) wh++; else if (mx < 50) bk++;
+      else if (G > r * 1.05 && G > b * 1.1 && s > .2) gr++;
+      else if (r > 150 && G > 120 && b < G * .7 && s > .3) ye++;
+      else if (r > G && G > b && mx < 170 && s > .25) br++;
+    }
+    const p = x => Math.round(x / n * 100);
+    return { green: p(gr), yellow: p(ye), brown: p(br), white: p(wh), dark: p(bk) };
+  }
+  function photoOffline(c, q) {
+    const plant = c.green + c.yellow + c.brown;
+    if (plant < 15) return 'Rasmda oʻsimlik kam koʻrinyapti. Bargni yaqindan, kunduzgi yorugʻda, fonsiz suratga oling.';
+    const hints = [];
+    if (c.white >= 8 && c.green >= 20) hints.push('oq gʻubor (un-shudring) yoki oqqanot boʻlishi mumkin');
+    if (c.brown >= 5) hints.push('qoʻngʻir dogʻlar koʻp: fitoftoroz, alternarioz yoki kuyish');
+    if (c.yellow >= 15) hints.push('sargʻayish: azot yetishmasligi, ortiqcha suv, shira yoki kana');
+    if (!hints.length) hints.push('barg asosan yashil: rasmdan aniq kasallik belgisi koʻrinmadi');
+    return 'Internetsiz rasmni toʻliq tanib boʻlmaydi, faqat ranglarni oʻlchadim: yashil ' + c.green + '%, sariq ' + c.yellow + '%, qoʻngʻir ' + c.brown + '%, oq ' + c.white + '%.<br>Taxmin: ' + hints.join('; ') +
+      '.<br>Aniqlash uchun pastdagi belgini tanlang' + (url() ? ' yoki internetga ulanib qayta yuboring: AI rasmni koʻrib aytadi' : '') + '.' + (q ? '<br>' + answer(q) : '');
+  }
+
+  /* ---------- chat ---------- */
+  let H = []; try { H = JSON.parse(localStorage.getItem(KEY) || '[]').slice(-30); } catch (e) { H = []; }
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(H.slice(-30))); } catch (e) {} };
+  function bubble(m) {
+    const d = document.createElement('div'); d.className = 'aim ' + (m.role === 'user' ? 'me' : 'ai') + (m.off ? ' off' : '');
+    d.innerHTML = (m.img ? '<img src="' + m.img + '" alt="Yuborilgan rasm">' : '') + (m.role === 'user' ? esc(m.text).replace(/\n/g, '<br>') : m.html || esc(m.text).replace(/\n/g, '<br>')) +
+      (m.role !== 'user' ? '<small class="aisrc">' + (m.off ? 'Internetsiz javob' : 'AI javobi') + '</small>' : '');
+    log.appendChild(d); log.scrollTop = log.scrollHeight; return d;
+  }
+  function md(s) { // AI matnini xavfsiz HTML ga: **qalin**, roʻyxat, qator
+    return esc(s).split(/\n{2,}/).map(p => {
+      const L = p.split('\n');
+      if (L.every(l => /^\s*([-•*]|\d+[.)])\s+/.test(l))) return '<ul>' + L.map(l => '<li>' + l.replace(/^\s*([-•*]|\d+[.)])\s+/, '') + '</li>').join('') + '</ul>';
+      return '<p>' + L.join('<br>') + '</p>';
+    }).join('').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/^#+\s*/gm, '');
+  }
+  function context() {
+    const S = APP.S(), city = $('#city'), U = APP.UN(), lines = [];
+    lines.push('Bugun: ' + dstr(new Date()) + '. Joy: ' + (city && city.selectedOptions[0] ? city.selectedOptions[0].textContent : '?') + '.');
+    const tot = S.rows.reduce((s, k, i) => s + (k ? APP.AR(i) : 0), 0);
+    lines.push('Dala: egat uzunligi ' + S.len + ' m, eni ' + nf((S.ew || .7) * 100) + ' sm, ekilgan maydon ' + sot(tot) + '.');
+    S.rows.forEach((k, i) => { if (!k) return; const I = APP.rowInfoAt(i);
+      lines.push((i + 1) + '-' + U + ': ' + APP.CROPS[k].n + ', ' + sot(APP.AR(i)) + (I ? ', ' + AGRO.statusText(I, APP.CROPS[k]) : '')); });
+    if (APP.V && APP.V.length) lines.push('Ob-havo 7 kun: ' + APP.V.slice(0, 7).map(f => dstr(f.d) + ' ' + Math.round(f.tn) + '…' + Math.round(f.tx) + '°' + (f.pr >= 1 ? ' ' + nf(f.pr, 1) + 'mm' : '')).join('; '));
+    return lines.join('\n');
+  }
+  function setStat() { stat.textContent = online() ? 'AI ulangan: savol va rasmni Claude tahlil qiladi.' : url() ? 'Internet yoʻq: telefondagi bilimlar bazasi javob beradi.' : 'Internetsiz rejim: javoblar telefondagi bilimlar bazasidan.'; stat.dataset.on = online() ? '1' : ''; }
+  addEventListener('online', setStat); addEventListener('offline', setStat);
+
+  let busy = false;
+  async function send(q, im) {
+    if (busy || (!q && !im)) return; busy = true;
+    const um = { role: 'user', text: q || 'Rasmdagi ekinda nima boʻlgan?', img: im ? im.url : '' };
+    bubble(um); H.push({ role: 'user', text: um.text }); // rasm tarixda saqlanmaydi (joy)
+    const wait = bubble({ role: 'ai', html: '<span class="aidots" aria-label="Javob tayyorlanmoqda"><i></i><i></i><i></i></span>' });
+    let html = '', off = true;
+    if (online()) {
+      try {
+        const ac = new AbortController(), to = setTimeout(() => ac.abort(), 90000);
+        const r = await fetch(url(), { method: 'POST', headers: { 'content-type': 'application/json' }, signal: ac.signal,
+          body: JSON.stringify({ messages: H.slice(-10).map(m => ({ role: m.role, text: m.text })), context: context(), image: im ? { media_type: im.media_type, data: im.data } : null }) });
+        clearTimeout(to);
+        const j = await r.json();
+        if (j.text) { html = md(j.text); off = false; } else html = '<small>' + esc(j.error || 'AI javob bermadi') + '</small><br>';
+      } catch (e) { html = '<small>AI bilan aloqa boʻlmadi, internetsiz javob:</small><br>'; }
+    }
+    if (off) html += im ? photoOffline(im.colors, q) : answer(q);
+    wait.remove();
+    const am = { role: 'assistant', text: off ? html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 1500) : html.replace(/<[^>]+>/g, ' ').slice(0, 3000), html, off };
+    bubble({ role: 'ai', html, off }); H.push(am); save(); busy = false;
+  }
+
+  for (const m of H) bubble(m.role === 'user' ? m : { role: 'ai', html: m.html || esc(m.text), off: m.off });
+  if (!H.length) bubble({ role: 'ai', off: true, html: 'Salom! Men Bogʻbon yordamchisiman. Nima ekish, nechta koʻchat yoki necha kg urugʻ kerak, qaysi dori va qancha sepish, oʻgʻit qachon solinadi, ob-havo xavfi — soʻrang. Barg yoki meva rasmini ham yuborishingiz mumkin.' });
+  setStat();
+
+  form.addEventListener('submit', e => { e.preventDefault(); const q = txt.value.trim(), im = img; txt.value = ''; txt.style.height = ''; img = null; prev.innerHTML = ''; send(q, im); });
+  txt.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); } });
+  txt.addEventListener('input', () => { txt.style.height = ''; txt.style.height = Math.min(txt.scrollHeight, 140) + 'px'; });
+  file.addEventListener('change', async () => {
+    const f = file.files && file.files[0]; file.value = ''; if (!f) return;
+    try { img = await loadImage(f); prev.innerHTML = '<img src="' + img.url + '" alt="Tanlangan rasm"><span>Rasm tayyor. Savol yozing yoki darhol yuboring.</span><button type="button" id="aiprx" aria-label="Rasmni olib tashlash">×</button>'; }
+    catch (e) { APP.toast && APP.toast('Rasmni ochib boʻlmadi'); }
+  });
+  prev.addEventListener('click', e => { if (e.target.id === 'aiprx') { img = null; prev.innerHTML = ''; } });
+  $('#aiq').addEventListener('click', e => { const b = e.target.closest('button[data-q]'); if (b) send(b.dataset.q, null); });
+  const clr = $('#aiclr'); if (clr) clr.onclick = () => { H = []; save(); log.innerHTML = ''; bubble({ role: 'ai', off: true, html: 'Suhbat tozalandi. Savolingizni yozing.' }); };
+  APP.aiAnswer = answer; // test uchun
+})();

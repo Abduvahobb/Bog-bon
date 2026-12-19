@@ -7,6 +7,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.webkit.GeolocationPermissions;
+import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
@@ -19,6 +20,7 @@ public class MainActivity extends Activity {
     private WebView web;
     private GeolocationPermissions.Callback geoCb;
     private String geoOrigin;
+    private ValueCallback<Uri[]> fileCb;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -54,6 +56,18 @@ public class MainActivity extends Activity {
                     requestPermissions(new String[]{"android.permission.ACCESS_COARSE_LOCATION"}, 7);
                 } else cb.invoke(origin, true, false);
             }
+            /* AI yordamchiga rasm tanlash (galereya yoki fayllar) */
+            @Override
+            public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams fp) {
+                if (fileCb != null) fileCb.onReceiveValue(null);
+                fileCb = cb;
+                try { startActivityForResult(fp.createIntent(), 8); }
+                catch (Exception e) {
+                    try { Intent i = new Intent(Intent.ACTION_GET_CONTENT); i.addCategory(Intent.CATEGORY_OPENABLE); i.setType("image/*"); startActivityForResult(i, 8); }
+                    catch (Exception e2) { fileCb = null; return false; }
+                }
+                return true;
+            }
         });
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         setContentView(web);
@@ -74,6 +88,14 @@ public class MainActivity extends Activity {
             geoCb.invoke(geoOrigin, res.length > 0 && res[0] == 0, false);
             geoCb = null;
         }
+    }
+
+    @Override
+    protected void onActivityResult(int code, int res, Intent data) {
+        if (code == 8 && fileCb != null) {
+            fileCb.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(res, data));
+            fileCb = null;
+        } else super.onActivityResult(code, res, data);
     }
 
     @SuppressWarnings("deprecation")

@@ -1,0 +1,12 @@
+name = "bogbon-ai"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+# Qaysi saytlar soʻrov yubora oladi (vergul bilan). "null" = Android ilova (file://).
+ALLOWED_ORIGINS = "https://abduvahobb.github.io,null"
+MODEL = "claude-opus-5-5"
+# Bitta IP dan 10 daqiqada nechta savol
+RATE_PER_10MIN = "20"
+# ANTHROPIC_API_KEY bu yerga YOZILMAYDI: `npx wrangler secret put ANTHROPIC_API_KEY`

@@ -23,6 +23,7 @@
     return out.sort((p, q) => p.wait - q.wait);
   }
   /* ekin balli: qancha tez ekish mumkin, oldingi ekin oilasi, qoʻshni boʻlak, maydon */
+  APP.windows = windows;
   function suggest() {
     const S = APP.S(), today = new Date(); today.setHours(0, 0, 0, 0);
     const keys = Object.keys(APP.CROPS), cand = keys.map(k => ({ k, w: windows(k, today)[0] })).filter(x => x.w && x.w.wait <= 150);

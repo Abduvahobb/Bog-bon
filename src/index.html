@@ -333,7 +333,7 @@ html.mp .band[data-page]:not(.sumb){padding-top:clamp(20px,3.5vw,44px)}
 .pnav{max-width:calc(1240px + 2 * max(4vw,16px));margin-inline:auto}
 
 .skip{position:fixed;left:12px;top:-60px;z-index:90;background:var(--ink);color:var(--card);padding:10px 16px;border-radius:12px;font-weight:600}
-.skip:focus{top:12px}
+.skip:not(:focus){opacity:0;pointer-events:none}.skip:focus{top:12px}
 .demonote{display:none;align-items:center;flex-wrap:wrap;gap:8px 14px;margin:0 0 14px;padding:10px 12px 10px 16px;border-radius:14px;background:#fff1c9;color:#4a3410;font-size:15px}
 .demonote .tb{background:#4a3410;color:#fff7e6;font-weight:600}
 html.isdemo .demonote{display:flex}
@@ -400,6 +400,26 @@ html.isdemo .demonote{display:flex}
 .ctab2 tr:not(.sec) td{border:0;padding:0}.ctab2 tr:not(.sec) td:first-child,.ctab2 tr:not(.sec) td.q{grid-column:1/-1}
 .ctab2 td.q:empty{display:none}.ctab2 td.c{align-self:end;white-space:normal;text-align:right}.ctab2 tr.sec th{display:block}}
 .apkdl .btn{justify-self:start;background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}.apkdl{display:grid;gap:6px;margin:14px 0 0;max-width:46ch}.apkdl small{font-size:13px;color:var(--mut);line-height:1.45}
+.ai .wrap{max-width:860px}.ailead{max-width:60ch;color:var(--mut);margin:8px 0 18px}
+.aibox{background:var(--card);border-radius:22px;box-shadow:inset 0 0 0 1px var(--line);padding:14px;display:grid;gap:10px}
+.aihead{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;color:var(--mut)}
+.aistat::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#b98a2b;margin-right:6px;vertical-align:1px}.aistat[data-on="1"]::before{background:var(--leaf)}
+.aiclr{background:none;border:0;color:var(--mut);font:inherit;text-decoration:underline;cursor:pointer;min-height:36px}
+.ailog{display:flex;flex-direction:column;gap:10px;max-height:min(60vh,560px);min-height:200px;overflow-y:auto;padding:4px;overscroll-behavior:contain}
+.aim{max-width:88%;padding:10px 14px;border-radius:16px;font-size:15px;line-height:1.5;overflow-wrap:anywhere}
+.aim.me{align-self:flex-end;background:var(--leaf);color:#fff;border-bottom-right-radius:4px}
+.aim.ai{align-self:flex-start;background:light-dark(#f3eee6,#1f2a35);border-bottom-left-radius:4px}
+.aim img{display:block;max-width:220px;border-radius:10px;margin-bottom:6px}.aim ul{margin:6px 0;padding-left:20px}.aim p{margin:4px 0}.aim a{color:inherit}
+.aisrc{display:block;margin-top:6px;font-size:11px;color:var(--mut)}.aim.me .aisrc{display:none}
+.aicard{background:var(--card);border-radius:12px;padding:10px 12px;margin:6px 0;box-shadow:inset 0 0 0 1px var(--line)}.aicard small{color:var(--mut)}
+.aidots{display:inline-flex;gap:4px}.aidots i{width:7px;height:7px;border-radius:50%;background:var(--mut);animation:aid 1s infinite alternate}.aidots i:nth-child(2){animation-delay:.2s}.aidots i:nth-child(3){animation-delay:.4s}
+@keyframes aid{to{opacity:.25}}@media (prefers-reduced-motion:reduce){.aidots i{animation:none}}
+.aiq{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}.aiq button{flex:none;min-height:40px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
+.aiprev{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--mut)}.aiprev:empty{display:none}.aiprev img{width:56px;height:56px;object-fit:cover;border-radius:10px}.aiprev button{margin-left:auto;min-width:40px;min-height:40px;border-radius:50%;border:1px solid var(--line);background:none;color:var(--ink);font-size:20px;cursor:pointer}
+.aiform{display:flex;gap:8px;align-items:flex-end}.aiform textarea{flex:1;min-height:48px;max-height:140px;resize:none;border-radius:14px;border:1px solid var(--line);background:var(--bg2,transparent);color:var(--ink);padding:12px;font:inherit;font-size:16px}
+.aiimg{display:grid;place-items:center;width:48px;height:48px;border-radius:14px;border:1px solid var(--line);cursor:pointer;flex:none}.aiimg svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8}
+.aiimg:focus-within{outline:2px solid var(--leaf);outline-offset:2px}.aiform .btn{min-height:48px;padding-inline:16px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .spr{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:13px}.spr input{width:64px;min-height:36px;border-radius:8px;border:1px solid var(--line);background:var(--card);padding:2px 6px;font:inherit;color:var(--ink)}
 @media(max-width:480px){.dock a span{font-size:11px}}
 .ahead time small{display:block;font-weight:400;color:var(--mut)}
@@ -556,6 +576,17 @@ html.isdemo .demonote{display:flex}
   <div class="risks" id="risks"></div>
 </div></section>
 
+<section class="band ai" id="ai" data-s="bot" data-page="bot"><div class="wrap">
+  <h2>AI yordamchi</h2>
+  <p class="ailead">Savol yozing yoki barg, meva rasmini yuboring. Javob sizning dalangiz, maydoningiz va ob-havoga qarab beriladi. Internet boʻlmasa ham ishlaydi.</p>
+  <div class="aibox">
+    <div class="aihead"><span class="aistat" id="aistat"></span><button type="button" class="aiclr" id="aiclr">Tozalash</button></div>
+    <div class="ailog" id="ailog" aria-live="polite"></div>
+    <div class="aiq" id="aiq" aria-label="Tez savollar"><button type="button" data-q="Bargda qoʻngʻir dogʻ, nima sepay">Qoʻngʻir dogʻ</button><button type="button" data-q="Bargda oq gʻubor, un sepilgandek">Oq gʻubor</button><button type="button" data-q="Barglar sargʻayib ketyapti">Sargʻayish</button><button type="button" data-q="Barglar kemirilgan, teshik, qurt">Kemirilgan</button><button type="button" data-q="Barg ostida mayda hasharot, shira">Mayda hasharot</button><button type="button" data-q="Oʻsimlik soʻlib qolyapti">Soʻlish</button><button type="button" data-q="Ob-havo, sovuq boʻladimi">Ob-havo xavfi</button><button type="button" data-q="Oʻgʻit qachon solaman">Oʻgʻit qachon</button></div>
+    <div class="aiprev" id="aiprev"></div>
+    <form class="aiform" id="aiform"><label class="aiimg" title="Rasm yuborish"><input type="file" accept="image/*" id="aifile" class="sr"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span class="sr">Rasm yuborish</span></label><textarea id="aitxt" rows="1" placeholder="Savolingizni yozing" aria-label="Savolingiz"></textarea><button class="btn pri" type="submit">Yuborish</button></form>
+  </div>
+</div></section>
 <section class="band bot" id="bot" data-s="bot" data-page="bot"><div class="wrap">
   <div>
     <h2>Har kuni soat 6 da Telegramda ish rejasi</h2>
@@ -588,6 +619,8 @@ html.isdemo .demonote{display:flex}
 <script src="js/app.js"></script>
 <script src="js/hisob.js"></script>
 <script src="js/maslahat.js"></script>
+<script src="js/config.js"></script>
+<script src="js/ai.js"></script>
 <script type="module" src="js/scene.js"></script>
 </body>
 </html>
