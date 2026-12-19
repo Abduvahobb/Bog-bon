@@ -361,6 +361,49 @@ html.isdemo .demonote{display:flex}
 @media(prefers-reduced-motion:reduce){.nudge{animation:none}}
 .tgnote a{color:#fff7ec;font-weight:600;text-underline-offset:3px}
 .about h3{margin-top:4px}
+
+.bhint{margin:-4px 0 10px;color:var(--mut);font-size:14px}
+.ctrl.size input,.ctrl.size select{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:6px 10px;font:inherit;color:var(--ink);width:100%}
+.ctrl.size .ar{display:flex;gap:6px}.ctrl.size .ar input{flex:1 1 60%}.ctrl.size .ar select{flex:1 1 40%}
+.sizeinfo{margin:8px 0 18px;padding:10px 14px;border-radius:12px;background:var(--wsoft);font-size:14px;line-height:1.45}
+.builder h3{margin:0 0 10px}
+.rb em{font-style:normal;font-size:12px;color:var(--mut);margin-left:4px}
+.cntbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin:10px 0 0;padding:8px 12px;border-radius:12px;background:var(--soft);font-size:14px}
+.cntbar[hidden],.autop[hidden]{display:none}
+.cntv{min-width:64px;min-height:44px;border:0;border-radius:10px;background:var(--card);font:inherit;font-weight:700;color:var(--ink)}
+.tb.pri2{background:var(--leaf);color:#fff;font-weight:600}
+.autop{margin-top:12px;padding:14px;border-radius:14px;background:var(--card);box-shadow:inset 0 0 0 2px var(--leaf)}
+.autop h4{margin:0 0 8px}.autop ol{margin:0 0 10px;padding-left:1.3em;font-size:14px;line-height:1.5}.autop p{font-size:14px;color:var(--mut);margin:0 0 10px}
+.mnote{font-weight:600;color:var(--ink);margin-bottom:0}
+.pcode{font-family:inherit;font-weight:700;background:rgba(255,255,255,.14);padding:2px 6px;border-radius:6px;word-break:break-all}
+.fields{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px;margin:0 0 18px;padding:12px;border-radius:16px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}
+.fields .field{flex:1 1 200px}.fields select{min-height:44px;width:100%;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:6px 10px;font:inherit;font-weight:600;color:var(--ink)}
+
+.calcsum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 8px}
+.kp{background:var(--card);border-radius:18px;padding:14px 16px;box-shadow:inset 0 0 0 1px var(--line);display:grid;gap:4px;align-content:start}
+.kp span{font-size:14px;color:var(--mut)}.kp b{font-size:clamp(17px,1.6vw,22px);line-height:1.2}.kp small{font-size:13px;color:var(--mut)}
+.kp.ok{box-shadow:inset 0 0 0 2px var(--leaf)}.kp.bad{box-shadow:inset 0 0 0 2px #b3261e}
+.cnote{grid-column:1/-1;margin:2px 0 0;font-size:14px;color:var(--mut);max-width:80ch}
+@media(max-width:900px){.calcsum{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ctab2{width:100%;border-collapse:collapse;font-size:14px;min-width:640px}
+.ctab2 th,.ctab2 td{text-align:left;vertical-align:top;padding:10px 8px;border-bottom:1px solid var(--line)}
+.ctab2 thead th{font-size:13px;color:var(--mut);font-weight:600}
+.ctab2 tr.sec th{padding-top:18px;font-size:15px;border-bottom:2px solid var(--line)}
+.ctab2 td small{display:block;color:var(--mut);margin-top:2px;line-height:1.4}
+.ctab2 td.c{white-space:nowrap;font-weight:600;text-align:right}.ctab2 td.q{min-width:150px}
+.pin{display:flex;align-items:center;gap:6px;margin:0 0 4px}.pin input{width:110px;min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:4px 8px;font:inherit;color:var(--ink)}
+.pin span{font-size:12px;color:var(--mut);white-space:nowrap}
+@media (max-width:700px){.ctab2{min-width:0}.ctab2 thead{display:none}.ctab2 tbody,.ctab2 tr{display:block}
+.ctab2 tr:not(.sec){display:grid;grid-template-columns:1fr auto;gap:6px 10px;padding:12px 2px;border-bottom:1px solid var(--line)}
+.ctab2 tr:not(.sec) td{border:0;padding:0}.ctab2 tr:not(.sec) td:first-child,.ctab2 tr:not(.sec) td.q{grid-column:1/-1}
+.ctab2 td.q:empty{display:none}.ctab2 td.c{align-self:end;white-space:normal;text-align:right}.ctab2 tr.sec th{display:block}}
+.apkdl .btn{justify-self:start;background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}.apkdl{display:grid;gap:6px;margin:14px 0 0;max-width:46ch}.apkdl small{font-size:13px;color:var(--mut);line-height:1.45}
+.spr{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:13px}.spr input{width:64px;min-height:36px;border-radius:8px;border:1px solid var(--line);background:var(--card);padding:2px 6px;font:inherit;color:var(--ink)}
+@media(max-width:480px){.dock a span{font-size:11px}}
+.ahead time small{display:block;font-weight:400;color:var(--mut)}
+.ahead li{grid-template-columns:120px minmax(0,1fr)}
+@media(max-width:560px){.ahead li{grid-template-columns:minmax(0,1fr)}}
+.autop small{color:var(--mut)}
 </style>
 </head>
 <body>
@@ -390,6 +433,11 @@ html.isdemo .demonote{display:flex}
   </div>
 </div></section>
 
+<section class="band aheadb" data-s="bugun" data-page="bugun"><div class="wrap">
+  <h2 class="sh">Keyingi 2 hafta: oldindan tayyorlaning</h2>
+  <p class="wsub">16 kunlik prognoz va ekinlaringiz holatiga qarab: sovuq, jazirama, kuchli yomgʻir, oʻgʻit, ekish va hosil kunlari.</p>
+  <ol class="tasks ahead" id="ahead"></ol>
+</div></section>
 <section class="soil" id="tuproq" data-s="bugun" data-page="bugun">
   <div class="anchor" id="a-soil" data-th="0.1" data-ph="1.22" data-k="1.18"></div>
   <div>
@@ -400,6 +448,9 @@ html.isdemo .demonote{display:flex}
 </section>
 
 <section class="band tool" id="tomorqa" data-s="tomorqa" data-page="tomorqa"><div class="wrap">
+  <div class="fields" role="group" aria-label="Mening dalalarim"><label class="field">Mening dalalarim<select id="fsel"></select></label>
+    <button class="tb" id="fnew" type="button">+ Yangi dala</button><button class="tb" id="fren" type="button">Nomini oʻzgartirish</button><button class="tb" id="fdel" type="button">Oʻchirish</button>
+    <button class="tb" id="fexp" type="button">Faylga saqlash</button><button class="tb" id="fimp" type="button">Fayldan ochish</button><input type="file" id="ffile" accept=".json,application/json" hidden></div>
   <div class="thead">
     <h2>Tomorqangizni tuzing</h2>
     <div class="place"><label class="field">Viloyat<select id="region"></select></label><label class="field" id="cityf">Shahar yoki tuman<select id="city"></select></label><button class="tb geo" id="geo" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="10" r="3"/><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/></svg>Joyimni aniqlash</button></div>
@@ -415,12 +466,21 @@ html.isdemo .demonote{display:flex}
         <div class="zoom"><button id="zin" aria-label="Yaqinlashtirish">+</button><button id="zout" aria-label="Uzoqlashtirish">−</button><button id="zre" aria-label="Koʻrinishni tiklash">⟲</button></div>
         <div class="badge" id="badge"></div>
       </div>
+      <p class="hint mnote" id="mnote"></p>
       <p class="hint">Maket hozirgi ob-havoni koʻrsatadi. Maketni suring, qatorni bosib tanlang. Prognozda qor kuni boʻlsa, oʻsha kun tanlanganda qor butun sahifaga yogʻadi.</p>
       <div class="card builder">
-        <h3>Ekinlarni joylashtirish</h3>
+        <h3>1. Yeringiz oʻlchami</h3>
+        <p class="bhint">Haqiqiy oʻlchamni kiriting: maketdagi egatlar, urugʻ, oʻgʻit, suv va hosil shunga qarab hisoblanadi.</p>
+        <div class="ctrl size">
+          <label class="field">Egat uzunligi, m<input type="number" id="len" min="2" max="1200" step="1" inputmode="decimal"></label>
+          <label class="field">Dala eni, m<input type="number" id="wid" min="0.4" step="0.1" inputmode="decimal"></label>
+          <label class="field">yoki maydoni<span class="ar"><input type="number" id="area" min="0.01" step="0.01" inputmode="decimal" aria-label="Maydon"><select id="aunit" aria-label="Maydon birligi"><option value="sotix">sotix</option><option value="ga">gektar</option></select></span></label>
+          <label class="field">Egat eni<select id="ew"><option value="0.6">60 sm</option><option value="0.7">70 sm</option><option value="0.8">80 sm</option><option value="0.9">90 sm</option><option value="1">1 m</option><option value="1.2">1,2 m</option><option value="1.4">1,4 m</option><option value="1.8">1,8 m</option></select></label>
+        </div>
+        <p class="sizeinfo" id="sizeinfo"></p>
+        <h3>2. Ekinlarni joylashtirish</h3>
         <div class="ctrl">
-          <div class="field">Qatorlar soni<div class="step"><button class="sb" id="nminus" aria-label="Qatorni kamaytirish">−</button><output id="nval"></output><button class="sb" id="nplus" aria-label="Qator qoʻshish">+</button></div></div>
-          <label class="field">Qator uzunligi: <span><b id="lval"></b> m</span><input type="range" id="len" min="3" max="20" step="1"></label>
+          <div class="field">Boʻlaklar soni<div class="step"><button class="sb" id="nminus" aria-label="Boʻlakni kamaytirish">−</button><output id="nval"></output><button class="sb" id="nplus" aria-label="Boʻlak qoʻshish">+</button></div></div>
           <label class="field">Oxirgi sugʻorish<select id="last"></select></label>
           <label class="field">Ekish sanasi<input type="date" id="pdate"><small>Boʻsh qolsa, mavsum boʻyicha qoʻyiladi</small></label>
         </div>
@@ -432,7 +492,10 @@ html.isdemo .demonote{display:flex}
           <button class="tb" id="undo">Ortga qaytarish</button>
           <button class="tb" id="demo">Namuna reja</button>
           <button class="tb" id="clear">Rejani tozalash</button>
+          <button class="tb pri2" id="auto">Qayerga nima ekishni maslahat ber</button>
         </div>
+        <div class="cntbar" id="cntbar" hidden><span id="cntl"></span><div class="step"><button class="sb" id="cntm" aria-label="Egatni kamaytirish">−</button><button class="cntv" id="cntv" title="Raqamni yozish uchun bosing"></button><button class="sb" id="cntp" aria-label="Egat qoʻshish">+</button></div></div>
+        <div class="autop" id="autop" hidden></div>
         <p class="status" id="status" aria-live="polite"></p>
         <div class="rowsel" id="rows"></div>
         <div class="crops" id="crops"></div>
@@ -475,6 +538,15 @@ html.isdemo .demonote{display:flex}
   <div class="card"><div class="scroll"><div class="ctab" id="cal"></div></div></div></details>
 </div></section>
 
+<section class="band work" id="hisob" data-s="hisob" data-page="hisob"><div class="wrap">
+  <h2>Nima olish kerak va qancha foyda qoladi</h2>
+  <p class="lead">Dalangiz oʻlchami va ekinlarga qarab urugʻ, koʻchat, oʻgʻit va dori miqdori hisoblanadi. Narxlarni bir marta yozing: ilova eslab qoladi va xarajat, daromad, foydani chiqaradi.</p>
+  <div class="calcsum" id="calcsum" aria-live="polite"></div>
+  <h3 class="wh">Xarid roʻyxati</h3>
+  <div class="card" id="calc"></div>
+  <h3 class="wh">Hosil va daromad</h3>
+  <div class="card" id="sale"></div>
+</div></section>
 <section class="band work" id="himoya" data-s="himoya" data-page="himoya"><div class="wrap">
   <h2>Kasallik va zararkunandalar</h2>
   <p class="lead">Xavf yaqin 8 kunlik harorat va namlikdan baholanadi. Belgisini koʻrsangiz, davolash usuli shu yerda.</p>
@@ -486,6 +558,7 @@ html.isdemo .demonote{display:flex}
     <h2>Har kuni soat 6 da Telegramda ish rejasi</h2>
     <p>Bot tomorqangiz rejasini eslab qoladi va har kuni ertalab soat 6 da kunlik ish rejasini yuboradi: qaysi qatorni qancha sugʻorish, qachon oʻgʻit solish, qaysi kasallik yoki zararkunanda xavfi bor, qachon dorilash qulay va hosil qachon pishadi.</p>
     <div class="tgcta"><a class="btn tgbtn" id="tg" href="https://t.me/TomorqaUzBot" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.7 4.3 2.9 11.2c-1 .4-1 1.6 0 1.9l4.5 1.4 1.7 5.3c.3.8 1.3 1 1.9.4l2.5-2.4 4.6 3.4c.7.5 1.7.1 1.9-.8l3-14.2c.2-1-.8-1.8-1.8-1.4zM9.6 14.2l8.2-7.4-6.6 8.6-.3 3.3z" fill="currentColor"/></svg>Telegram botga ulash</a><span class="tgnote" id="tgnote"></span></div>
+    <p class="apkdl" id="apkdl"><a class="btn ghost" href="https://github.com/Abduvahobb/Bog-bon/releases/latest/download/Bogbon.apk" rel="noopener">Android ilovani yuklab olish (APK)</a><small>Ilova internetsiz ham ishlaydi: reja, ish roʻyxati, dorilar va hisob telefonda qoladi. Oʻrnatishda «Nomaʼlum manbalardan oʻrnatish»ga ruxsat bering; Play Protect soʻrasa «Baribir oʻrnatish»ni bosing.</small></p>
     <ul class="feat"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Oʻzbek tilida, bepul</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Hududingiz ob-havosi</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Oʻgʻit va dorilash vaqti</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Kasallik va zararkunanda ogohlantirishi</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Hosil vaqti va taxminiy miqdori</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>«Sugʻordim» tugmasi</li></ul>
   </div>
   <div class="phone"><div class="msg" id="msg"></div></div>
@@ -501,7 +574,7 @@ html.isdemo .demonote{display:flex}
 <nav class="pnav wrap" id="pnav" aria-label="Sahifalar orasida"></nav>
 </main>
 <div class="toast" id="toast" role="status" hidden></div>
-<nav class="dock" id="dock" aria-label="Sahifalar"><span class="pill" id="pill" aria-hidden="true"></span><a href="#bugun" data-s="bugun"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z"/></svg><span>Bugun</span></a><a href="#tomorqa" data-s="tomorqa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v13H3z"/><path d="M3 12h18M3 16h18M8 7v13M16 7v13"/></svg><span>Tomorqa</span></a><a href="#ishlar" data-s="ishlar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 6 1.5 1.5L7.5 5M3.5 12l1.5 1.5L7.5 11M3.5 18l1.5 1.5L7.5 17"/></svg><span>Ishlar</span></a><a href="#hosil" data-s="hosil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20c-4.4 0-7-2.9-7-6.6C5 9.6 8 7 12 7s7 2.6 7 6.4c0 3.7-2.6 6.6-7 6.6z"/><path d="M12 7c0-2 1-3.5 3-4M9.5 7.5 12 9l2.5-1.5"/></svg><span>Hosil</span></a><a href="#himoya" data-s="himoya"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 4.6 3 8.2 7 10 4-1.8 7-5.4 7-10V6z"/><path d="m9 12 2 2 4-4"/></svg><span>Himoya</span></a><a href="#bot" data-s="bot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4 3 11l6 2 2 6 3-4 4 3z"/><path d="m9 13 7-5"/></svg><span>Bot</span></a></nav>
+<nav class="dock" id="dock" aria-label="Sahifalar"><span class="pill" id="pill" aria-hidden="true"></span><a href="#bugun" data-s="bugun"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z"/></svg><span>Bugun</span></a><a href="#tomorqa" data-s="tomorqa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v13H3z"/><path d="M3 12h18M3 16h18M8 7v13M16 7v13"/></svg><span>Tomorqa</span></a><a href="#ishlar" data-s="ishlar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 6 1.5 1.5L7.5 5M3.5 12l1.5 1.5L7.5 11M3.5 18l1.5 1.5L7.5 17"/></svg><span>Ishlar</span></a><a href="#hosil" data-s="hosil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20c-4.4 0-7-2.9-7-6.6C5 9.6 8 7 12 7s7 2.6 7 6.4c0 3.7-2.6 6.6-7 6.6z"/><path d="M12 7c0-2 1-3.5 3-4M9.5 7.5 12 9l2.5-1.5"/></svg><span>Hosil</span></a><a href="#hisob" data-s="hisob"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h2M12 11h2M16 11h0M8 15h2M12 15h2M8 18h6"/></svg><span>Hisob</span></a><a href="#himoya" data-s="himoya"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 4.6 3 8.2 7 10 4-1.8 7-5.4 7-10V6z"/><path d="m9 12 2 2 4-4"/></svg><span>Himoya</span></a><a href="#bot" data-s="bot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4 3 11l6 2 2 6 3-4 4 3z"/><path d="m9 13 7-5"/></svg><span>AI</span></a></nav>
 <footer class="band"><div class="wrap"><span>Bogʻbon, tomorqa maslahatchisi. Sugʻorish ob-havo va ekin bosqichi boʻyicha hisoblanadi; hosil, oʻgʻit va xavflar taxminiy.</span><span>3D modellar: <a href="https://quaternius.com">Quaternius</a>, CC0. Ovozlar kodda yaratilgan.</span></div></footer>
 
 <script src="js/vendor/gsap.min.js"></script>
@@ -511,6 +584,8 @@ html.isdemo .demonote{display:flex}
 <script src="js/audio.js"></script>
 <script src="js/agro.js"></script>
 <script src="js/app.js"></script>
+<script src="js/hisob.js"></script>
+<script src="js/maslahat.js"></script>
 <script src="js/scene.js"></script>
 </body>
 </html>

@@ -132,14 +132,20 @@ let clock = 0, cover = 0, tCover = 0, tSun = 2.2, tHemi = .55, tSnow = 0, tRain 
 
 function clear() {
   for (const o of [...dyn.children]) { dyn.remove(o); if (o.isInstancedMesh) o.dispose(); if (o.geometry && o.userData.own) o.geometry.dispose(); }
-  beds.forEach(b => b.material.dispose()); beds = []; furrows = []; cropIMs = []; clouds = [];
+  new Set(beds.map(b => b.material)).forEach(m => { if (m.map && m.map !== stripeTex) m.map.dispose(); m.dispose(); }); beds = []; furrows = []; cropIMs = []; clouds = [];
 }
+const stripeTex = (() => { const c = document.createElement('canvas'); c.width = 4; c.height = 32; const x = c.getContext('2d');
+  x.fillStyle = '#6b4a30'; x.fillRect(0, 0, 4, 32); x.fillStyle = '#3c2616'; x.fillRect(0, 22, 4, 10); const t = new T.CanvasTexture(c);
+  t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; return t; })();
 const box = (w, h, d, m, x, y, z, parent = dyn) => { const o = new T.Mesh(gB, m); o.scale.set(w, h, d); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; parent.add(o); return o; };
 
 function build() {
   clear();
-  const S = APP.S(), f = APP.V[APP.day], tm = (f.tx + f.tn) / 2, n = S.n, pitch = 1.2;
-  L = S.len; D = n * pitch; rowZ = S.rows.map((_, i) => (i - (n - 1) / 2) * pitch);
+  const S = APP.S(), f = APP.V[APP.day], tm = (f.tx + f.tn) / 2, n = S.n, ew = S.ew || .7, cnt = S.cnt || S.rows.map(() => 1), E = cnt.reduce((a, b) => a + b, 0);
+  /* haqiqiy oʻlcham: 1 birlik = 1 metr; har boʻlak cnt[i] ta egat, har egat eni ew */
+  L = S.len; D = E * ew; let acc = 0;
+  const blk = cnt.map(c => { const a = acc; acc += c; return { a, c, zc: -D / 2 + (a + c / 2) * ew }; });
+  rowZ = blk.map(b => b.zc);
   X0 = -L / 2 - 4.4; X1 = L / 2 + 8.6; Z0 = -D / 2 - 3.8; Z1 = D / 2 + 3.6; SW = X1 - X0; SD = Z1 - Z0;
   const cx = (X0 + X1) / 2, cz = (Z0 + Z1) / 2; dyn.position.set(-cx, 0, -cz); Rb = Math.hypot(SW, SD) / 2;
   const rr = APP.rng(APP.hash('bogbon' + L + n));
@@ -151,29 +157,52 @@ function build() {
   blob.rotation.x = -Math.PI / 2; blob.position.set(cx, -2.6, cz); dyn.add(blob);
   /* tomorqa */
   box(L + 1.1, .06, D + .5, mat.base, 0, .03, 0).castShadow = false;
+  const each = E <= 160;
   S.rows.forEach((k, i) => {
-    const b = box(L, .2, .74, M(0x5a3a24), 0, .1, rowZ[i]); b.userData.i = i; beds.push(b);
-    const w = box(L + .55, .03, .3, mat.furrow, -.27, .075, rowZ[i] + .6); w.castShadow = false; w.visible = false; furrows.push(w);
+    const b0 = blk[i], g = new T.Group(); g.visible = false; dyn.add(g); furrows.push(g);
+    if (each) {
+      const m = M(0x5a3a24);
+      for (let e = 0; e < b0.c; e++) {
+        const z = -D / 2 + (b0.a + e + .5) * ew;
+        const b = box(L, .18, ew * .64, m, 0, .09, z); b.userData.i = i; beds.push(b);
+        const w = box(L, .02, ew * .3, mat.furrow, 0, .07, z + ew / 2, g); w.castShadow = false;
+      }
+    } else {
+      const t = stripeTex.clone(); t.needsUpdate = true; t.repeat.set(1, b0.c);
+      const m = new T.MeshStandardMaterial({ color: 0xffffff, map: t, roughness: 1 });
+      const b = box(L, .18, b0.c * ew, m, 0, .09, b0.zc); b.userData.i = i; beds.push(b);
+      const w = box(L, .01, b0.c * ew * .98, mat.furrow, 0, .185, b0.zc, g); w.castShadow = false;
+    }
   });
   box(.75, .12, D + 1.4, mat.bank, -L / 2 - .9, .06, 0);
   box(.45, .06, D + 1.4, mat.water, -L / 2 - .9, .11, 0).castShadow = false;
   /* ekinlar */
-  const B = new Batch(), fruit = tm >= 16;
+  const B = new Batch(), fruit = tm >= 16, SD0 = (window.AGRO && AGRO.SEED) || {};
+  /* tuplar haqiqiy oraliqda; juda koʻp boʻlsa har stride-tupdan biri chiziladi (soni yozuvda aytiladi) */
+  const spOf = k => { const q = SD0[k]; return q && q.inrow ? q.inrow : Math.max(APP.CROPS[k].sp, .3); }, lnOf = k => (SD0[k] && SD0[k].inrow && SD0[k].lines) || 1;
+  let NP = 0; S.rows.forEach((k, i) => { if (k) NP += blk[i].c * lnOf(k) * Math.max(1, Math.floor(L / spOf(k))); });
+  const CAP = mobile ? 1600 : 4200, stride = Math.max(1, Math.ceil(NP / CAP)), eStep = Math.max(1, Math.ceil(stride / Math.max(1, Math.floor(L / .5))));
+  APP.mstat = { P: NP, stride, E };
   S.rows.forEach((k, i) => {
-    if (!k) return; const c = APP.CROPS[k], sp = Math.max(c.sp, L / 24), cnt = Math.max(1, Math.floor(L / sp)), dm = f.tn < c.frost, r2 = APP.rng(APP.hash(k + i));
-    const g = GLBC[k] && GLBC[k](fruit), md = g && MD[g[0]];
-    for (let j = 0; j < cnt; j++) {
-      const pos = new T.Vector3(-L / 2 + sp / 2 + j * sp + (r2() - .5) * .05, .2, rowZ[i] + (r2() - .5) * .07), ry = r2() * 6.28, s = .92 + r2() * .16;
-      if (md) B.add(md, pos, ry, g[1] * s, i, dm ? dmg : null); else B.add(proc(k, fruit), pos, ry, s, i, dm ? dmg : null);
+    if (!k) return; const c = APP.CROPS[k], sp = spOf(k), ln = lnOf(k), per = Math.max(1, Math.floor(L / sp)), dm = f.tn < c.frost, r2 = APP.rng(APP.hash(k + i));
+    const g = GLBC[k] && GLBC[k](fruit), md = g && MD[g[0]], sc0 = Math.min(1, Math.max(.45, sp / .45)) * Math.min(1, ew / .7 + .15);
+    const jStep = Math.max(1, Math.round(stride / eStep));
+    for (let e = 0; e < blk[i].c; e += eStep) for (let l = 0; l < ln; l++) {
+      const z = -D / 2 + (blk[i].a + e + .5) * ew + (ln > 1 ? (l - (ln - 1) / 2) * ew * .3 : 0);
+      for (let j = 0; j < per; j += jStep) {
+        const pos = new T.Vector3(-L / 2 + sp / 2 + j * sp + (r2() - .5) * .04, .18, z + (r2() - .5) * .04), ry = r2() * 6.28, s = (.92 + r2() * .16) * sc0;
+        if (md) B.add(md, pos, ry, g[1] * s, i, dm ? dmg : null); else B.add(proc(k, fruit), pos, ry, s, i, dm ? dmg : null);
+      }
     }
   });
+  const mn = $('#mnote'); if (mn) mn.textContent = 'Maketda ' + E + ' ta egat, haqiqiy oʻlchamda.' + (NP ? ' Jami ~' + NP.toLocaleString('ru-RU') + ' tup' + (stride > 1 ? '; telefon qotmasligi uchun har ' + stride + '-tupdan biri chizilgan.' : ', hammasi chizilgan.') : '');
   cropIMs = B.build(dyn);
   /* atrof */
   const P = new Batch(), season = tm >= 8 ? '' : (tCover > .5 || f.type === 'snow') ? '_Snow' : '_Dead';
   const put = (name, x, z, s, ry = 0) => { const md = MD[name]; if (md) P.add(md, new T.Vector3(x, 0, z), ry, s); return !!md; };
   const fx0 = -L / 2 - 1.45, fx1 = L / 2 + .8, fz0 = -D / 2 - .8, fz1 = D / 2 + .8;
   if (MD.Fence) {
-    const seg = (ax, az, bx, bz) => { const len = Math.hypot(bx - ax, bz - az), cnt = Math.ceil(len / 1.18), ry = Math.atan2(-(bz - az), bx - ax);
+    const seg = (ax, az, bx, bz) => { const len = Math.hypot(bx - ax, bz - az), cnt = Math.min(160, Math.ceil(len / 1.18)), ry = Math.atan2(-(bz - az), bx - ax);
       for (let j = 0; j < cnt; j++) { const t = (j + .5) / cnt; P.add(MD.Fence, new T.Vector3(ax + (bx - ax) * t, 0, az + (bz - az) * t), ry, new T.Vector3(len / cnt / .79, 1.5, 1.5)); } };
     seg(fx0, fz0, fx1, fz0); seg(fx0, fz1, fx1, fz1); seg(fx0, fz0, fx0, fz1); seg(fx1, fz0, fx1, fz1);
   }
@@ -183,7 +212,7 @@ function build() {
   const hx = L / 2 + 4.3, hz = Z0 + 2.1, sx = L / 2 + 4, sz = Z1 - 1.6;
   const free = (x, z) => !(x > fx0 - .5 && x < fx1 + .5 && z > fz0 - .5 && z < fz1 + .5) && Math.hypot(x - hx, z - hz) > 2.6 && Math.hypot(x - sx, z - sz) > 1.9 && Math.hypot(x - X0 - 1.3, z - Z1 + 1.5) > 1;
   const scatter = (name, cnt, s0, s1) => { let k = 0, tries = 0; while (k < cnt && tries++ < cnt * 30) { const x = X0 + .5 + rr() * (SW - 1), z = Z0 + .5 + rr() * (SD - 1); if (free(x, z)) { put(name, x, z, s0 + rr() * (s1 - s0), rr() * 6.28); k++; } } };
-  scatter('Grass_Short', Math.round(SW * SD / 5), .7, 1.2);
+  scatter('Grass_Short', Math.min(mobile ? 220 : 450, Math.round(SW * SD / 5)), .7, 1.2);
   scatter(tCover > .5 || f.type === 'snow' ? 'Bush_Snow_1' : 'Bush_1', 3, .55, .8);
   scatter(tCover > .5 || f.type === 'snow' ? 'Rock_Snow_1' : 'Rock_1', 4, .35, .6);
   P.build(dyn);
@@ -239,7 +268,7 @@ function setDay() {
   iceT = f.tx <= 0 ? 1 : 0;
   watering = S.rows.map((c, i) => !!(c && APP.PL[i] && APP.PL[i][APP.day].w > 0));
   furrows.forEach((w, i) => w.visible = watering[i]);
-  beds.forEach((b, i) => b.material.emissive.setHex(APP.sel.has(i) ? 0x1d5fa8 : 0));
+  beds.forEach(b => b.material.emissive.setHex(APP.sel.has(b.userData.i) ? 0x1d5fa8 : 0));
   drawSoil(APP.moist(APP.day), tCover);
   labels(); needShadow = true;
 }
@@ -308,7 +337,7 @@ function frame(now) {
     mat.glass.emissive.copy(LAMP).multiplyScalar(night * 2.2); R.toneMappingExposure = 1 - night * .5; }
   const pc = cover; cover += (tCover - cover) * (1 - Math.exp(-dt * 1.1)); ice += (iceT - ice) * b;
   if (Math.abs(pc - cover) > .0005 || !frame.tinted) { for (const { m, f } of tint) m.color.copy(m.userData.base).lerp(SNOW, cover * f); frame.tinted = true; needShadow = needShadow || Math.abs(pc - cover) > .01; }
-  beds.forEach(bd => bd.material.color.setHex(0x5a3a24).lerp(SNOW, cover * .95));
+  beds.forEach(bd => bd.material.color.setHex(bd.material.map ? 0xffffff : 0x5a3a24).lerp(SNOW, cover * .95));
   mat.water.color.setHex(0x3b8fd6).lerp(ICE, ice); mat.water.emissive.setHex(ice > .5 ? 0x000000 : 0x0a2440);
   cloudC.lerp(tCloudC, b); mat.cloud.color.copy(cloudC);
   clouds.forEach((g, i) => { g.visible = i < tClouds; if (mo) { g.position.x += dt * (.25 + wind * .06); if (g.position.x > X1 + 2) g.position.x = X0 - 2; } });

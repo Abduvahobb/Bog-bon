@@ -381,19 +381,71 @@ function harvestText(I, today) {
   return parts.join(' ');
 }
 
+
+/* ---------- ekish meʼyorlari (urugʻ, koʻchat, tuganak), oila (almashlab ekish uchun) ----------
+ kind: kochat (koʻchat dona), uya (uyaga urugʻ), tuganak (kg), tish (sarimsoq tishi), sepma (urugʻ g/m²)
+ inrow: qatordagi oraliq (m), lines: bitta egatdagi qator soni, hole: uyaga urugʻ soni, tg: 1000 dona urugʻ vazni (g)
+ Qiymatlar oʻrtacha agrotexnik meʼyorlar: nav va tuproqqa qarab farq qiladi. */
+const SEED = {
+  pomidor:   { kind: 'kochat', inrow: .4, lines: 1, tg: 3, fam: 'ituzum', spray: .08 },
+  kartoshka: { kind: 'tuganak', inrow: .3, lines: 1, unit: .06, fam: 'ituzum', spray: .05 },
+  bodring:   { kind: 'uya', inrow: .3, lines: 1, hole: 2, tg: 25, fam: 'qovoq', spray: .07 },
+  qalampir:  { kind: 'kochat', inrow: .3, lines: 1, tg: 6, fam: 'ituzum', spray: .07 },
+  piyoz:     { kind: 'sepma', rate: .9, lines: 2, fam: 'piyoz', spray: .04 },
+  sarimsoq:  { kind: 'tish', inrow: .1, lines: 2, unit: .004, fam: 'piyoz', spray: .04 },
+  sabzi:     { kind: 'sepma', rate: .5, lines: 2, fam: 'soyabon', spray: .04 },
+  karam:     { kind: 'kochat', inrow: .4, lines: 1, tg: 4, fam: 'karam', spray: .06 },
+  lavlagi:   { kind: 'sepma', rate: 1.5, lines: 2, fam: 'sho‘ra', spray: .04 },
+  makka:     { kind: 'uya', inrow: .25, lines: 1, hole: 2, tg: 300, fam: 'boshoq', spray: .08 },
+  tarvuz:    { kind: 'uya', inrow: 1, lines: 1, hole: 3, tg: 100, fam: 'qovoq', spray: .06 },
+  qovoq:     { kind: 'uya', inrow: 1, lines: 1, hole: 2, tg: 250, fam: 'qovoq', spray: .06 }
+};
+const FAMN = { ituzum: 'ituzumdoshlar (pomidor, kartoshka, qalampir)', qovoq: 'qovoqdoshlar', piyoz: 'piyozdoshlar', soyabon: 'soyabonguldoshlar', karam: 'karamdoshlar', 'sho‘ra': 'sho‘radoshlar', boshoq: 'boshoqdoshlar' };
+/* bitta boʻlak uchun ekish materiali: len (m), ew (egat eni, m), cnt (egatlar soni) */
+function seedNeed(k, len, ew, cnt) {
+  const s = SEED[k], area = len * ew * cnt, lines = s.lines || 1;
+  const plants = s.inrow ? Math.floor(len / s.inrow) * lines * cnt : 0;
+  if (s.kind === 'kochat') return { area, plants, items: [['koʻchat', Math.ceil(plants * 1.1), 'dona', 'koʻchat oʻlib qolishi uchun 10% zaxira bilan']],
+    alt: 'Koʻchatni oʻzingiz oʻstirsangiz: ~' + g(plants * 1.6 * s.tg / 1000) + ' urugʻ' };
+  if (s.kind === 'uya') return { area, plants, items: [['urugʻ', plants * s.hole * s.tg / 1000 * 1.1, 'g', 'har uyaga ' + s.hole + ' tadan; unib chiqqach 1 tasini qoldiring']] };
+  if (s.kind === 'tuganak') return { area, plants, items: [['urugʻlik kartoshka', plants * s.unit, 'kg', 'tuxumdek (50–70 g) tuganaklar']] };
+  if (s.kind === 'tish') return { area, plants, items: [['sarimsoq tishi', plants * s.unit, 'kg', 'yirik tishlar, egatda 2 qator']] };
+  return { area, plants: 0, items: [['urugʻ', area * s.rate, 'g', 'egatda ' + lines + ' qator qilib sepiladi, keyin yagana qilinadi']] };
+}
+/* dorilar: 10 litr suvga miqdor (g yoki ml) */
+const PREP = {
+  bordo: { n: '1% Bordo suyuqligi', items: [['mis kuporosi', 100], ['soʻndirilgan ohak', 100]], how: 'kuporos va ohakni alohida idishda eritib, kuporos eritmasini ohak sutiga quying', wait: 'kamida 15 kun' },
+  misxl: { n: 'Mis xloroksid', items: [['mis xloroksid', 40]], wait: 'kamida 20 kun' },
+  oltin: { n: 'Kolloid oltingugurt', items: [['kolloid oltingugurt', 35]], how: 'havo +30° dan issiq boʻlsa sepmang, barg kuyadi' },
+  soda: { n: 'Soda va sovun eritmasi', items: [['ichimlik sodasi', 50], ['suyuq sovun', 30]], wait: 'kutish shart emas' },
+  sovun: { n: 'Sovunli suv', items: [['xoʻjalik sovuni', 200]], how: 'sovunni qirib, iliq suvda eriting', wait: 'kutish shart emas' },
+  bt: { n: 'Bt biopreparati (Bacillus thuringiensis)', items: [], how: 'meʼyor preparat yorligʻida; kechqurun seping, quyoshda tez parchalanadi' },
+  kmno4: { n: 'Kaliy permanganat (och pushti eritma)', items: [['kaliy permanganat', 3]], how: 'ildiz atrofiga quying, bargga emas' },
+  kul: { n: 'Kul va tamaki changi (1:1)', dust: 10, how: 'qatorlar orasiga quruq holda seping, 7 kunda takrorlang' }
+};
+const DOSE = { fito: ['bordo', 'misxl'], alter: ['misxl'], unsh: ['oltin', 'soda'], pero: ['misxl', 'bordo'], antr: ['bordo', 'misxl'], zang: ['misxl'], tserk: ['misxl'],
+  qoraoyoq: ['kmno4'], kolorado: ['bt'], kosak: ['bt'], shira: ['sovun'], oqqanot: ['sovun'], kana: ['oltin'], trips: ['sovun'], piyozp: ['kul'], sabzip: ['kul'], karamk: ['bt'] };
+/* bir marta sepish uchun: eritma (L) va har bir moddaning miqdori */
+function prepNeed(id, k, area) {
+  const P = PREP[id]; if (!P) return null;
+  if (P.dust) return { P, L: 0, items: [[P.n, P.dust * area]] };
+  const L = Math.max(1, area * ((SEED[k] && SEED[k].spray) || .06));
+  return { P, L, items: P.items.map(([n, q]) => [n, q * L / 10]) };
+}
+
 /* ---------- kunlik ish rejasi ----------
- ctx: {rows:[{i,k,pd}], len, crops (CROPS), today (dn), day (0 bugun, 1 ertaga), wx, wxd, f (kun ob-havosi),
+ ctx: {rows:[{i,k,pd,len?}] (len: qatorning teng uzunligi = maydon / ROW_W), unit ('qator' yoki 'boʻlak'), len, crops (CROPS), today (dn), day (0 bugun, 1 ertaga), wx, wxd, f (kun ob-havosi),
        water: [{i,k,l}] sugʻoriladigan qatorlar, hours (soatlik), nowHr} */
 function dayPlan(ctx) {
-  const { rows, len, crops, today, day, wx, wxd, f } = ctx, dn = today + day, T = [];
-  const infos = rows.map(r => ({ r, I: rowInfo(r.k, r.pd, len, dn, wx, wxd) })).filter(o => o.I);
-  const rowsOf = list => list.map(o => (o.r.i + 1)).join(', ') + '-qator';
+  const { rows, len, crops, today, day, wx, wxd, f } = ctx, dn = today + day, T = [], U = '-' + (ctx.unit || 'qator');
+  const infos = rows.map(r => ({ r, I: rowInfo(r.k, r.pd, r.len || len, dn, wx, wxd) })).filter(o => o.I);
+  const rowsOf = list => list.map(o => (o.r.i + 1)).join(', ') + U;
   const hot = f.tx >= 30;
   // 1. sugʻorish
   if (ctx.water && ctx.water.length) {
     const tot = ctx.water.reduce((s, w) => s + w.l, 0);
-    T.push({ t: hot ? '06:00–08:00' : '07:00–10:00', ic: '💧', kind: 'suv', title: 'Sugʻorish: ' + ctx.water.map(w => w.i + 1).join(', ') + '-qator, jami ~' + r0(tot) + ' L',
-      text: ctx.water.map(w => (w.i + 1) + '-qator (' + crops[w.k].n.toLowerCase() + ') ~' + r0(w.l) + ' L').join('; ') + '. Ildiz ostidan, bargni hoʻllamasdan' + (hot ? '; kunduzi sugʻormang.' : '.') });
+    T.push({ t: hot ? '06:00–08:00' : '07:00–10:00', ic: '💧', kind: 'suv', title: 'Sugʻorish: ' + ctx.water.map(w => w.i + 1).join(', ') + U + ', jami ~' + r0(tot) + ' L',
+      text: ctx.water.map(w => (w.i + 1) + U + ' (' + crops[w.k].n.toLowerCase() + ') ~' + r0(w.l) + ' L').join('; ') + '. Ildiz ostidan, bargni hoʻllamasdan' + (hot ? '; kunduzi sugʻormang.' : '.') });
   }
   // 2. hosil yigʻish
   const hv = infos.filter(o => o.I.T.status === 'hosil');
@@ -406,7 +458,7 @@ function dayPlan(ctx) {
   for (const x of risky) (byName[x.r.n] = byName[x.r.n] || { r: x.r, rows: [], lv: 0 }).rows.push(x.o.r.i + 1), byName[x.r.n].lv = Math.max(byName[x.r.n].lv, x.r.lv);
   const groups = Object.values(byName).sort((a, b) => b.lv - a.lv);
   if (groups.length) T.push({ t: '07:00–08:00', ic: '🔎', kind: 'tekshir', title: 'Koʻzdan kechiring: ' + groups.map(x => x.r.n.toLowerCase()).slice(0, 3).join(', '),
-    text: groups.slice(0, 4).map(x => x.r.n + ' (' + x.rows.join(', ') + '-qator, xavf ' + (x.lv > 1 ? 'yuqori' : 'oʻrta') + '): ' + x.r.sign).join('. ') + '.' });
+    text: groups.slice(0, 4).map(x => x.r.n + ' (' + x.rows.join(', ') + U + ', xavf ' + (x.lv > 1 ? 'yuqori' : 'oʻrta') + '): ' + x.r.sign).join('. ') + '.' });
   const toSpray = groups.filter(x => x.lv > 1 && x.r.spray);
   if (toSpray.length) {
     const sw = sprayWindow(ctx.hours, today, day === 0 ? ctx.nowHr : 0);
@@ -420,8 +472,8 @@ function dayPlan(ctx) {
   // 4. oʻgʻit
   const due = [];
   for (const o of infos) for (const e of o.I.F) if (!e.pre && e.dn >= dn - 2 && e.dn <= dn + 1) due.push({ o, e });
-  if (due.length) T.push({ t: ctx.water && ctx.water.length ? '10:00' : '08:00', ic: '🌿', kind: 'ogit', title: 'Oʻgʻit: ' + due.map(x => (x.o.r.i + 1) + '-qator').join(', '),
-    text: due.map(x => (x.o.r.i + 1) + '-qator, ' + crops[x.o.r.k].n.toLowerCase() + ', ' + x.e.name.toLowerCase() + ': ' + fertText(x.e) + ' (' + x.e.note + ')').join('. ') + '. Oʻgʻitni nam tuproqqa, qator yoniga solib, tuproq bilan aralashtiring.' });
+  if (due.length) T.push({ t: ctx.water && ctx.water.length ? '10:00' : '08:00', ic: '🌿', kind: 'ogit', title: 'Oʻgʻit: ' + due.map(x => (x.o.r.i + 1) + U).join(', '),
+    text: due.map(x => (x.o.r.i + 1) + U + ', ' + crops[x.o.r.k].n.toLowerCase() + ', ' + x.e.name.toLowerCase() + ': ' + fertText(x.e) + ' (' + x.e.note + ')').join('. ') + '. Oʻgʻitni nam tuproqqa, qator yoniga solib, tuproq bilan aralashtiring.' });
   // 5. ob-havo himoyasi
   const tender = infos.filter(o => (o.I.T.status === 'osish' || o.I.T.status === 'hosil') && f.tn < crops[o.r.k].frost);
   if (tender.length) T.push({ t: '17:00–18:00', ic: '🥶', kind: 'sovuq', title: 'Sovuqdan yoping: ' + rowsOf(tender),
@@ -430,12 +482,12 @@ function dayPlan(ctx) {
   if (f.wind >= 10) T.push({ t: '08:00', ic: '💨', kind: 'shamol', title: 'Kuchli shamol: ' + f.wind + ' m/s', text: 'Tayoq, toʻr va plyonkalarni mahkamlang.' });
   // 6. ekish rejasi
   const plant = infos.filter(o => o.I.T.status === 'reja' && o.I.T.pd - dn <= 3);
-  if (plant.length) T.push({ t: '08:00', ic: '🌱', kind: 'ekish', title: 'Ekish: ' + rowsOf(plant), text: plant.map(o => crops[o.r.k].n + ' ' + fd(o.I.T.pd) + ' da ekiladi. ' + fertText(fertEvents(o.I.T, len).find(e => e.pre) || { items: [] })).join('. ') + ' yerga aralashtiring.' });
+  if (plant.length) T.push({ t: '08:00', ic: '🌱', kind: 'ekish', title: 'Ekish: ' + rowsOf(plant), text: plant.map(o => crops[o.r.k].n + ' ' + fd(o.I.T.pd) + ' da ekiladi. ' + fertText(fertEvents(o.I.T, o.r.len || len).find(e => e.pre) || { items: [] })).join('. ') + ' yerga aralashtiring.' });
   if (!T.length) T.push({ t: '', ic: '📋', kind: 'oy', title: MON[dDate(dn).getUTCMonth()][0].toUpperCase() + MON[dDate(dn).getUTCMonth()].slice(1) + ' ishlari', text: MONTH[dDate(dn).getUTCMonth()] });
   T.sort((a, b) => (a.t || '99').localeCompare(b.t || '99'));
   return { tasks: T, infos };
 }
 
-const AGRO = { A, DIS, PEST, MONTH, TX, TN, ROW_W, dnOf, dDate, fd, fdr, climDay, timeline, share, yieldOf, kcf, defaultPd, encD, decD, dayFeat, risks, sprayWindow, sprayOk, fertEvents, fertText, rowInfo, statusText, harvestText, dayPlan, kg, kgr, g, hh };
+const AGRO = { SEED, FAMN, seedNeed, PREP, DOSE, prepNeed, A, DIS, PEST, MONTH, TX, TN, ROW_W, dnOf, dDate, fd, fdr, climDay, timeline, share, yieldOf, kcf, defaultPd, encD, decD, dayFeat, risks, sprayWindow, sprayOk, fertEvents, fertText, rowInfo, statusText, harvestText, dayPlan, kg, kgr, g, hh };
 if (typeof module !== 'undefined' && module.exports) module.exports = AGRO; else root.AGRO = AGRO;
 })(typeof window !== 'undefined' ? window : globalThis);

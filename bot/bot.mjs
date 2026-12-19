@@ -55,7 +55,7 @@ const send = (chat, text, buttons) => tg('sendMessage', { chat_id: chat, text, p
 const today = () => ymd(tzNow(NOWF()));
 const todayDn = () => Math.floor(Date.parse(today()) / 864e5);
 const nowHr = () => tzNow(NOWF()).getUTCHours();
-const curPlan = u => { const p = { city: u.city, len: u.len, rows: u.rows, pd: u.pd || null, last: Math.max(0, Math.min(14, daysBetween(u.lastWater, today()))) }; p.pdFull = pdOf(p, todayDn()); return p; };
+const curPlan = u => { const p = { city: u.city, len: u.len, ew: u.ew || .7, cnt: u.cnt || u.rows.map(() => 1), rows: u.rows, pd: u.pd || null, last: Math.max(0, Math.min(14, daysBetween(u.lastWater, today()))) }; p.pdFull = pdOf(p, todayDn()); return p; };
 const siteBtn = (u, label = '🗺 Saytda tahrirlash') => [{ text: label, url: SITE + (u ? '?p=' + encodePlan(curPlan(u), todayDn()) : '') }];
 /* prognoz keshi: 30 daqiqa (bir joydagi foydalanuvchilar bitta soʻrov) */
 const fcCache = new Map();
@@ -93,11 +93,12 @@ const HELP = ['<b>Bogʻbon</b> tomorqangiz uchun haqiqiy ob-havoga qarab ish rej
 async function onMessage(st, m) {
   const chat = m.chat.id, key = String(chat), text = (m.text || '').trim(), u = st.users[key];
   const [cmd0, arg] = text.split(/\s+/, 2), cmd = (cmd0 || '').replace(/@\w+$/, '').toLowerCase();
-  if (cmd === '/start') {
-    const p = decodePlan(arg, todayDn());
+  const plain = !cmd.startsWith('/') && decodePlan(text, todayDn());
+  if (cmd === '/start' || plain) {
+    const p = plain || decodePlan(arg, todayDn());
     if (p) {
-      st.users[key] = { city: p.city, len: p.len, rows: p.rows, pd: p.pd, lastWater: ymd(new Date(Date.parse(today()) - p.last * 864e5)), sub: true, since: (u && u.since) || today() };
-      await send(chat, '✅ Tomorqangiz saqlandi: <b>' + esc(placeName(city(p.city))) + '</b>, ' + p.rows.filter(Boolean).length + ' ta ekilgan qator.\nHar kuni soat 6 da ish rejasini yuboraman: sugʻorish, oʻgʻit, kasallik, dorilash va hosil. Bugungisi:');
+      st.users[key] = { city: p.city, len: p.len, ew: p.ew, cnt: p.cnt, rows: p.rows, pd: p.pd, lastWater: ymd(new Date(Date.parse(today()) - p.last * 864e5)), sub: true, since: (u && u.since) || today() };
+      await send(chat, '✅ Tomorqangiz saqlandi: <b>' + esc(placeName(city(p.city))) + '</b>, ' + p.rows.filter(Boolean).length + ' ta ekilgan ' + (p.cnt.some(c => c > 1) ? 'boʻlak' : 'qator') + '.\nHar kuni soat 6 da ish rejasini yuboraman: sugʻorish, oʻgʻit, kasallik, dorilash va hosil. Bugungisi:');
       return sendAdvice(chat, st.users[key]);
     }
     if (u) { await send(chat, 'Siz allaqachon roʻyxatdasiz. Bugungi maslahat:'); return sendAdvice(chat, u); }

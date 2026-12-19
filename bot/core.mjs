@@ -34,18 +34,33 @@ const dnOf = d => Math.floor(+d / 864e5);
 
 /* ---------- reja kodi: sayt <-> bot (t.me/...?start=KOD, sayt ?p=KOD) ----------
  KOD = <joy>-<uzunlik b36><oxirgi sug'orish b36>-<har qator ekin raqami b36, 0 = bo'sh>[-<har qator ekilgan sana, 2 belgi>] */
+const b36 = (v, w) => Math.round(v).toString(36).padStart(w, '0');
+const isV1 = p => p.len >= 3 && p.len <= 20 && Math.abs((p.ew || .7) - .7) < .001 && (!p.cnt || p.cnt.every(c => c === 1));
 export function encodePlan(p, today) {
+  if (!isV1(p)) return p.city + '-z' + b36(Math.min(p.len, 1295), 2) + p.last.toString(36) + b36((p.ew || .7) * 20, 1) + '-' + p.rows.map(k => k ? (KEYS.indexOf(k) + 1).toString(36) : '0').join('') +
+    '-' + p.rows.map((k, i) => AGRO.encD(k && p.pd && p.pd[i] != null ? p.pd[i] : today)).join('') + '-' + p.rows.map((_, i) => b36(Math.min((p.cnt && p.cnt[i]) || 1, 1295), 2)).join('');
   return p.city + '-' + p.len.toString(36) + p.last.toString(36) + '-' + p.rows.map(k => k ? (KEYS.indexOf(k) + 1).toString(36) : '0').join('') +
     '-' + p.rows.map((k, i) => AGRO.encD(k && p.pd && p.pd[i] != null ? p.pd[i] : today)).join('');
 }
 export function decodePlan(code, today) {
+  const z = /^([a-z0-9_]+)-z([0-9a-z]{2})([0-9a-z])([0-9a-z])-([0-9a-z]{1,12})-([0-9a-z]{2,24})-([0-9a-z]{2,24})$/.exec(String(code || ''));
+  if (z) {
+    if (!city(z[1])) return null;
+    const rows = [...z[5]].map(ch => { const i = parseInt(ch, 36); return i > 0 && i <= KEYS.length ? KEYS[i - 1] : ''; });
+    if (z[6].length !== rows.length * 2 || z[7].length !== rows.length * 2) return null;
+    return { city: z[1], len: clamp(parseInt(z[2], 36), 2, 1295), last: clamp(parseInt(z[3], 36), 0, 14), ew: clamp(parseInt(z[4], 36) / 20, .4, 2), rows,
+      pd: rows.map((k, i) => k ? AGRO.decD(z[6].substr(i * 2, 2), today) : null), cnt: rows.map((_, i) => clamp(parseInt(z[7].substr(i * 2, 2), 36) || 1, 1, 1295)) };
+  }
   const m = /^([a-z0-9_]+)-([0-9a-z])([0-9a-z])-([0-9a-z]{1,12})(?:-([0-9a-z]{2,24}))?$/.exec(String(code || ''));
   if (!m || !city(m[1])) return null;
   const len = clamp(parseInt(m[2], 36), 3, 20), last = clamp(parseInt(m[3], 36), 0, 14);
   const rows = [...m[4]].map(ch => { const i = parseInt(ch, 36); return i > 0 && i <= KEYS.length ? KEYS[i - 1] : ''; });
   const pd = m[5] && m[5].length === rows.length * 2 ? rows.map((k, i) => k ? AGRO.decD(m[5].substr(i * 2, 2), today) : null) : null;
-  return { city: m[1], len, last, rows, pd };
+  return { city: m[1], len, last, rows, pd, ew: .7, cnt: rows.map(() => 1) };
 }
+/* boʻlak maydoni (m²) va birlik nomi */
+export const areaOf = (p, i) => p.len * (p.ew || .7) * ((p.cnt && p.cnt[i]) || 1);
+export const unitOf = p => p.cnt && p.cnt.some(c => c > 1) ? 'boʻlak' : 'qator';
 /* ekilgan sana: saqlangan yoki mavsum bo'yicha standart */
 export const pdOf = (p, today) => p.rows.map((k, i) => k ? (p.pd && p.pd[i] != null ? p.pd[i] : AGRO.defaultPd(k, CROPS[k], today)) : null);
 
@@ -116,9 +131,9 @@ export function plan(p, fc) {
 const dayName = (i, f) => i === 0 ? 'bugun' : i === 1 ? 'ertaga' : WD[f.d.getUTCDay()];
 function ctxOf(p, fc, day, nowHr) {
   const V = fc.days, f = V[day], PL = plan(p, fc), { wx, wxd } = wxFns(fc), today = V[0].dn;
-  const rows = p.rows.map((k, i) => k ? { i, k, pd: p.pdFull[i] } : null).filter(Boolean);
-  const water = rows.filter(o => PL[o.i][day].w > 0).map(o => ({ i: o.i, k: o.k, l: PL[o.i][day].w * .7 * p.len }));
-  const P = AGRO.dayPlan({ rows, len: p.len, crops: CROPS, today, day, wx, wxd, f, water, hours: fc.hours, nowHr: nowHr || 0 });
+  const rows = p.rows.map((k, i) => k ? { i, k, pd: p.pdFull[i], len: areaOf(p, i) / AGRO.ROW_W } : null).filter(Boolean);
+  const water = rows.filter(o => PL[o.i][day].w > 0).map(o => ({ i: o.i, k: o.k, l: PL[o.i][day].w * areaOf(p, o.i) }));
+  const P = AGRO.dayPlan({ rows, unit: unitOf(p), len: p.len, crops: CROPS, today, day, wx, wxd, f, water, hours: fc.hours, nowHr: nowHr || 0 });
   return { V, f, PL, rows, water, P, today, wx, wxd };
 }
 export function advice(p, fc, day = 0, nowHr = 6) {
@@ -194,7 +209,9 @@ export function harvestText(p, fc) {
 }
 
 export function planText(p) {
-  const c = city(p.city), out = ['🗺 <b>Tomorqangiz</b>', 'Joy: ' + esc(placeName(c)), 'Qator uzunligi: ' + p.len + ' m', ''];
-  p.rows.forEach((k, i) => out.push((i + 1) + '-qator: ' + (k ? CROPS[k].n + ', ekilgan ' + AGRO.fd(p.pdFull[i]) : 'boʻsh')));
+  const c = city(p.city), U = unitOf(p), E = p.rows.reduce((s, _, i) => s + ((p.cnt && p.cnt[i]) || 1), 0), A = p.len * (p.ew || .7) * E;
+  const out = ['🗺 <b>Tomorqangiz</b>', 'Joy: ' + esc(placeName(c)), 'Egat uzunligi: ' + p.len + ' m, egat eni ' + Math.round((p.ew || .7) * 100) + ' sm, ' + E + ' ta egat',
+    'Maydon: ' + (A >= 10000 ? r1(A / 10000) + ' ga' : r1(A / 100) + ' sotix'), ''];
+  p.rows.forEach((k, i) => out.push((i + 1) + '-' + U + (U === 'boʻlak' ? ' (' + p.cnt[i] + ' egat)' : '') + ': ' + (k ? CROPS[k].n + ', ekilgan ' + AGRO.fd(p.pdFull[i]) : 'boʻsh')));
   return out.join('\n');
 }
