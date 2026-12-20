@@ -3,7 +3,7 @@ name: AI serverni joylash
 # IXTIYORIY. Google Gemini tekin tarifi bilan ishlaydi (kunlik limit bor). Ilova busiz ham toʻliq ishlaydi.
 # Bir marta qoʻlda ishga tushiriladi (Actions -> «AI serverni joylash» -> Run workflow).
 # Kerakli sirlar (Settings -> Secrets and variables -> Actions):
-#   CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID (majburiy); GEMINI_API_KEY (ixtiyoriy, boʻlmasa Cloudflare AI)
+#   CLOUDFLARE_API_TOKEN (majburiy; hisob raqami tools/ai-worker/wrangler.toml da); GEMINI_API_KEY (ixtiyoriy, boʻlmasa Cloudflare AI)
 # Worker joylanadi, kalit uning siriga yoziladi, manzil src/js/config.js ga qoʻyiladi va APK qayta yigʻiladi.
 on:
   workflow_dispatch:
@@ -36,14 +36,12 @@ jobs:
         run: |
           miss=""
           [ -n "$C" ] || miss="$miss CLOUDFLARE_API_TOKEN"
-          [ -n "$I" ] || miss="$miss CLOUDFLARE_ACCOUNT_ID"
           if [ -n "$miss" ]; then echo "::error::Yetishmayotgan sirlar:$miss"; exit 1; fi
 
       - name: Joylash
         working-directory: tools/ai-worker
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
           set -e

@@ -1,5 +1,7 @@
 name = "bogbon-ai"
 main = "worker.js"
+# Cloudflare hisob raqami (maxfiy emas; token esa faqat GitHub sirida)
+account_id = "88b72a33979b3d9be28eab2b19f91046"
 compatibility_date = "2026-12-01"
 compatibility_flags = ["nodejs_compat"]
 
