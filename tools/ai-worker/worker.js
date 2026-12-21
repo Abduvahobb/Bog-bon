@@ -166,10 +166,19 @@ async function tts(env, b, cors) {
   if (!env.ELEVENLABS_API_KEY) return json({ error: "Ovozli javob sozlanmagan" }, 501, cors);
   const text = String(b.text || "").replace(/[*#_`>]/g, "").replace(/\s+/g, " ").trim().slice(0, +(env.TTS_MAX || 400));
   if (!text) return json({ error: "Matn yoʻq" }, 400, cors);
-  const voice = env.TTS_VOICE || "SH7UDtqTNoER2PkENSQ6";
-  const r = await fetch("https://api.elevenlabs.io/v1/text-to-speech/" + voice + "?output_format=mp3_44100_64", {
+  const say = (voice) => fetch("https://api.elevenlabs.io/v1/text-to-speech/" + voice + "?output_format=mp3_44100_64", {
     method: "POST", headers: { "xi-api-key": env.ELEVENLABS_API_KEY, "content-type": "application/json" },
     body: JSON.stringify({ text, model_id: env.TTS_MODEL || "eleven_v3" }) });
-  if (!r.ok) { console.log("tts xato", r.status, (await r.text()).slice(0, 200)); return json({ error: r.status === 401 || r.status === 402 || r.status === 429 ? "Ovoz limiti tugadi" : "Ovozli javobda xato" }, 502, cors); }
+  // Nusrat (oʻzbekcha professional ovoz) tekin tarifda API orqali ruxsat etilmasligi mumkin:
+  // unda tekin tarifdagi standart koʻp tilli ovozga (George) oʻtamiz
+  let r = await say(env.TTS_VOICE || "SH7UDtqTNoER2PkENSQ6");
+  let why = "";
+  if (!r.ok && r.status !== 429) { why = (await r.text()).slice(0, 300); r = await say(env.TTS_FALLBACK || "JBFqnCBsd6RMkjVDRZzb"); }
+  if (!r.ok) {
+    const t = (await r.text()).slice(0, 300);
+    console.log("tts xato", r.status, why, t);
+    const code = (t.match(/"(?:status|code)"\s*:\s*"([a-z_]+)"/) || [])[1] || "";
+    return json({ error: r.status === 429 || /quota/.test(code) ? "Ovoz limiti tugadi" : "Ovozli javobda xato", code: r.status + (code ? " " + code : "") }, 502, cors);
+  }
   return new Response(r.body, { status: 200, headers: { "content-type": "audio/mpeg", ...cors } });
 }
