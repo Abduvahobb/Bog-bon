@@ -287,6 +287,9 @@
     S.rows.forEach((k, i) => { if (!k) return; const I = APP.rowInfoAt(i);
       lines.push((i + 1) + '-' + U + ': ' + APP.CROPS[k].n + ', ' + sot(APP.AR(i)) + (I ? ', ' + AGRO.statusText(I, APP.CROPS[k]) : '')); });
     if (APP.V && APP.V.length) lines.push('Ob-havo 7 kun: ' + APP.V.slice(0, 7).map(f => dstr(f.d) + ' ' + Math.round(f.tn) + '…' + Math.round(f.tx) + '°' + (f.pr >= 1 ? ' ' + nf(f.pr, 1) + 'mm' : '')).join('; '));
+    if (APP.soilT) { const t = APP.soilT(0); if (t) lines.push('Tuproq harorati (6 sm, 3 kun oʻrtacha): ' + nf(t.t, 1) + '°' + (t.est ? ' (taxmin)' : '') + '.'); }
+    /* tasdiqlangan meʼyorlar: AI dozani shu roʻyxatdan oladi */
+    lines.push('Tasdiqlangan dori meʼyorlari (10 L suvga): ' + Object.values(AGRO.PREP).map(P => P.n + ': ' + (P.dust ? 'kv.m ga ' + P.dust + ' g quruq' : P.items.length ? P.items.map(([n, q]) => n + ' ' + q + ' g').join(' + ') : 'yorliqdagi meʼyor') + (P.wait ? ', kutish ' + P.wait : '')).join('; ') + '.');
     return lines.join('\n');
   }
   function setStat() { stat.textContent = online() ? 'AI ulangan: savol va rasmni AI tahlil qiladi.' : url() ? 'Internet yoʻq: telefondagi bilimlar bazasi javob beradi.' : 'Internetsiz rejim: javoblar telefondagi bilimlar bazasidan.'; stat.dataset.on = online() ? '1' : ''; if (window.BOGBON_VER) stat.title = 'Versiya ' + BOGBON_VER; }

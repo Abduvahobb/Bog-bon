@@ -110,7 +110,7 @@ function synth(city){
  return out;
 }
 async function fetchLive(city){
- const u='https://api.open-meteo.com/v1/forecast?latitude='+city.lat+'&longitude='+city.lon+'&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum,wind_speed_10m_max,et0_fao_evapotranspiration,precipitation_probability_max&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,precipitation,wind_speed_10m&timezone=auto&past_days=92&forecast_days=16&current=temperature_2m,weather_code,wind_speed_10m,is_day&wind_speed_unit=ms';
+ const u='https://api.open-meteo.com/v1/forecast?latitude='+city.lat+'&longitude='+city.lon+'&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum,wind_speed_10m_max,et0_fao_evapotranspiration,precipitation_probability_max&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,precipitation,wind_speed_10m,soil_temperature_6cm&timezone=auto&past_days=92&forecast_days=16&current=temperature_2m,weather_code,wind_speed_10m,is_day&wind_speed_unit=ms';
  const ac=new AbortController(),t=setTimeout(()=>ac.abort(),15000);
  try{
   const j=await(await fetch(u,{signal:ac.signal})).json();const D=j.daily,C=j.current;
@@ -121,11 +121,12 @@ async function fetchLive(city){
    const et=D.et0_fao_evapotranspiration?+D.et0_fao_evapotranspiration[i]:NaN,pp=D.precipitation_probability_max?+D.precipitation_probability_max[i]:NaN;
    return{d:new Date(y,m-1,dd),tx:r1(+D.temperature_2m_max[i]),tn:r1(+D.temperature_2m_min[i]),pr:r1(pr),type,cloud:type==='sun'?.15:type==='cloud'?.7:.95,wind:r1(+D.wind_speed_10m_max[i]||0),et0:isFinite(et)&&D.et0_fao_evapotranspiration[i]!==null?et:undefined,pp:isFinite(pp)&&D.precipitation_probability_max[i]!==null?pp:undefined}});
   /* soatlik: namlik, yogʻin ehtimoli, shamol (dorilash vaqti va kasallik xavfi uchun) */
-  const Hh=j.hourly,hours=[],rhs={};
+  const Hh=j.hourly,hours=[],rhs={},sts={};
   if(Hh&&Hh.time)Hh.time.forEach((s,i)=>{const[dp,tp]=String(s).split('T'),[y,m,dd]=dp.split('-').map(Number),dn=AGRO.dnOf(y,m-1,dd),hr=parseInt(tp,10),rh=+Hh.relative_humidity_2m[i];
    if(isFinite(rh)&&Hh.relative_humidity_2m[i]!==null)(rhs[dn]=rhs[dn]||[]).push(rh);
+   const st=Hh.soil_temperature_6cm?Hh.soil_temperature_6cm[i]:null;if(st!==null&&st!==undefined&&isFinite(+st))(sts[dn]=sts[dn]||[]).push(+st);
    hours.push({dn,hr,t:+Hh.temperature_2m[i],rh,pp:+Hh.precipitation_probability[i]||0,pr:+Hh.precipitation[i]||0,w:+Hh.wind_speed_10m[i]||0})});
-  for(const f of days){const a=rhs[dnOfD(f.d)];if(a&&a.length)f.rh=a.reduce((x,y)=>x+y,0)/a.length}
+  for(const f of days){const a=rhs[dnOfD(f.d)];if(a&&a.length)f.rh=a.reduce((x,y)=>x+y,0)/a.length;const b=sts[dnOfD(f.d)];if(b&&b.length>=12)f.ts=r1(b.reduce((x,y)=>x+y,0)/b.length)}
   const hist={},fut=[];for(const f of days){if(!(isFinite(f.tx)&&isFinite(f.tn)))continue;if(+f.d<+today)hist[dnOfD(f.d)]=f;else fut.push(f)}
   return{days:fut,now,hist,hours:hours.filter(h=>isFinite(h.t))};
  }finally{clearTimeout(t)}
@@ -164,6 +165,13 @@ let HIST={},HOURS=null,FCM={},TL={};
 const wxAt=dn=>{const f=FCM[dn]||HIST[dn];return f?{tx:f.tx,tn:f.tn}:AGRO.climDay(dn,cityObj().dt)};
 const wxdAt=dn=>FCM[dn]||HIST[dn]||null;
 const tlAt=(i,dn)=>{const key=S.rows[i]+'|'+S.pd[i]+'|'+dn;return TL[key]||(TL[key]=AGRO.timeline(S.rows[i],S.pd[i],dn,wxAt))};
+/* urugʻ unishi uchun tuproqning eng past harorati, °C (6–10 sm) */
+const SOILMIN={pomidor:15,kartoshka:8,bodring:15,qalampir:15,piyoz:5,sarimsoq:3,sabzi:6,karam:8,lavlagi:8,makka:10,tarvuz:16,qovoq:14};
+/* 3 kunlik oʻrtacha tuproq harorati; jonli maʼlumot boʻlmasa havodan taxmin */
+const soilOf=f=>f.ts!==undefined?f.ts:(f.tx+f.tn)/2+1;
+function soilT(i){const V=APP.V;if(!V[i])return null;const a=V.slice(i,i+3);return{t:r1(a.reduce((x,f)=>x+soilOf(f),0)/a.length),est:a.some(f=>f.ts===undefined)}}
+function soilReady(i,need){const V=APP.V;for(let j=i+1;j<V.length-2;j++){const t=soilT(j);if(t&&t.t>=need)return j}return null}
+APP.soilT=soilT;
 const OFF={reja:'Hali ekilmagan',tugadi:'Mavsum tugagan',sovuq:'Sovuq urgan',pishmaydi:'Bu sharoitda oʻsmaydi'};
 function plan(){
  const V=APP.V,PL={};FCM={};TL={};for(const f of V)FCM[dnOfD(f.d)]=f;
@@ -297,7 +305,12 @@ function renderAdvice(){
  const cold=planted.filter(k=>f.tx<CROPS[k].tmin);
  if(cold.length)W.push(['cold','Oʻsish toʻxtagan: '+cold.map(k=>CROPS[k].n.toLowerCase()).join(', '),cold.map(k=>CROPS[k].n+' +'+CROPS[k].tmin+'°C dan past haroratda oʻsmaydi; ochiq yerga ekish: '+CROPS[k].win.map(w=>w[2].toLowerCase()+' '+mrange(w)).join(', ')).join('. ')+'.']);
  const mpos=f.d.getMonth()+(f.d.getDate()-1)/31,canNow=KEYS.filter(k=>CROPS[k].win.some(w=>mpos>=w[0]&&mpos<=w[1]));
- W.push(['leaf',canNow.length?'Hozir ekish mumkin':'Bu davrda ochiq yerga ekilmaydi',canNow.length?canNow.map(k=>CROPS[k].n).join(', ')+'. Muddatlar Hosil sahifasidagi ekish taqvimida.':'Urugʻ, oʻgʻit va koʻchat idishlarini tayyorlang; fevral oxiridan pomidor va qalampir urugʻini koʻchatga sepish mumkin.']);
+ /* tuproq harorati (Open-Meteo, 6 sm): urugʻ faqat yetarli iliq tuproqda unadi */
+ const ts=soilT(day),tsTxt=ts?'Tuproq '+(ts.est?'taxminan ':'')+(ts.t>0?'+':ts.t<0?'−':'')+String(Math.abs(ts.t)).replace('.',',')+'° (6 sm chuqurlikda). ':'';
+ if(canNow.length){const ready=canNow.filter(k=>!ts||ts.t>=SOILMIN[k]),wait=canNow.filter(k=>ts&&ts.t<SOILMIN[k]);
+  W.push(['leaf',ready.length?'Hozir ekish mumkin':'Tuproq hali sovuq',tsTxt+(ready.length?'Ekishga tayyor: '+ready.map(k=>CROPS[k].n).join(', ')+'. ':'')+
+   (wait.length?'Hali erta: '+wait.map(k=>{const dd=soilReady(day,SOILMIN[k]);return CROPS[k].n.toLowerCase()+' (+'+SOILMIN[k]+'° kerak'+(dd!==null?', taxminan '+sd(V[dd].d):'')+')'}).join(', ')+'. ':'')+'Muddatlar Hosil sahifasidagi ekish taqvimida.'])}
+ else W.push(['leaf','Bu davrda ochiq yerga ekilmaydi',tsTxt+'Urugʻ, oʻgʻit va koʻchat idishlarini tayyorlang; fevral oxiridan pomidor va qalampir urugʻini koʻchatga sepish mumkin.']);
  const tipK=wr.length?wr[0].k:planted[0];
  if(tipK)W.push(['ok',CROPS[tipK].n+' boʻyicha maslahat',CROPS[tipK].tip]);
  $('#warn').innerHTML=W.map(([ic,t,d])=>'<li>'+wico(ic)+'<span><b>'+esc(t)+'</b>'+esc(d)+'</span></li>').join('');

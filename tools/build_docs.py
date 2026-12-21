@@ -4,7 +4,7 @@ ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); SRC=ROOT+'/src
 W=ROOT+'/docs'
 shutil.rmtree(W, ignore_errors=True); os.makedirs(W+'/js/vendor'); os.makedirs(W+'/fonts')
 for f in os.listdir(SRC+'/js'):
-    if f.endswith('.js') and f!='scene.js': shutil.copy(f'{SRC}/js/{f}', f'{W}/js/{f}')
+    if f.endswith('.js') and f not in ('scene.js','vfx.js'): shutil.copy(f'{SRC}/js/{f}', f'{W}/js/{f}')
 MD={f[:-4]:base64.b64encode(open(f'{SRC}/models/{f}','rb').read()).decode() for f in sorted(os.listdir(SRC+'/models')) if f.endswith('.glb')}
 open(W+'/js/models.js','w').write('window.MODELS='+json.dumps(MD)+';\n')
 open(W+'/.nojekyll','w').write('')
@@ -14,7 +14,7 @@ for f in os.listdir(SRC+'/assets'): shutil.copy(f'{SRC}/assets/{f}', f'{W}/{f}')
 
 # 3D sahna: ES modul + top-level await -> bitta klassik IIFE skript
 sc=open(f'{SRC}/js/scene.js').read()
-lines=sc.split('\n'); imp=[l for l in lines if l.startswith('import ')]; rest=[l for l in lines if not l.startswith('import ')]
+lines=sc.split('\n'); imp=[l.replace("'./","'"+SRC+'/js/') for l in lines if l.startswith('import ')]; rest=[l for l in lines if not l.startswith('import ')]
 entry=T+'/scene_entry.js'
 open(entry,'w').write('\n'.join(imp)+'\n(async () => {\n'+'\n'.join(rest)+'\n})();\n')
 subprocess.run([NM+'/.bin/esbuild', entry, '--bundle', '--format=iife', '--minify', '--target=es2019',

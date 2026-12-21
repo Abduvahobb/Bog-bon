@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { makeVFX } from './vfx.js';
 
 const APP = window.APP, T = THREE;
 const $ = s => document.querySelector(s);
@@ -126,6 +127,14 @@ mat.gilam = M(0xffffff, { map: gilamTex, flatShading: false });
 /* ---------- sahna ---------- */
 const world = new T.Group(); sc.add(world);
 const dyn = new T.Group(); world.add(dyn);
+/* zarracha effektlari (game-vfx): yomgʻir sachrashi, ekin unishi, ayoz yaltirashi */
+const VFX = makeVFX(T);
+VFX.PRESETS.drip = [{ count: 6, pool: 'norm', speed: [.6, 1.4], spread: 'cone', up: 1.6, life: [.25, .45], size: [.2, .07], color: [0xf4fbff, 0xb4d8f0], alpha: .95, grav: 9, drag: .5, soft: .5 }];
+VFX.PRESETS.sprout = [{ count: 10, pool: 'add', speed: [.1, .4], spread: 'ring', up: 1.1, life: [.7, 1.2], size: [.4, .08], color: [0xe4ffb8, 0x3fae3f], alpha: .9, grav: -.3, drag: .6, soft: .6, jitter: .25 }];
+VFX.PRESETS.frost = [{ count: 1, pool: 'add', speed: [0, .05], spread: 'sphere', life: [.6, 1.2], size: [.05, .38], color: [0xffffff, 0xbfe4ff], alpha: .95, soft: .3 }];
+const fx = new VFX(world, { max: mobile ? 1200 : 2600, lights: 0 });
+const fxP = new T.Vector3(); let dripAcc = 0, frostAcc = 0, tFrost = 0;
+const fxAt = (x, y, z) => fxP.set(x + dyn.position.x, y, z + dyn.position.z);
 let L = 10, D = 7.2, SW = 20, SD = 14, X0 = 0, X1 = 0, Z0 = 0, Z1 = 0, Rb = 12, rowZ = [], beds = [], furrows = [], cropIMs = [], clouds = [], snowP = null, rainL = null, PA = null, built = false;
 const grow = { t0: new Map(), on: false };
 let clock = 0, cover = 0, tCover = 0, tSun = 2.2, tHemi = .55, tSnow = 0, tRain = 0, tClouds = 1, wind = 3, cloudC = new T.Color(0xffffff), tCloudC = new T.Color(0xffffff), iceT = 0, ice = 0, needShadow = true, night = 0, tNight = 0;
@@ -265,7 +274,7 @@ function setDay() {
   tSnow = f.type === 'snow' ? clamp(.35 + f.pr / 10, 0, 1) : 0; tRain = f.type === 'rain' ? clamp(.3 + f.pr / 12, 0, 1) : 0;
   tClouds = f.cloud > .8 ? 3 : f.cloud > .5 ? 2 : f.cloud > .2 ? 1 : 0; wind = f.wind;
   tCloudC.set({ sun: 0xffffff, heat: 0xffffff, cloud: 0xeef1f4, rain: 0x8d98a3, snow: 0xd6dce2 }[k]);
-  iceT = f.tx <= 0 ? 1 : 0;
+  iceT = f.tx <= 0 ? 1 : 0; tFrost = f.tn <= 0 && f.type !== 'snow' ? 1 : 0;
   watering = S.rows.map((c, i) => !!(c && APP.PL[i] && APP.PL[i][APP.day].w > 0));
   furrows.forEach((w, i) => w.visible = watering[i]);
   beds.forEach(b => b.material.emissive.setHex(APP.sel.has(b.userData.i) ? 0x1d5fa8 : 0));
@@ -279,6 +288,9 @@ function labels() {
 function growRows(rows, delay = 0) {
   if (RM.matches) return;
   const t = clock + delay; rows.forEach((r, j) => grow.t0.set(r, t + j * Math.max(.03, .09 - j * .008))); grow.on = true;
+  if (delay) return; /* yangi ekilgan qatorda yashil uchqunlar */
+  const S = APP.S(); rows.slice(0, 12).forEach(r => { if (!S.rows[r] || rowZ[r] === undefined) return; const k = Math.max(2, Math.min(6, Math.round(L / 3)));
+    for (let q = 0; q < k; q++) fx.burst('sprout', fxAt(-L / 2 + (q + .5) * L / k, .3, rowZ[r]), { scale: Math.max(.6, Math.min(1.6, L / 14)) }); });
 }
 
 /* ---------- kamera: anchor'lar orasida sayohat ---------- */
@@ -348,6 +360,14 @@ function frame(now) {
     if (mo && nr) { const sl = wind * .015; for (let i = 0; i < nr; i++) { const j = i * 6; let y = rp[j + 1] - dt * 15; if (y < 0) y += PH; rp[j + 1] = y; rp[j + 4] = y + .35; rp[j + 3] = rp[j] - sl; } rainL.geometry.attributes.position.needsUpdate = true; }
   }
   mat.furrow.opacity = .62 + (mo ? Math.sin(clock * 3) * .15 : 0);
+  if (mo) { /* yomgʻir yerga tushib sachraydi; ayozda yer yaltiraydi */
+    const fs = Math.max(.6, Math.min(1.6, SW / 22));
+    dripAcc += tRain * Math.min(mobile ? 35 : 70, SW * SD * .3) * dt;
+    while (dripAcc >= 1) { dripAcc--; const onF = Math.random() < .7; fx.burst('drip', fxAt(onF ? (Math.random() - .5) * L : X0 + Math.random() * SW, onF ? .19 : .01, onF ? (Math.random() - .5) * D : Z0 + Math.random() * SD), { scale: fs }); }
+    frostAcc += tFrost * (1 - night * .5) * Math.min(mobile ? 10 : 20, SW * SD * .08) * dt;
+    while (frostAcc >= 1) { frostAcc--; fx.burst('frost', fxAt(X0 + Math.random() * SW, .05, Z0 + Math.random() * SD), { scale: fs }); }
+  }
+  fx.update(dt);
   /* o'sish */
   if (grow.on) {
     let any = false;
@@ -381,7 +401,8 @@ APP.loadProgress(0);
 await new Promise(res => { if (window.MODELS) return res(); const sc = document.createElement('script'); sc.src = 'js/models.js'; sc.onload = sc.onerror = res; document.head.appendChild(sc); });
 const b64 = nm => { const s = atob(window.MODELS[nm]), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u.buffer; };
 await Promise.all(NAMES.map(nm => (window.MODELS && window.MODELS[nm] ? loader.parseAsync(b64(nm), '') : loader.loadAsync('models/' + nm + '.glb')).then(g => { MD[nm] = prep(g.scene, TINTF(nm)); }).catch(() => {}).finally(() => APP.loadProgress(++done / NAMES.length))));
-APP.G = { build, setDay, grow: rows => growRows(rows) };
+fx.fitCamera(cam, R); addEventListener('resize', () => fx.fitCamera(cam, R));
+APP.G = { build, setDay, grow: rows => growRows(rows), fx: () => fx.count };
 build(); setDay();
 const S0 = APP.S();
 growRows(S0.rows.map((_, i) => i), (APP.introDelay || 0) + .35);
