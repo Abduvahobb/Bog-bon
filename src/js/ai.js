@@ -266,9 +266,10 @@
   /* ---------- chat ---------- */
   let H = []; try { H = JSON.parse(localStorage.getItem(KEY) || '[]').slice(-30); } catch (e) { H = []; }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(H.slice(-30))); } catch (e) {} };
+  const LANG = () => window.I18N ? I18N.lang() : 'uz';
   function bubble(m) {
     const d = document.createElement('div'); d.className = 'aim ' + (m.role === 'user' ? 'me' : 'ai') + (m.off ? ' off' : '');
-    d.innerHTML = (m.img ? '<img src="' + m.img + '" alt="Yuborilgan rasm">' : '') + (m.role === 'user' ? esc(m.text).replace(/\n/g, '<br>') : m.html || esc(m.text).replace(/\n/g, '<br>')) +
+    d.innerHTML = (m.img ? '<img src="' + m.img + '" alt="Yuborilgan rasm">' : '') + (m.role === 'user' || (!m.off && /ru|en/.test(LANG())) ? '<div data-noi18n>' : '<div>') + (m.role === 'user' ? esc(m.text).replace(/\n/g, '<br>') : m.html || esc(m.text).replace(/\n/g, '<br>')) + '</div>' +
       (m.role !== 'user' ? '<small class="aisrc">' + (m.off ? 'Internetsiz javob' : 'AI javobi') + '</small>' : '');
     if (m.role !== 'user' && !/aidots/.test(m.html || '')) { const b = document.createElement('button'); b.type = 'button'; b.className = 'aispk'; b.innerHTML = SPK + '<span>Tinglash</span>'; b.onclick = () => speak(d, b); d.appendChild(b); }
     log.appendChild(d); log.scrollTop = log.scrollHeight; return d;
@@ -308,7 +309,7 @@
       try {
         const ac = new AbortController(), to = setTimeout(() => ac.abort(), 90000);
         const r = await fetch(url(), { method: 'POST', headers: { 'content-type': 'application/json' }, signal: ac.signal,
-          body: JSON.stringify({ messages: H.slice(-10).map(m => ({ role: m.role, text: m.text })), context: context(), image: im && im.data ? { media_type: im.media_type, data: im.data } : null }) });
+          body: JSON.stringify({ messages: H.slice(-10).map(m => ({ role: m.role, text: m.text })), context: context(), lang: LANG(), image: im && im.data ? { media_type: im.media_type, data: im.data } : null }) });
         clearTimeout(to);
         const j = await r.json();
         if (j.text) { html = md(j.text); off = false; } else html = '<small>' + esc(j.error || 'AI javob bermadi') + '</small><br>';
@@ -333,7 +334,7 @@
     const done = () => { if (cur === b) stopSpeak(); };
     if (!ttsOff && url() && navigator.onLine) {
       try {
-        const r = await fetch(url() + '/tts', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text }) });
+        const r = await fetch(url() + '/tts', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text, lang: LANG() }) });
         if (r.ok && /audio/.test(r.headers.get('content-type') || '')) {
           if (cur !== b) return; const u = URL.createObjectURL(await r.blob());
           player = new Audio(u); player.onended = () => { URL.revokeObjectURL(u); done(); }; await player.play(); return;
@@ -341,7 +342,7 @@
         if (r.status === 501) ttsOff = true;
       } catch (e) {}
     }
-    const vs = window.speechSynthesis ? speechSynthesis.getVoices() : [], v = vs.find(x => /^uz/i.test(x.lang));
+    const vs = window.speechSynthesis ? speechSynthesis.getVoices() : [], re = { ru: /^ru/i, en: /^en/i }[LANG()] || /^uz/i, v = vs.find(x => re.test(x.lang));
     if (v) { const u = new SpeechSynthesisUtterance(text.slice(0, 1200)); u.voice = v; u.lang = v.lang; u.onend = u.onerror = done; speechSynthesis.speak(u); return; }
     done(); log.classList.add('notts'); APP.toast('Ovozli javob hozircha yoʻq: bu telefonda oʻzbekcha ovoz oʻrnatilmagan. Javobni ekrandan oʻqing.');
   }
@@ -366,7 +367,7 @@
     micUI('wait', 'Ovoz tanilmoqda');
     try {
       const b64 = await new Promise((ok, no) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(',')[1]); fr.onerror = no; fr.readAsDataURL(blob); });
-      const r = await fetch(url() + '/stt', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ audio: b64 }) });
+      const r = await fetch(url() + '/stt', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ audio: b64, lang: LANG() }) });
       const j = await r.json(); micUI('', 'Gapirib soʻrash');
       if (j.text) { txt.value = ''; send(j.text, img, true); img = null; prev.innerHTML = ''; }
       else APP.toast(esc(j.error || 'Ovoz tanilmadi. Yana bir marta aniqroq gapiring.'));

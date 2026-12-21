@@ -62,7 +62,8 @@ export default {
     }
     const ctx = String(b.context || "").slice(0, 4000).trim();
     if (ctx) content.push({ type: "text", text: "Fermer maʼlumotlari (ilovadan):\n" + ctx });
-    content.push({ type: "text", text: last.content });
+    const LG = { ru: "Javobni faqat rus tilida yozing (русский язык), dori nomlari va meʼyorlarni ham ruscha bering.", en: "Answer only in English, including product names and doses." }[b.lang];
+    content.push({ type: "text", text: last.content + (LG ? "\n\n[" + LG + "]" : "") });
     last.content = content;
 
     if (env.GEMINI_API_KEY) return gemini(env, messages, cors);
@@ -150,10 +151,12 @@ async function stt(env, b, cors) {
   const audio = typeof b.audio === "string" ? b.audio : "";
   if (!audio || audio.length < 200) return json({ error: "Ovoz yozilmadi" }, 400, cors);
   if (audio.length > 6_000_000) return json({ error: "Ovoz juda uzun: 1 daqiqagacha gapiring" }, 413, cors);
+  const lg = b.lang === "ru" || b.lang === "en" ? b.lang : "uz";
   try {
-    const r = await env.AI.run(env.STT_MODEL || "@cf/openai/whisper-large-v3-turbo", { audio, language: "uz", vad_filter: true,
-      initial_prompt: "Oʻzbek tilida, lotin yozuvida. Tomorqa, pomidor, kartoshka, bodring, piyoz, sabzi, sugʻorish, oʻgʻit, dori, barg, kasallik, zararkunanda, hosil." });
-    const text = toLatin(String((r && (r.text ?? r.result?.text)) || "").trim());
+    const r = await env.AI.run(env.STT_MODEL || "@cf/openai/whisper-large-v3-turbo", { audio, language: lg, vad_filter: true,
+      initial_prompt: { uz: "Oʻzbek tilida, lotin yozuvida. Tomorqa, pomidor, kartoshka, bodring, piyoz, sabzi, sugʻorish, oʻgʻit, dori, barg, kasallik, zararkunanda, hosil.", ru: "Огород, помидоры, картофель, огурцы, лук, морковь, полив, удобрение, листья, болезнь, вредитель, урожай.", en: "Garden, tomato, potato, cucumber, onion, carrot, watering, fertilizer, leaves, disease, pest, harvest." }[lg] });
+    const raw = String((r && (r.text ?? r.result?.text)) || "").trim();
+    const text = lg === "uz" ? toLatin(raw) : raw;
     return json({ text }, 200, cors);
   } catch (e) {
     console.log("stt xato", String(e && e.message || e).slice(0, 200));
