@@ -270,6 +270,7 @@
     const d = document.createElement('div'); d.className = 'aim ' + (m.role === 'user' ? 'me' : 'ai') + (m.off ? ' off' : '');
     d.innerHTML = (m.img ? '<img src="' + m.img + '" alt="Yuborilgan rasm">' : '') + (m.role === 'user' ? esc(m.text).replace(/\n/g, '<br>') : m.html || esc(m.text).replace(/\n/g, '<br>')) +
       (m.role !== 'user' ? '<small class="aisrc">' + (m.off ? 'Internetsiz javob' : 'AI javobi') + '</small>' : '');
+    if (m.role !== 'user' && !/aidots/.test(m.html || '')) { const b = document.createElement('button'); b.type = 'button'; b.className = 'aispk'; b.innerHTML = SPK + '<span>Tinglash</span>'; b.onclick = () => speak(d, b); d.appendChild(b); }
     log.appendChild(d); log.scrollTop = log.scrollHeight; return d;
   }
   function md(s) { // AI matnini xavfsiz HTML ga: **qalin**, roʻyxat, qator
@@ -296,13 +297,14 @@
   addEventListener('online', setStat); addEventListener('offline', setStat);
 
   let busy = false;
-  async function send(q, im) {
+  async function send(q, im, voice) {
     if (busy || (!q && !im)) return; busy = true;
     const um = { role: 'user', text: q || 'Rasmdagi ekinda nima boʻlgan?', img: im ? im.url : '' };
     bubble(um); H.push({ role: 'user', text: um.text }); // rasm tarixda saqlanmaydi (joy)
     const wait = bubble({ role: 'ai', html: '<span class="aidots" aria-label="Javob tayyorlanmoqda"><i></i><i></i><i></i></span>' });
     let html = '', off = true;
     if (online()) {
+      if (window.BogbonStats) BogbonStats.count(voice ? 'voice' : 'ai');
       try {
         const ac = new AbortController(), to = setTimeout(() => ac.abort(), 90000);
         const r = await fetch(url(), { method: 'POST', headers: { 'content-type': 'application/json' }, signal: ac.signal,
@@ -315,8 +317,62 @@
     if (off) html += im ? photoOffline(im.colors, q) : answer(q);
     wait.remove();
     const am = { role: 'assistant', text: off ? html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 1500) : html.replace(/<[^>]+>/g, ' ').slice(0, 3000), html, off };
-    bubble({ role: 'ai', html, off }); H.push(am); save(); busy = false;
+    const ad = bubble({ role: 'ai', html, off }); H.push(am); save(); busy = false;
+    if (voice) speak(ad, ad.querySelector('.aispk')); /* ovozli savolga ovozli javob */
   }
+
+  /* ---------- ovoz: gapirib soʻrash (Whisper) va javobni tinglash ---------- */
+  const SPK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></svg>';
+  let ttsOff = false, player = null, cur = null;
+  const plain = d => [...d.childNodes].filter(n => !(n.classList && (n.classList.contains('aisrc') || n.classList.contains('aispk') || n.classList.contains('aiask')))).map(n => n.textContent).join(' ').replace(/\s+/g, ' ').trim();
+  function stopSpeak() { if (player) { player.pause(); player = null; } if (window.speechSynthesis) speechSynthesis.cancel(); if (cur) { cur.classList.remove('on'); cur.querySelector('span').textContent = 'Tinglash'; cur = null; } }
+  async function speak(d, b) {
+    if (!b) return; if (cur === b) { stopSpeak(); return; } stopSpeak();
+    const text = plain(d); if (!text) return;
+    cur = b; b.classList.add('on'); b.querySelector('span').textContent = 'Toʻxtatish';
+    const done = () => { if (cur === b) stopSpeak(); };
+    if (!ttsOff && url() && navigator.onLine) {
+      try {
+        const r = await fetch(url() + '/tts', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text }) });
+        if (r.ok && /audio/.test(r.headers.get('content-type') || '')) {
+          if (cur !== b) return; const u = URL.createObjectURL(await r.blob());
+          player = new Audio(u); player.onended = () => { URL.revokeObjectURL(u); done(); }; await player.play(); return;
+        }
+        if (r.status === 501) ttsOff = true;
+      } catch (e) {}
+    }
+    const vs = window.speechSynthesis ? speechSynthesis.getVoices() : [], v = vs.find(x => /^uz/i.test(x.lang));
+    if (v) { const u = new SpeechSynthesisUtterance(text.slice(0, 1200)); u.voice = v; u.lang = v.lang; u.onend = u.onerror = done; speechSynthesis.speak(u); return; }
+    done(); log.classList.add('notts'); APP.toast('Ovozli javob hozircha yoʻq: bu telefonda oʻzbekcha ovoz oʻrnatilmagan. Javobni ekrandan oʻqing.');
+  }
+  if (window.speechSynthesis) speechSynthesis.getVoices();
+
+  const mic = $('#aimic'); let rec = null, chunks = [], recTo = 0;
+  const mime = () => ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'].find(t => window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || '';
+  const micUI = (st, t) => { mic.dataset.st = st; mic.setAttribute('aria-label', t); mic.title = t; txt.placeholder = st === 'rec' ? 'Gapiring… tugatgach mikrofonni bosing' : st === 'wait' ? 'Ovoz matnga aylanmoqda…' : 'Savol yozing yoki 🎤 bosib gapiring'; };
+  async function micStart() {
+    if (!online()) { APP.toast('Ovozli savol uchun internet kerak. Hozircha savolni yozing.'); return; }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) { APP.toast('Bu brauzer ovoz yozolmaydi. Chrome yoki Bogʻbon ilovasidan foydalaning.'); return; }
+    let stream; try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
+    catch (e) { APP.toast('Mikrofonga ruxsat berilmadi. Telefon sozlamalarida Bogʻbon uchun mikrofonni yoqing.'); return; }
+    stopSpeak(); chunks = []; const mt = mime();
+    rec = new MediaRecorder(stream, mt ? { mimeType: mt, audioBitsPerSecond: 32000 } : undefined);
+    rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+    rec.onstop = () => { stream.getTracks().forEach(t => t.stop()); clearTimeout(recTo); micSend(new Blob(chunks, { type: rec.mimeType || mt || 'audio/webm' })); rec = null; };
+    rec.start(); micUI('rec', 'Yozishni toʻxtatish'); recTo = setTimeout(() => rec && rec.state === 'recording' && rec.stop(), 45000);
+  }
+  async function micSend(blob) {
+    if (blob.size < 2000) { micUI('', 'Gapirib soʻrash'); APP.toast('Ovoz juda qisqa. Mikrofonni bosib, savolni gapiring, keyin yana bosing.'); return; }
+    micUI('wait', 'Ovoz tanilmoqda');
+    try {
+      const b64 = await new Promise((ok, no) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(',')[1]); fr.onerror = no; fr.readAsDataURL(blob); });
+      const r = await fetch(url() + '/stt', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ audio: b64 }) });
+      const j = await r.json(); micUI('', 'Gapirib soʻrash');
+      if (j.text) { txt.value = ''; send(j.text, img, true); img = null; prev.innerHTML = ''; }
+      else APP.toast(esc(j.error || 'Ovoz tanilmadi. Yana bir marta aniqroq gapiring.'));
+    } catch (e) { micUI('', 'Gapirib soʻrash'); APP.toast('Ovozni yuborib boʻlmadi. Internetni tekshiring.'); }
+  }
+  if (mic) { micUI('', 'Gapirib soʻrash'); mic.addEventListener('click', () => { if (mic.dataset.st === 'wait') return; if (rec && rec.state === 'recording') rec.stop(); else micStart(); }); }
 
   for (const m of H) bubble(m.role === 'user' ? m : { role: 'ai', html: m.html || esc(m.text), off: m.off });
   if (!H.length) bubble({ role: 'ai', off: true, html: 'Salom! Men Bogʻbon yordamchisiman. Nima ekish, nechta koʻchat yoki necha kg urugʻ kerak, qaysi dori va qancha sepish, oʻgʻit qachon solinadi, ob-havo xavfi — soʻrang. Barg yoki meva rasmini ham yuborishingiz mumkin.' });

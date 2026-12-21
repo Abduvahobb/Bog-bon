@@ -25,6 +25,7 @@ import android.provider.MediaStore;
 import android.view.View;
 import android.webkit.GeolocationPermissions;
 import android.webkit.JavascriptInterface;
+import android.webkit.PermissionRequest;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -41,6 +42,7 @@ public class MainActivity extends Activity {
     static final String PREF = "bogbon";
     private WebView web;
     private GeolocationPermissions.Callback geoCb;
+    private PermissionRequest micReq;
     private String geoOrigin;
     private ValueCallback<Uri[]> fileCb;
     private Uri camUri, photoCam;
@@ -81,6 +83,18 @@ public class MainActivity extends Activity {
                     geoCb = cb; geoOrigin = origin;
                     requestPermissions(new String[]{"android.permission.ACCESS_COARSE_LOCATION"}, 7);
                 } else cb.invoke(origin, true, false);
+            }
+            /* ovozli savol: sahifa mikrofon soʻraganda Android ruxsatini olamiz */
+            @Override
+            public void onPermissionRequest(final PermissionRequest r) {
+                runOnUiThread(new Runnable() { public void run() {
+                    boolean mic = false; for (String x : r.getResources()) if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(x)) mic = true;
+                    if (!mic) { r.deny(); return; }
+                    if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission("android.permission.RECORD_AUDIO") != 0) {
+                        if (micReq != null) micReq.deny();
+                        micReq = r; requestPermissions(new String[]{"android.permission.RECORD_AUDIO"}, 11);
+                    } else r.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
+                }});
             }
             /* AI yordamchiga rasm: kamera yoki galereya */
             @Override
@@ -137,6 +151,10 @@ public class MainActivity extends Activity {
         if (code == 7 && geoCb != null) {
             geoCb.invoke(geoOrigin, res.length > 0 && res[0] == 0, false);
             geoCb = null;
+        }
+        if (code == 11 && micReq != null) {
+            if (res.length > 0 && res[0] == 0) micReq.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE}); else micReq.deny();
+            micReq = null;
         }
         if (code == 9) {
             boolean ok = res.length > 0 && res[0] == 0;

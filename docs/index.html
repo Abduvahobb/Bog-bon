@@ -415,6 +415,15 @@ html.isdemo .demonote{display:flex}
 .aiq{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}.aiq button{flex:none;min-height:40px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
 .aiwiz{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.aiwiz button{min-height:40px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
 .aiprev{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--mut)}.aiprev:empty{display:none}.aiprev img{width:56px;height:56px;object-fit:cover;border-radius:10px}.aiprev button{margin-left:auto;min-width:40px;min-height:40px;border-radius:50%;border:1px solid var(--line);background:none;color:var(--ink);font-size:20px;cursor:pointer}
+.aimic{flex:none;width:48px;height:48px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);display:grid;place-items:center;cursor:pointer}
+.aimic svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.aimic[data-st=rec]{background:#c0392b;color:#fff;border-color:#c0392b;animation:micp 1.2s ease-in-out infinite}
+.aimic[data-st=wait]{opacity:.6;cursor:progress}
+@keyframes micp{50%{box-shadow:0 0 0 8px rgba(192,57,43,.25)}}
+@media (prefers-reduced-motion:reduce){.aimic[data-st=rec]{animation:none}}
+.aispk{display:inline-flex;align-items:center;gap:6px;margin-top:8px;min-height:36px;padding:4px 12px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);font:600 14px/1 inherit;cursor:pointer}
+.aispk svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.notts .aispk{display:none}.aispk.on{background:var(--leaf);color:#fff;border-color:var(--leaf)}
 .aiform{display:flex;gap:8px;align-items:flex-end}.aiform textarea{flex:1;min-height:48px;max-height:140px;resize:none;border-radius:14px;border:1px solid var(--line);background:var(--bg2,transparent);color:var(--ink);padding:12px;font:inherit;font-size:16px}
 .aiimg{display:grid;place-items:center;width:48px;height:48px;border-radius:14px;border:1px solid var(--line);cursor:pointer;flex:none}.aiimg svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8}
 .aiimg:focus-within{outline:2px solid var(--leaf);outline-offset:2px}.aiform .btn{min-height:48px;padding-inline:14px}.aiform textarea::placeholder{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -591,7 +600,7 @@ details.more>div{display:flex;flex-wrap:wrap;gap:8px;width:100%;margin-top:4px}
     <div class="ailog" id="ailog" aria-live="polite"></div>
     <div class="aiq" id="aiq" aria-label="Tez savollar"><button type="button" data-q="Bargda qoʻngʻir dogʻ, nima sepay">Qoʻngʻir dogʻ</button><button type="button" data-q="Bargda oq gʻubor, un sepilgandek">Oq gʻubor</button><button type="button" data-q="Barglar sargʻayib ketyapti">Sargʻayish</button><button type="button" data-q="Barglar kemirilgan, teshik, qurt">Kemirilgan</button><button type="button" data-q="Barg ostida mayda hasharot, shira">Mayda hasharot</button><button type="button" data-q="Oʻsimlik soʻlib qolyapti">Soʻlish</button><button type="button" data-q="Ob-havo, sovuq boʻladimi">Ob-havo xavfi</button><button type="button" data-q="Oʻgʻit qachon solaman">Oʻgʻit qachon</button></div>
     <div class="aiprev" id="aiprev"></div>
-    <form class="aiform" id="aiform"><label class="aiimg" title="Rasm yuborish"><input type="file" accept="image/*" id="aifile" class="sr"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span class="sr">Rasm yuborish</span></label><textarea id="aitxt" rows="1" placeholder="Savol yozing" aria-label="Savolingiz"></textarea><button class="btn pri" type="submit">Yuborish</button></form>
+    <form class="aiform" id="aiform"><label class="aiimg" title="Rasm yuborish"><input type="file" accept="image/*" id="aifile" class="sr"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span class="sr">Rasm yuborish</span></label><button type="button" class="aimic" id="aimic" aria-label="Gapirib soʻrash"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><textarea id="aitxt" rows="1" placeholder="Savol yozing yoki 🎤 bosib gapiring" aria-label="Savolingiz"></textarea><button class="btn pri" type="submit">Yuborish</button></form>
   </div>
 </div></section>
 <section class="band bot" id="bot" data-s="bot" data-page="bot"><div class="wrap">
@@ -616,7 +625,7 @@ details.more>div{display:flex;flex-wrap:wrap;gap:8px;width:100%;margin-top:4px}
 </main>
 <div class="toast" id="toast" role="status" hidden></div>
 <nav class="dock" id="dock" aria-label="Sahifalar"><span class="pill" id="pill" aria-hidden="true"></span><a href="#bugun" data-s="bugun"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z"/></svg><span>Bugun</span></a><a href="#tomorqa" data-s="tomorqa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v13H3z"/><path d="M3 12h18M3 16h18M8 7v13M16 7v13"/></svg><span>Tomorqa</span></a><a href="#bot" data-s="bot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-7l-4 3.5V16H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/><path d="M9 10.5h.01M12 10.5h.01M15 10.5h.01"/></svg><span>Yordam</span></a><a href="#ishlar" data-s="ishlar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 6 1.5 1.5L7.5 5M3.5 12l1.5 1.5L7.5 11M3.5 18l1.5 1.5L7.5 17"/></svg><span>Ishlar</span></a><a href="#hosil" data-s="hosil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20c-4.4 0-7-2.9-7-6.6C5 9.6 8 7 12 7s7 2.6 7 6.4c0 3.7-2.6 6.6-7 6.6z"/><path d="M12 7c0-2 1-3.5 3-4M9.5 7.5 12 9l2.5-1.5"/></svg><span>Hosil</span></a><a href="#hisob" data-s="hisob"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h2M12 11h2M16 11h0M8 15h2M12 15h2M8 18h6"/></svg><span>Hisob</span></a><a href="#himoya" data-s="himoya"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 4.6 3 8.2 7 10 4-1.8 7-5.4 7-10V6z"/><path d="m9 12 2 2 4-4"/></svg><span>Himoya</span></a></nav>
-<footer class="band"><div class="wrap"><span>Bogʻbon, tomorqa maslahatchisi. Sugʻorish ob-havo va ekin bosqichi boʻyicha hisoblanadi; hosil, oʻgʻit va xavflar taxminiy.</span><span>3D modellar: <a href="https://quaternius.com">Quaternius</a>, CC0. Ovozlar kodda yaratilgan.</span></div></footer>
+<footer class="band"><div class="wrap"><span>Bogʻbon, tomorqa maslahatchisi. Sugʻorish ob-havo va ekin bosqichi boʻyicha hisoblanadi; hosil, oʻgʻit va xavflar taxminiy.</span><span>3D modellar: <a href="https://quaternius.com">Quaternius</a>, CC0. Ovozlar kodda yaratilgan.</span><span>Ilova anonim statistika yuboradi: viloyat, tuman, ekinlar va maydon. Ism, telefon va aniq joylashuv yuborilmaydi. <a href="statistika.html">Statistikani koʻrish</a></span></div></footer>
 
 <script src="js/vendor/gsap.min.js"></script>
 <script src="js/vendor/ScrollTrigger.min.js"></script>
@@ -631,6 +640,7 @@ details.more>div{display:flex;flex-wrap:wrap;gap:8px;width:100%;margin-top:4px}
 <script src="js/config.js"></script>
 <script src="js/ai.js"></script>
 <script src="js/notify.js"></script>
+<script src="js/stats.js"></script>
 <script src="js/scene.js"></script>
 </body>
 </html>

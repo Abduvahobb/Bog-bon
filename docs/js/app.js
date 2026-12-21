@@ -253,6 +253,7 @@ $('#snd').onclick=()=>{if(!window.GameAudio)return;recipes();if(!A)A=new GameAud
 
 /* ---------- chizish ---------- */
 const cityObj=()=>cityById(S.city)||CITIES[0];
+APP.place=()=>{const c=cityObj();return{region:REGIONS[c.r]?REGIONS[c.r][0]:'',city:c.geo?(c.near||'GPS'):c.n}};
 $('#region').innerHTML=REGIONS.map(([rn],i)=>'<option value="'+i+'">'+esc(rn)+'</option>').join('');
 function fillCities(){const c=cityObj();$('#region').value=c.r;$('#city').innerHTML=(c.geo?'<option value="'+c.id+'">Mening joyim (GPS)</option>':'')+REGIONS[c.r][1].map(([id,n])=>'<option value="'+id+'">'+esc(n)+'</option>').join('');$('#city').value=c.id;
  $('#cityf').hidden=!c.geo&&REGIONS[c.r][1].length<2}

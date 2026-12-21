@@ -41,6 +41,11 @@ h=h.replace('<script type="module" src="js/scene.js"></script>','<script src="js
 h=h.replace('<script src="js/audio.js"></script>','<script>window.BOGBON_APP=true</script>\n<script src="js/audio.js"></script>')
 assert 'cdn.jsdelivr' not in h and 'googleapis' not in h and 'type="module"' not in h
 open(W+'/index.html','w').write(h)
+st=open(f'{SRC}/statistika.html').read()
+st=re.sub(r'<link rel="preconnect"[^>]*>\n','',st)
+st=re.sub(r'<link href="https://fonts.googleapis.com[^>]*>','<link rel="stylesheet" href="fonts.css">',st)
+assert 'googleapis' not in st
+open(W+'/statistika.html','w').write(st)
 # internetsiz ishlash (PWA): hamma fayllarni keshlaydigan service worker
 import hashlib
 fl=sorted(os.path.relpath(os.path.join(d,f),W) for d,_,fs in os.walk(W) for f in fs if not f.startswith('.') and f!='sw.js' and f!='CREDITS.txt')

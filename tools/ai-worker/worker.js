@@ -39,6 +39,9 @@ export default {
 
     let b;
     try { b = await req.json(); } catch { return json({ error: "Notoʻgʻri soʻrov" }, 400, cors); }
+    const path = new URL(req.url).pathname;
+    if (path.endsWith("/stt")) return stt(env, b, cors);
+    if (path.endsWith("/tts")) return tts(env, b, cors);
     const hist = Array.isArray(b.messages) ? b.messages.slice(-10) : [];
     const messages = [];
     for (const m of hist) {
@@ -137,4 +140,36 @@ async function cfai(env, messages, cors) {
     if (/limit|quota|neuron|429|capacity/i.test(m)) return json({ error: "Bugungi tekin AI limiti tugadi. Internetsiz yordamchi javob beradi." }, 429, cors);
     return json({ error: "AI xizmatida xato. Internetsiz yordamchi javob beradi." }, 502, cors);
   }
+}
+
+/* ---------- ovoz: nutqni matnga (Workers AI Whisper, tekin) ---------- */
+const CYR = { "а":"a","б":"b","в":"v","г":"g","д":"d","е":"e","ё":"yo","ж":"j","з":"z","и":"i","й":"y","к":"k","л":"l","м":"m","н":"n","о":"o","п":"p","р":"r","с":"s","т":"t","у":"u","ф":"f","х":"x","ц":"s","ч":"ch","ш":"sh","щ":"sh","ъ":"ʼ","ы":"i","ь":"","э":"e","ю":"yu","я":"ya","ў":"oʻ","қ":"q","ғ":"gʻ","ҳ":"h" };
+const toLatin = t => t.replace(/[\u0400-\u04FF]/g, ch => { const lo = ch.toLowerCase(), r = CYR[lo]; if (r === undefined) return ch; return ch === lo ? r : r.charAt(0).toUpperCase() + r.slice(1); });
+async function stt(env, b, cors) {
+  if (!env.AI) return json({ error: "Ovozni tanish sozlanmagan" }, 501, cors);
+  const audio = typeof b.audio === "string" ? b.audio : "";
+  if (!audio || audio.length < 200) return json({ error: "Ovoz yozilmadi" }, 400, cors);
+  if (audio.length > 6_000_000) return json({ error: "Ovoz juda uzun: 1 daqiqagacha gapiring" }, 413, cors);
+  try {
+    const r = await env.AI.run(env.STT_MODEL || "@cf/openai/whisper-large-v3-turbo", { audio, language: "uz", vad_filter: true,
+      initial_prompt: "Oʻzbek tilida, lotin yozuvida. Tomorqa, pomidor, kartoshka, bodring, piyoz, sabzi, sugʻorish, oʻgʻit, dori, barg, kasallik, zararkunanda, hosil." });
+    const text = toLatin(String((r && (r.text ?? r.result?.text)) || "").trim());
+    return json({ text }, 200, cors);
+  } catch (e) {
+    console.log("stt xato", String(e && e.message || e).slice(0, 200));
+    return json({ error: "Ovozni tanib boʻlmadi. Qayta gapirib koʻring yoki yozing." }, 502, cors);
+  }
+}
+
+/* ---------- ovoz: matnni nutqqa (ElevenLabs, kalit boʻlsa) ---------- */
+async function tts(env, b, cors) {
+  if (!env.ELEVENLABS_API_KEY) return json({ error: "Ovozli javob sozlanmagan" }, 501, cors);
+  const text = String(b.text || "").replace(/[*#_`>]/g, "").replace(/\s+/g, " ").trim().slice(0, +(env.TTS_MAX || 400));
+  if (!text) return json({ error: "Matn yoʻq" }, 400, cors);
+  const voice = env.TTS_VOICE || "SH7UDtqTNoER2PkENSQ6";
+  const r = await fetch("https://api.elevenlabs.io/v1/text-to-speech/" + voice + "?output_format=mp3_44100_64", {
+    method: "POST", headers: { "xi-api-key": env.ELEVENLABS_API_KEY, "content-type": "application/json" },
+    body: JSON.stringify({ text, model_id: env.TTS_MODEL || "eleven_v3" }) });
+  if (!r.ok) { console.log("tts xato", r.status, (await r.text()).slice(0, 200)); return json({ error: r.status === 401 || r.status === 402 || r.status === 429 ? "Ovoz limiti tugadi" : "Ovozli javobda xato" }, 502, cors); }
+  return new Response(r.body, { status: 200, headers: { "content-type": "audio/mpeg", ...cors } });
 }

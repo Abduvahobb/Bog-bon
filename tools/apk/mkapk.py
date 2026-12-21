@@ -94,6 +94,8 @@ manifest = E('manifest', [a('versionCode', T_DEC, VCODE), a('versionName', T_STR
     E('uses-permission', [a('name', T_STR, 'android.permission.ACCESS_COARSE_LOCATION')]),
     E('uses-permission', [a('name', T_STR, 'android.permission.POST_NOTIFICATIONS')]),
     E('uses-permission', [a('name', T_STR, 'android.permission.RECEIVE_BOOT_COMPLETED')]),
+    E('uses-permission', [a('name', T_STR, 'android.permission.RECORD_AUDIO')]),
+    E('uses-permission', [a('name', T_STR, 'android.permission.MODIFY_AUDIO_SETTINGS')]),
     E('application', [a('label', T_STR, LABEL), a('icon', T_REF, ICON_ID),
                       a('hardwareAccelerated', T_BOOL, True)], [
         E('activity', [a('name', T_STR, PKG + '.MainActivity'), a('exported', T_BOOL, True),
