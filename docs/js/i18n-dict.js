@@ -1069,6 +1069,104 @@ Avval qatorni tanlang|Сначала выберите ряд|Select a row first
 Barcha qatorlar boʻshatiladi|Все ряды будут очищены|All rows will be cleared
 «Ortga qaytarish» bilan qaytarish mumkin|Можно восстановить кнопкой «Отменить»|You can restore this by tapping “Undo”
 Maket yuklanmoqda|Загрузка макета|Loading layout
+Tuproq −#° (# sm chuqurlikda)|Почва −#° (на глубине # см)|Soil −#° (at # cm depth)
+Tuproq taxminan −#° (# sm chuqurlikda)|Почва примерно −#° (на глубине # см)|Soil about −#° (at # cm depth)
+#° kerak|нужно #°|needs #°
++#° kerak|нужно +#°|needs +#°
+Bugun nima qilish kerak|Что делать сегодня|What to do today
+Bugungi ishlar|Работы на сегодня|Today's tasks
+Bugun {p} −#°…#°|Сегодня {p} −#°…#°|Today {p} −#°…#°
+Bugun {p} #°…+#°|Сегодня {p} #°…+#°|Today {p} #°…+#°
+Kun boʻyi −#°…#°|Днём −#°…#°|During the day −#°…#°
+Kun boʻyi #°…+#°|Днём #°…+#°|During the day #°…+#°
+Taxminan, {p} #°|Примерно {p} #°|Approx. {p} #°
+Eng koʻp hosil {d} – {d} haftasida|Больше всего урожая в неделю {d} – {d}|Peak harvest the week of {d} – {d}
+~#–# kg/hafta|~#–# кг/нед.|~#–# kg/week
+~# kg/hafta|~# кг/нед.|~# kg/week
+Fitoftora xavfi|Риск фитофторы|Late blight risk
+Hosil yigʻilmoqda|Идёт сбор урожая|Harvest under way
+Yigʻish vaqti|Время сбора|Harvest time
+hosil {d} – {d}|урожай {d} – {d}|harvest {d} – {d}
+sovuq tushguncha|до заморозков|until frost
+Shu hafta ~# kg|На этой неделе ~# кг|This week ~# kg
+Shu hafta ~#–# kg|На этой неделе ~#–# кг|This week ~#–# kg
+{c} shu hafta ~# kg|{c}: на этой неделе ~# кг|{c}: ~# kg this week
+{c} shu hafta ~#–# kg|{c}: на этой неделе ~#–# кг|{c}: ~#–# kg this week
+{c} qatorida|ряд: {c}|row: {c}
+harorat va quyoshga qarab|по температуре и солнцу|based on temperature and sun
+Kechasi -#° gacha|Ночью до −#°|Down to −#° at night
+Kechasi +#° gacha|Ночью до +#°|Down to +#° at night
+Kechasi #° gacha|Ночью до #°|Down to #° at night
+agrotola yoki plyonka bilan yoping|укройте агроволокном или плёнкой|cover with fleece or film
+ertalab oching|утром откройте|uncover in the morning
+Sovuqdan yoping|Укройте от холода|Cover against the cold
+Sovuq kutilmoqda|Ожидаются заморозки|Frost expected
+{c} ochiq yerda shikastlanadi|{c}: в открытом грунте пострадает|{c}: will be damaged in open ground
+agrotolaga oʻrang yoki issiqxonaga oling|укройте агроволокном или перенесите в теплицу|wrap in fleece or move to a greenhouse
+Qor # mm|Снег # мм|Snow # mm
+Qor kutilmoqda|Ожидается снег|Snow expected
+Qor boʻlishi mumkin|Возможен снег|Snow possible
+Kuchli shamol kutilmoqda|Ожидается сильный ветер|Strong wind expected
+toʻr va plyonkalarni mahkamlang|закрепите опоры, сетки и плёнку|secure the nets and film
+Tuproq hali sovuq|Почва ещё холодная|The soil is still cold
+Oʻgʻitni nam tuproqqa|Внесите удобрение во влажную почву|Apply fertiliser to moist soil
+qator yoniga solib|рядом с рядом|beside the row
+tuproq bilan aralashtiring|и перемешайте с землёй|and mix it into the soil
+karbamid (mochevina) # g|карбамид (мочевина) # г|urea # g
+Bir tekis sugʻoring|Поливайте равномерно|Water evenly
+ildizmeva yorilmaydi|корнеплоды не потрескаются|the roots will not crack
+Kechqurun iliq suv bilan sugʻoring|Поливайте вечером тёплой водой|Water in the evening with lukewarm water
+sovuq suv ildizga yomon|холодная вода вредит корням|cold water harms the roots
+Roʻvak chiqarish va gullash davrida suv eng zarur|Вода важнее всего при выбросе метёлки и цветении|Water matters most during tasselling and flowering
+Yigʻishdan #–# hafta oldin sugʻorishni toʻxtating|Прекратите полив за #–# недели до уборки|Stop watering #–# weeks before harvest
+{c} yaxshi saqlanadi|{c}: будет лучше храниться|{c}: will store better
+Pishishdan #–# hafta oldin sugʻorishni kamaytiring|Сократите полив за #–# недели до созревания|Reduce watering #–# weeks before ripening
+shirinroq boʻladi|плоды будут слаще|the fruit will be sweeter
+Ertaga sugʻorish shart emas|Завтра поливать не нужно|No need to water tomorrow
+Ertaga # ta qatorni sugʻoring|Завтра полейте рядов: #|Water # rows tomorrow
+Yakshanba sugʻorish shart emas|В воскресенье поливать не нужно|No need to water on Sunday
+Yakshanba # ta qatorni sugʻoring|В воскресенье полейте рядов: #|Water # rows on Sunday
+Dushanba sugʻorish shart emas|В понедельник поливать не нужно|No need to water on Monday
+Dushanba # ta qatorni sugʻoring|В понедельник полейте рядов: #|Water # rows on Monday
+Seshanba sugʻorish shart emas|Во вторник поливать не нужно|No need to water on Tuesday
+Seshanba # ta qatorni sugʻoring|Во вторник полейте рядов: #|Water # rows on Tuesday
+Chorshanba sugʻorish shart emas|В среду поливать не нужно|No need to water on Wednesday
+Chorshanba # ta qatorni sugʻoring|В среду полейте рядов: #|Water # rows on Wednesday
+Payshanba sugʻorish shart emas|В четверг поливать не нужно|No need to water on Thursday
+Payshanba # ta qatorni sugʻoring|В четверг полейте рядов: #|Water # rows on Thursday
+Juma sugʻorish shart emas|В пятницу поливать не нужно|No need to water on Friday
+Juma # ta qatorni sugʻoring|В пятницу полейте рядов: #|Water # rows on Friday
+Shanba sugʻorish shart emas|В субботу поливать не нужно|No need to water on Saturday
+Shanba # ta qatorni sugʻoring|В субботу полейте рядов: #|Water # rows on Saturday
+#-yan|# янв|Jan #
+#-fev|# фев|Feb #
+#-mar|# мар|Mar #
+#-apr|# апр|Apr #
+#-may|# мая|May #
+#-iyn|# июн|Jun #
+#-iyl|# июл|Jul #
+#-avg|# авг|Aug #
+#-sen|# сен|Sep #
+#-okt|# окт|Oct #
+#-noy|# ноя|Nov #
+#-dek|# дек|Dec #
+AI javobi|Ответ AI|AI answer
+Dori miqdori|Количество препарата|Product amount
+rejangizdagi # sotix|в вашем плане # соток|# sotix in your plan
+bir marta sepishga|на одну обработку|for one spraying
+CC#|CC#|CC#
+Bugun # ta ish|Сегодня дел: #|Tasks today: #
+bugungi ishlarni koʻring|посмотрите дела на сегодня|see today's tasks
+Rejaga oid maʼlumot eskirdi|Данные плана устарели|Your plan data is out of date
+Ilovani oching|Откройте приложение|Open the app
+ob-havo va ish rejasi yangilanadi|погода и список дел обновятся|the weather and task list will refresh
+Dalangizni faylga saqlab qoʻying|Сохраните участок в файл|Save your field to a file
+Telefon almashsa ham yozuvlar yoʻqolmaydi|Записи не пропадут даже при смене телефона|Your records stay safe even if you change phones
+Tomorqa sahifasida «Faylga saqlash»ni bosing|На странице «Огород» нажмите «Сохранить в файл»|On the Garden page, press «Save to file»
+Fayl saqlanmadi|Файл не сохранён|File not saved
+Boshqa papkani tanlab koʻring|Попробуйте выбрать другую папку|Try choosing another folder
+Fayldagi dalalar ilovada bor|Участки из файла уже есть в приложении|The fields in this file are already in the app
+Faylda dala topilmadi|В файле нет участков|No fields found in the file
 Fayl saqlandi|Файл сохранён|File saved
 Uni boshqa telefonga oʻtkazib, «Fayldan ochish» bilan yuklang|Перенесите файл на другой телефон и выберите «Открыть из файла»|Transfer it to another phone and select “Open from file”
 Roʻyxatdan tanlang|Выберите из списка|Select from the list
