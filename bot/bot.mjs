@@ -6,7 +6,7 @@
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { createHash, createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
-import { city, decodePlan, encodePlan, forecast, advice, planText, placeName, esc, tzNow, ymd, daysBetween, pdOf, fertText, protectText, sprayText, harvestText } from './core.mjs';
+import { city, decodePlan, encodePlan, forecast, advice, planText, placeName, esc, tzNow, ymd, daysBetween, pdOf, fertText, protectText, sprayText, harvestText, unitOf } from './core.mjs';
 
 const TOKEN = process.env.BOT_TOKEN || '';
 const TG = (process.env.TG_API || 'https://api.telegram.org') + '/bot' + TOKEN;
@@ -55,7 +55,16 @@ const send = (chat, text, buttons) => tg('sendMessage', { chat_id: chat, text, p
 const today = () => ymd(tzNow(NOWF()));
 const todayDn = () => Math.floor(Date.parse(today()) / 864e5);
 const nowHr = () => tzNow(NOWF()).getUTCHours();
-const curPlan = u => { const p = { city: u.city, len: u.len, ew: u.ew || .7, cnt: u.cnt || u.rows.map(() => 1), rows: u.rows, pd: u.pd || null, last: Math.max(0, Math.min(14, daysBetween(u.lastWater, today()))) }; p.pdFull = pdOf(p, todayDn()); return p; };
+const curPlan = u => { const p = { city: u.city, len: u.len, ew: u.ew || .7, cnt: u.cnt || u.rows.map(() => 1), rows: u.rows, pd: u.pd || null, last: Math.max(0, Math.min(14, daysBetween(u.lastWater, today()))) }; if (u.lw && u.lw.length === u.rows.length) p.lw = u.lw.map(d => Math.max(0, Math.min(35, daysBetween(d, today())))); p.pdFull = pdOf(p, todayDn()); return p; };
+const ago = n => ymd(new Date(Date.parse(today()) - n * 864e5));
+/* bugun sug'orildi: idx berilsa faqat shu qatorlar, bo'lmasa hammasi. Qaytaradi: belgilangan qatorlar */
+function watered(u, idx) {
+  if (!u.lw || u.lw.length !== u.rows.length) u.lw = u.rows.map(() => u.lastWater);
+  const L = (idx || u.rows.map((_, i) => i)).filter(i => u.rows[i]);
+  for (const i of L) u.lw[i] = today();
+  if (L.length) u.lastWater = today();
+  return L;
+}
 const siteBtn = (u, label = '🗺 Saytda tahrirlash') => [{ text: label, url: SITE + (u ? '?p=' + encodePlan(curPlan(u), todayDn()) : '') }];
 /* prognoz keshi: 30 daqiqa (bir joydagi foydalanuvchilar bitta soʻrov) */
 const fcCache = new Map();
@@ -72,11 +81,11 @@ async function sendLong(chat, text, kb) { const c = chunks(text); for (let i = 0
 async function sendAdvice(chat, u, day = 0) {
   const fc = await fcFor(u.city), a = advice(curPlan(u), fc, day, day === 0 ? nowHr() : 0);
   const kb = [];
-  if (a.water && day === 0) kb.push([{ text: '✅ Sugʻordim', callback_data: 'w' }]);
+  if (a.water && day === 0) kb.push([{ text: '✅ Sugʻordim', callback_data: 'w:' + a.waterRows.map(i => i.toString(36)).join('') }]);
   kb.push([{ text: '🌿 Oʻgʻit', callback_data: 'f' }, { text: '🛡 Himoya', callback_data: 'h' }, { text: '🧺 Hosil', callback_data: 'y' }]);
   kb.push(siteBtn(u));
   const hint = !u.pd ? '\n\n<i>Ekilgan sanalar mavsum boʻyicha taxmin qilindi. Aniqroq hisob uchun saytda har bir qatorning ekilgan sanasini kiriting va qayta ulang.</i>' : '';
-  await sendLong(chat, a.text + (a.water && day === 0 ? '\n\n<i>Sugʻorgach «Sugʻordim» ni bosing: hisob shu kundan qayta boshlanadi.</i>' : '') + hint, kb);
+  await sendLong(chat, a.text + (a.water && day === 0 ? '\n\n<i>Sugʻorgach «Sugʻordim» ni bosing: shu qatorlar hisobi bugundan qayta boshlanadi.</i>' : '') + hint, kb);
 }
 async function sendTopic(chat, u, kind) {
   const fc = await fcFor(u.city), p = curPlan(u);
@@ -97,7 +106,7 @@ async function onMessage(st, m) {
   if (cmd === '/start' || plain) {
     const p = plain || decodePlan(arg, todayDn());
     if (p) {
-      st.users[key] = { city: p.city, len: p.len, ew: p.ew, cnt: p.cnt, rows: p.rows, pd: p.pd, lastWater: ymd(new Date(Date.parse(today()) - p.last * 864e5)), sub: true, since: (u && u.since) || today() };
+      st.users[key] = { city: p.city, len: p.len, ew: p.ew, cnt: p.cnt, rows: p.rows, pd: p.pd, lastWater: ago(p.last), lw: p.lw ? p.lw.map(ago) : null, sub: true, since: (u && u.since) || today() };
       await send(chat, '✅ Tomorqangiz saqlandi: <b>' + esc(placeName(city(p.city))) + '</b>, ' + p.rows.filter(Boolean).length + ' ta ekilgan ' + (p.cnt.some(c => c > 1) ? 'boʻlak' : 'qator') + '.\nHar kuni soat 6 da ish rejasini yuboraman: sugʻorish, oʻgʻit, kasallik, dorilash va hosil. Bugungisi:');
       return sendAdvice(chat, st.users[key]);
     }
@@ -112,7 +121,7 @@ async function onMessage(st, m) {
   if (cmd === '/hosil') return sendTopic(chat, u, 'y');
   if (cmd === '/dorilash') return sendTopic(chat, u, 's');
   if (cmd === '/reja') return send(chat, planText(curPlan(u)) + '\n\nObuna: ' + (u.sub ? 'har kuni soat 6 da' : 'toʻxtatilgan (/davom)'), [siteBtn(u)]);
-  if (cmd === '/sugordim') { u.lastWater = today(); return send(chat, '✅ Belgilandi: bugun sugʻorildi. Keyingi sugʻorishni ob-havoga qarab aytaman.'); }
+  if (cmd === '/sugordim') { watered(u); return send(chat, '✅ Belgilandi: hamma qator bugun sugʻorildi. Keyingi sugʻorishni ob-havoga qarab aytaman.'); }
   if (cmd === '/toxtat') { u.sub = false; return send(chat, 'Ertalabki xabar toʻxtatildi. Qayta yoqish: /davom'); }
   if (cmd === '/davom') { u.sub = true; return send(chat, 'Ertalabki xabar yoqildi: har kuni soat 6 da.'); }
   return send(chat, HELP);
@@ -120,7 +129,11 @@ async function onMessage(st, m) {
 
 async function onCallback(st, q) {
   const chat = q.message && q.message.chat.id, u = chat != null && st.users[String(chat)];
-  if (q.data === 'w' && u) { u.lastWater = today(); await tg('answerCallbackQuery', { callback_query_id: q.id, text: 'Belgilandi: bugun sugʻorildi' }); return; }
+  const w = /^w(?::([0-9a-z]{1,12}))?$/.exec(q.data || '');
+  if (w && u) {   // eski xabarlardagi tugma faqat 'w' yuboradi: hamma qator
+    const L = watered(u, w[1] ? [...w[1]].map(ch => parseInt(ch, 36)) : null);
+    await tg('answerCallbackQuery', { callback_query_id: q.id, text: !L.length ? 'Bu qatorlarda endi ekin yoʻq' : 'Belgilandi: ' + L.map(i => i + 1).join(', ') + '-' + unitOf(curPlan(u)) + ' bugun sugʻorildi' }); return;
+  }
   if (u && ['f', 'h', 'y', 's'].includes(q.data)) { await tg('answerCallbackQuery', { callback_query_id: q.id }); return sendTopic(chat, u, q.data); }
   await tg('answerCallbackQuery', { callback_query_id: q.id });
 }
