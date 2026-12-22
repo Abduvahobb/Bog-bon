@@ -437,6 +437,24 @@ details.more>div{display:flex;flex-wrap:wrap;gap:8px;width:100%;margin-top:4px}
 .remind{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:18px;background:var(--card);border-radius:18px;padding:14px 16px;box-shadow:inset 0 0 0 1px var(--line)}.remind p{margin:4px 0 0;font-size:14px;color:var(--mut)}.remind[hidden]{display:none}
 .spr{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:13px}.spr input{width:64px;min-height:36px;border-radius:8px;border:1px solid var(--line);background:var(--card);padding:2px 6px;font:inherit;color:var(--ink)}
 @media(max-width:480px){.dock a span{font-size:10.5px;letter-spacing:-.01em}}
+/* bajarildi, sugʻordim, kundalik */
+.tk{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin-top:8px;padding:6px 14px;border-radius:12px;border:0;background:var(--soft);color:var(--ink);font-weight:600;font-size:15px}
+.tk::before{content:"";width:18px;height:18px;border-radius:6px;box-shadow:inset 0 0 0 2px var(--mut)}
+.tk[aria-pressed=true]::before{background:var(--leaf) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='m4 9.5 3.2 3.2L14 6' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");box-shadow:none}
+.tk[data-water]{background:var(--wsoft);color:var(--wink)}.tk[data-water]::before{box-shadow:inset 0 0 0 2px currentColor}
+.rl .tk,.rl .wok{grid-column:1/-1;justify-self:start}.wok{font-size:14px;font-weight:600;color:var(--wink)}
+.tasks li.ok b{text-decoration:line-through;color:var(--mut)}.tasks li.ok p{display:none}
+.lsum{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px 18px;margin-bottom:18px}
+.lsum div{display:grid;gap:2px}.lsum span{font-size:14px;color:var(--mut)}.lsum b{font-size:19px;font-variant-numeric:tabular-nums}
+.lform{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;align-items:end}
+.lform .lt{grid-column:span 2}.lform .btn{justify-content:center}
+.lform input,.lform select{width:100%;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:6px 10px;font-size:16px;color:var(--ink)}
+.llist{list-style:none;margin:18px 0 0;padding:0}
+.llist li{display:grid;grid-template-columns:7em minmax(0,1fr) 44px;gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.llist li.lm{display:block;padding:14px 0 0}.llist time{font-size:14px;color:var(--mut)}
+.llist span{color:var(--mut);font-size:14px;margin-left:10px}.llist p{margin:2px 0 0;font-size:14px;color:var(--mut);overflow-wrap:anywhere}
+.lx{width:44px;height:44px;border:0;border-radius:12px;background:none;color:var(--mut);font-size:22px}.lx:hover{background:var(--soft);color:var(--ink)}
+@media(max-width:480px){.lform{grid-template-columns:1fr 1fr}.lform .lt,.lform .btn{grid-column:1/-1}.llist li{grid-template-columns:5.4em minmax(0,1fr) 44px}.llist span{display:block;margin:0}}
 .ahead time small{display:block;font-weight:400;color:var(--mut)}
 .ahead li{grid-template-columns:120px minmax(0,1fr)}
 @media(max-width:560px){.ahead li{grid-template-columns:minmax(0,1fr)}}
@@ -563,6 +581,20 @@ details.more>div{display:flex;flex-wrap:wrap;gap:8px;width:100%;margin-top:4px}
   <div class="wgrid">
     <ol class="tasks" id="tasks"></ol>
     <div class="card hours"><h3>Soatlik prognoz</h3><div id="hours"></div></div>
+  </div>
+  <h3 class="wh" id="kundalik">Dala kundaligi</h3>
+  <p class="wsub">Hosil, xarajat va daromadni yozib boring: mavsum oxirida haqiqiy natija koʻrinadi. Yozuvlar faqat shu qurilmada saqlanadi.</p>
+  <div class="card">
+    <div class="lsum" id="lsum"></div>
+    <form class="lform" id="lform">
+      <label class="field">Turi<select id="ltype"></select></label>
+      <label class="field">Qayer<select id="lrow"></select></label>
+      <label class="field" id="lvalf"><span>Miqdori, <span id="lunit"></span></span><input type="number" id="lval" min="0" step="any" inputmode="decimal"></label>
+      <label class="field">Sana<input type="date" id="ldate"></label>
+      <label class="field lt">Izoh<input type="text" id="ltext" maxlength="300"></label>
+      <button class="btn pri" type="submit">Yozish</button>
+    </form>
+    <ul class="llist" id="llist"></ul>
   </div>
 </div></section>
 

@@ -16,7 +16,7 @@
       let tasks = [];
       try { tasks = APP.workCtx(j).tasks || []; } catch (e) { tasks = []; }
       const oy = tasks.filter(t => t.kind === 'oy');
-      tasks = tasks.filter(t => t.kind !== 'oy');
+      tasks = tasks.filter(t => t.kind !== 'oy' && !t.done);
       // ish boʻlmagan kunlar: haftada bir (dushanba) oylik maslahat
       if (!tasks.length && oy.length && V[j].d.getDay() === 1) tasks = oy;
       const tomorrow = ev.filter(x => x.j === j + 1 && /sovuq|issiq|shamol|suv/.test(x.kind));
@@ -30,6 +30,7 @@
   }
   let last = '';
   function sync() {
+    if (APP.isLive && !APP.isLive()) { show(); return; } // prognoz yoʻq: telefondagi oldingi eslatmalar qoladi, taxminiy ob-havodan yangisi tuzilmaydi
     const j = JSON.stringify(build());
     if (j !== last) { last = j; try { N.setReminders(j); } catch (e) {} }
     show();

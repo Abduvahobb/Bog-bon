@@ -94,7 +94,7 @@ export async function forecast(c, todayStr) {
           et0: isFinite(et) ? et : undefined, pp: isFinite(pp) ? pp : undefined, rh: a && a.length ? a.reduce((x, y) => x + y, 0) / a.length : undefined };
       }).filter(f => isFinite(f.tx) && isFinite(f.tn));
       const t0 = todayStr ? dnOf(Date.parse(todayStr + 'T00:00:00Z')) : 0, hist = {}, days = [];
-      for (const f of all) { if (f.dn < t0) hist[f.dn] = f; else days.push(f); }
+      for (const f of all) { if (f.dn < t0) hist[f.dn] = f; else if (!days.length || f.dn === days[days.length - 1].dn + 1) days.push(f); }
       if (days.length < 2) throw new Error('open-meteo: kunlar yetarli emas');
       const cur = j.current && isFinite(+j.current.temperature_2m) ? { t: r1(+j.current.temperature_2m), type: wtype(+j.current.weather_code, 0) } : null;
       return { days, hist, hours, cur, dt: c.dt || 0 };
@@ -111,14 +111,15 @@ const wxFns = fc => {
 /* ---------- sug'orish (FAO ET0 x Kc bosqichga qarab; saytdagi plan() bilan bir xil) ---------- */
 const et0h = f => { const t = (f.tx + f.tn) / 2; return Math.max(0, .0023 * (t + 17.8) * Math.sqrt(Math.max(1, f.tx - f.tn)) * RA[f.d.getUTCMonth()]); };
 export function plan(p, fc) {
-  const V = fc.days, PL = {}, { wx } = wxFns(fc), pd = p.pdFull;
+  const V = fc.days, PL = {}, { wx, wxd } = wxFns(fc), pd = p.pdFull, t0 = V[0].dn;
   p.rows.forEach((k, i) => {
     if (!k) return; const c = CROPS[k]; let def = null;
     PL[i] = V.map(f => {
       const T = AGRO.timeline(k, pd[i], f.dn, wx), kc = AGRO.kcf(T), frozen = f.tx <= 2;
       if (!kc) { def = null; return { w: 0, frozen, m: null, T }; }
       const e = (f.et0 !== undefined ? f.et0 : et0h(f)) * c.kc * kc * ((f.tx + f.tn) / 2 < c.tmin ? .35 : 1), rain = f.pr * (f.type === 'snow' ? .6 : .85);
-      if (def === null) def = Math.min(c.thr * 1.9, p.last * e);
+      if (def === null) def = f.dn === t0 ? AGRO.deficit0(c, pd[i], t0 - p.last, t0, wx, wxd, dn => AGRO.kcf(AGRO.timeline(k, pd[i], dn, wx)),
+        (x, dn) => x.et0 !== undefined ? x.et0 : et0h({ ...x, d: AGRO.dDate(dn) })) : 0;
       def = Math.max(0, def + e - rain); let w = 0;
       if (!frozen && f.type !== 'rain' && f.type !== 'snow' && def >= c.thr) { w = def; def = 0; }
       return { w, frozen, m: clamp(Math.round(100 * (1 - def / (2 * c.thr))), 5, 100), T };
