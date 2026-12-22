@@ -13,6 +13,7 @@
   const LAT = { a: 'а', b: 'б', d: 'д', e: 'е', f: 'ф', g: 'г', h: 'ҳ', i: 'и', j: 'ж', k: 'к', l: 'л', m: 'м', n: 'н', o: 'о', p: 'п', q: 'қ', r: 'р', s: 'с', t: 'т', u: 'у', v: 'в', x: 'х', y: 'й', z: 'з', c: 'ц', w: 'в' };
   const KEEP = /^(https?:|www\.|Open-Meteo|Telegram|GitHub|Quaternius|APK|AI|Bacillus|thuringiensis|Bt|FAO|CC\d|Play|Protect|Android|JPG|PNG|HEIC|GB|MB|v\d)/;
   function cyrWord(w) {
+    const br = /^(Telegram|GitHub)(ga|da|dan|ni|ning)$/.exec(w); if (br) return br[1] + cyrWord(br[2]);
     if (KEEP.test(w)) return w;
     let o = '', i = 0;
     const s = w.replace(/[ʻ‘’`']/g, 'ʻ').replace(/ʼ/g, 'ʼ');
@@ -34,7 +35,7 @@
     }
     return o;
   }
-  const cyr = (s) => s.replace(/[A-Za-zʻʼ‘’'`]+(?:-[A-Za-z][A-Za-z0-9-]*)?|https?:\/\/\S+/g, (w) => /^https?:/.test(w) ? w : (KEEP.test(w) ? w : w.split('-').map(cyrWord).join('-')));
+  const cyr = (s) => s.replace(/[A-Za-zʻʼ‘’'`]+(?:-[A-Za-z][A-Za-z0-9-]*)?|https?:\/\/\S+/g, (w) => /^https?:/.test(w) ? w : (KEEP.test(w) && !/^(Telegram|GitHub)[a-z]/.test(w) ? w : w.split('-').map(cyrWord).join('-')));
 
   const RUP = { Toshkent: 'Ташкент', Samarqand: 'Самарканд', 'Fargʻona': 'Фергана', Buxoro: 'Бухара', Xorazm: 'Хорезм', 'Qoraqalpogʻiston': 'Каракалпакстан', Andijon: 'Андижан', Navoiy: 'Навои', Jizzax: 'Джизак', Sirdaryo: 'Сырдарья', Qashqadaryo: 'Кашкадарья', Surxondaryo: 'Сурхандарья', Termiz: 'Термез', Qarshi: 'Карши', Guliston: 'Гулистан', Urganch: 'Ургенч', Nukus: 'Нукус', 'Qoʻqon': 'Коканд', 'Margʻilon': 'Маргилан', Chirchiq: 'Чирчик', Olmaliq: 'Алмалык', Angren: 'Ангрен', Zarafshon: 'Зарафшан', Shahrisabz: 'Шахрисабз', Denov: 'Денау', Xiva: 'Хива', Kattaqoʻrgʻon: 'Каттакурган' };
   const ENP = { Toshkent: 'Tashkent', Samarqand: 'Samarkand', 'Fargʻona': 'Fergana', Buxoro: 'Bukhara', Xorazm: 'Khorezm', 'Qoraqalpogʻiston': 'Karakalpakstan', Andijon: 'Andijan', Navoiy: 'Navoi', Jizzax: 'Jizzakh', Sirdaryo: 'Syrdarya', Qashqadaryo: 'Kashkadarya', Surxondaryo: 'Surkhandarya', Termiz: 'Termez', Qarshi: 'Karshi', Guliston: 'Gulistan', Urganch: 'Urgench', 'Qoʻqon': 'Kokand', 'Margʻilon': 'Margilan', Xiva: 'Khiva' };

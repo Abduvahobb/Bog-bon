@@ -50,7 +50,7 @@ console.log('\n--- 555 ga maslahat ---\n' + adv.text + '\n tugmalar: ' + JSON.st
 assert.ok(adv.text.includes('Hozir +31°'), 'hozirgi harorat');
 assert.ok(/Sugʻorish: /.test(adv.text), 'issiqda sugʻorish kerak');
 assert.ok(adv.text.includes('Bugungi ishlar') && adv.text.includes('Hosil yigʻish'), 'ish rejasi: hosil yigʻish');
-assert.equal(adv.reply_markup.inline_keyboard[0][0].callback_data, 'w');
+assert.equal(adv.reply_markup.inline_keyboard[0][0].callback_data.replace(/[0-5]+$/, ''), 'w:');
 assert.ok(adv.reply_markup.inline_keyboard[2][0].url.startsWith('https://abduvahobb.github.io/Bog-bon/?p=tas-a') && adv.reply_markup.inline_keyboard[2][0].url.endsWith(PD), 'sayt havolasi rejali, sanalar bilan');
 assert.ok(sent.find(s => s.chat_id === 777).text.includes('Telegram botga ulash'), 'rejasiz /start: saytga yoʻllaydi');
 assert.ok(sent.find(s => s.chat_id === 888).text.includes('Avval saytda'), 'rejasiz /bugun');
@@ -62,7 +62,7 @@ let n = sent.length; out = await run(T0630 + 300e3); assert.equal(sent.length, n
 // 3) "Sug'ordim" tugmasi, /reja, /toxtat (888 ro'yxatda emas)
 updates.push({ update_id: 103, callback_query: { id: 'cb1', data: 'w', message: { chat: { id: 555 } } } }, msg(104, 555, '/reja'), msg(105, 555, '/ertaga'));
 await run(T0630 + 600e3);
-assert.equal(answered.at(-1).text, 'Belgilandi: bugun sugʻorildi');
+assert.equal(answered.at(-1).text, 'Belgilandi: 1, 2, 3, 4, 5, 6-qator bugun sugʻorildi');
 const reja = sent.at(-2).text, ert = sent.at(-1).text; console.log('\n--- /reja ---\n' + reja + '\n\n--- /ertaga ---\n' + ert);
 assert.ok(reja.includes('1-qator: Pomidor, ekilgan 1-iyun') && reja.includes('2-qator: Kartoshka'));
 assert.ok(ert.includes('Ertaga'));

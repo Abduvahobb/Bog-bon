@@ -35,28 +35,31 @@ const dnOf = d => Math.floor(+d / 864e5);
 /* ---------- reja kodi: sayt <-> bot (t.me/...?start=KOD, sayt ?p=KOD) ----------
  KOD = <joy>-<uzunlik b36><oxirgi sug'orish b36>-<har qator ekin raqami b36, 0 = bo'sh>[-<har qator ekilgan sana, 2 belgi>] */
 const b36 = (v, w) => Math.round(v).toString(36).padStart(w, '0');
+/* har qator necha kun oldin sug'orilgan: kod oxirida -w<har qatorga 1 belgi, 0..35 kun>. Eski kodlarda bu qism yo'q: hamma qatorga bitta 'last' */
+const lwOf = (s, n) => s && s.length === n ? [...s].map(ch => parseInt(ch, 36)) : null;
+const lwTail = p => p.lw && p.lw.length === p.rows.length ? '-w' + p.lw.map(d => clamp(Math.round(d) || 0, 0, 35).toString(36)).join('') : '';
 const isV1 = p => p.len >= 3 && p.len <= 20 && Math.abs((p.ew || .7) - .7) < .001 && (!p.cnt || p.cnt.every(c => c === 1));
 export function encodePlan(p, today) {
   if (!isV1(p)) return p.city + '-z' + b36(Math.min(p.len, 1295), 2) + p.last.toString(36) + b36((p.ew || .7) * 20, 1) + '-' + p.rows.map(k => k ? (KEYS.indexOf(k) + 1).toString(36) : '0').join('') +
-    '-' + p.rows.map((k, i) => AGRO.encD(k && p.pd && p.pd[i] != null ? p.pd[i] : today)).join('') + '-' + p.rows.map((_, i) => b36(Math.min((p.cnt && p.cnt[i]) || 1, 1295), 2)).join('');
+    '-' + p.rows.map((k, i) => AGRO.encD(k && p.pd && p.pd[i] != null ? p.pd[i] : today)).join('') + '-' + p.rows.map((_, i) => b36(Math.min((p.cnt && p.cnt[i]) || 1, 1295), 2)).join('') + lwTail(p);
   return p.city + '-' + p.len.toString(36) + p.last.toString(36) + '-' + p.rows.map(k => k ? (KEYS.indexOf(k) + 1).toString(36) : '0').join('') +
-    '-' + p.rows.map((k, i) => AGRO.encD(k && p.pd && p.pd[i] != null ? p.pd[i] : today)).join('');
+    '-' + p.rows.map((k, i) => AGRO.encD(k && p.pd && p.pd[i] != null ? p.pd[i] : today)).join('') + lwTail(p);
 }
 export function decodePlan(code, today) {
-  const z = /^([a-z0-9_]+)-z([0-9a-z]{2})([0-9a-z])([0-9a-z])-([0-9a-z]{1,12})-([0-9a-z]{2,24})-([0-9a-z]{2,24})$/.exec(String(code || ''));
+  const z = /^([a-z0-9_]+)-z([0-9a-z]{2})([0-9a-z])([0-9a-z])-([0-9a-z]{1,12})-([0-9a-z]{2,24})-([0-9a-z]{2,24})(?:-w([0-9a-z]{1,12}))?$/.exec(String(code || ''));
   if (z) {
     if (!city(z[1])) return null;
     const rows = [...z[5]].map(ch => { const i = parseInt(ch, 36); return i > 0 && i <= KEYS.length ? KEYS[i - 1] : ''; });
     if (z[6].length !== rows.length * 2 || z[7].length !== rows.length * 2) return null;
     return { city: z[1], len: clamp(parseInt(z[2], 36), 2, 1295), last: clamp(parseInt(z[3], 36), 0, 14), ew: clamp(parseInt(z[4], 36) / 20, .4, 2), rows,
-      pd: rows.map((k, i) => k ? AGRO.decD(z[6].substr(i * 2, 2), today) : null), cnt: rows.map((_, i) => clamp(parseInt(z[7].substr(i * 2, 2), 36) || 1, 1, 1295)) };
+      pd: rows.map((k, i) => k ? AGRO.decD(z[6].substr(i * 2, 2), today) : null), cnt: rows.map((_, i) => clamp(parseInt(z[7].substr(i * 2, 2), 36) || 1, 1, 1295)), lw: lwOf(z[8], rows.length) };
   }
-  const m = /^([a-z0-9_]+)-([0-9a-z])([0-9a-z])-([0-9a-z]{1,12})(?:-([0-9a-z]{2,24}))?$/.exec(String(code || ''));
+  const m = /^([a-z0-9_]+)-([0-9a-z])([0-9a-z])-([0-9a-z]{1,12})(?:-([0-9a-z]{2,24}))?(?:-w([0-9a-z]{1,12}))?$/.exec(String(code || ''));
   if (!m || !city(m[1])) return null;
   const len = clamp(parseInt(m[2], 36), 3, 20), last = clamp(parseInt(m[3], 36), 0, 14);
   const rows = [...m[4]].map(ch => { const i = parseInt(ch, 36); return i > 0 && i <= KEYS.length ? KEYS[i - 1] : ''; });
   const pd = m[5] && m[5].length === rows.length * 2 ? rows.map((k, i) => k ? AGRO.decD(m[5].substr(i * 2, 2), today) : null) : null;
-  return { city: m[1], len, last, rows, pd, ew: .7, cnt: rows.map(() => 1) };
+  return { city: m[1], len, last, rows, pd, ew: .7, cnt: rows.map(() => 1), lw: lwOf(m[6], rows.length) };
 }
 /* boʻlak maydoni (m²) va birlik nomi */
 export const areaOf = (p, i) => p.len * (p.ew || .7) * ((p.cnt && p.cnt[i]) || 1);
@@ -118,7 +121,7 @@ export function plan(p, fc) {
       const T = AGRO.timeline(k, pd[i], f.dn, wx), kc = AGRO.kcf(T), frozen = f.tx <= 2;
       if (!kc) { def = null; return { w: 0, frozen, m: null, T }; }
       const e = (f.et0 !== undefined ? f.et0 : et0h(f)) * c.kc * kc * ((f.tx + f.tn) / 2 < c.tmin ? .35 : 1), rain = f.pr * (f.type === 'snow' ? .6 : .85);
-      if (def === null) def = f.dn === t0 ? AGRO.deficit0(c, pd[i], t0 - p.last, t0, wx, wxd, dn => AGRO.kcf(AGRO.timeline(k, pd[i], dn, wx)),
+      if (def === null) def = f.dn === t0 ? AGRO.deficit0(c, pd[i], t0 - (p.lw && p.lw[i] != null ? p.lw[i] : p.last), t0, wx, wxd, dn => AGRO.kcf(AGRO.timeline(k, pd[i], dn, wx)),
         (x, dn) => x.et0 !== undefined ? x.et0 : et0h({ ...x, d: AGRO.dDate(dn) })) : 0;
       def = Math.max(0, def + e - rain); let w = 0;
       if (!frozen && f.type !== 'rain' && f.type !== 'snow' && def >= c.thr) { w = def; def = 0; }
@@ -157,7 +160,7 @@ export function advice(p, fc, day = 0, nowHr = 6) {
   out.push('', '🌱 <b>Qatorlar</b>');
   for (const { r, I } of P.infos) out.push((r.i + 1) + '-qator, ' + CROPS[r.k].n.toLowerCase() + ': ' + esc(AGRO.statusText(I, CROPS[r.k])) + '.');
   if (day === 0 && V[1]) out.push('', 'Ertaga: ' + deg(V[1].tn) + '…' + deg(V[1].tx) + ', ' + tlabel[V[1].type] + (V[1].pr ? ' ' + V[1].pr + ' mm' : '') + '.');
-  return { text: out.join('\n'), water: X.water.length > 0 };
+  return { text: out.join('\n'), water: X.water.length > 0, waterRows: X.water.map(o => o.i) };
 }
 /* /ogit: o'g'it jadvali */
 export function fertText(p, fc) {
@@ -213,6 +216,6 @@ export function planText(p) {
   const c = city(p.city), U = unitOf(p), E = p.rows.reduce((s, _, i) => s + ((p.cnt && p.cnt[i]) || 1), 0), A = p.len * (p.ew || .7) * E;
   const out = ['🗺 <b>Tomorqangiz</b>', 'Joy: ' + esc(placeName(c)), 'Egat uzunligi: ' + p.len + ' m, egat eni ' + Math.round((p.ew || .7) * 100) + ' sm, ' + E + ' ta egat',
     'Maydon: ' + (A >= 10000 ? r1(A / 10000) + ' ga' : r1(A / 100) + ' sotix'), ''];
-  p.rows.forEach((k, i) => out.push((i + 1) + '-' + U + (U === 'boʻlak' ? ' (' + p.cnt[i] + ' egat)' : '') + ': ' + (k ? CROPS[k].n + ', ekilgan ' + AGRO.fd(p.pdFull[i]) : 'boʻsh')));
+  p.rows.forEach((k, i) => out.push((i + 1) + '-' + U + (U === 'boʻlak' ? ' (' + p.cnt[i] + ' egat)' : '') + ': ' + (k ? CROPS[k].n + ', ekilgan ' + AGRO.fd(p.pdFull[i]) + (p.lw ? ', sugʻorilgan ' + (p.lw[i] > 0 ? p.lw[i] + ' kun oldin' : 'bugun') : '') : 'boʻsh')));
   return out.join('\n');
 }

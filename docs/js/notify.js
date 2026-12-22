@@ -8,6 +8,7 @@
   box.hidden = false;
   const key = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   const strip = s => String(s || '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+  const T = s => window.I18N ? window.I18N.t(s) : s;   // eslatma ham ilova tilida chiqadi
 
   function build() {
     const V = APP.V || [], out = {}, ev = APP.aheadEv || [];
@@ -20,12 +21,14 @@
       // ish boʻlmagan kunlar: haftada bir (dushanba) oylik maslahat
       if (!tasks.length && oy.length && V[j].d.getDay() === 1) tasks = oy;
       const tomorrow = ev.filter(x => x.j === j + 1 && /sovuq|issiq|shamol|suv/.test(x.kind));
-      if (tasks.length && tasks[0].kind === 'oy') { out[key(V[j].d)] = { t: 'Bogʻbon: ' + strip(tasks[0].title), b: strip(tasks[0].text).slice(0, 400) }; continue; }
-      const lines = tasks.slice(0, 4).map(t => (t.t ? t.t + ' ' : '') + strip(t.title));
-      for (const x of tomorrow) lines.push('Ertaga: ' + strip(x.t));
+      if (tasks.length && tasks[0].kind === 'oy') { out[key(V[j].d)] = { t: T('Bogʻbon') + ': ' + T(strip(tasks[0].title)), b: T(strip(tasks[0].text)).slice(0, 400) }; continue; }
+      const lines = tasks.slice(0, 4).map(t => (t.t ? t.t + ' ' : '') + T(strip(t.title)));
+      for (const x of tomorrow) lines.push(T('Ertaga') + ': ' + T(strip(x.t)));
       if (!lines.length) continue;
-      out[key(V[j].d)] = { t: tasks.length ? 'Bugun ' + tasks.length + ' ta ish: ' + strip(tasks[0].title) : 'Ertaga: ' + strip(tomorrow[0].t), b: lines.join('\n') };
+      out[key(V[j].d)] = { t: tasks.length ? T('Bugun ' + tasks.length + ' ta ish') + ': ' + T(strip(tasks[0].title)) : T('Ertaga') + ': ' + T(strip(tomorrow[0].t)), b: lines.join('\n') };
     }
+    // ilova 14 kundan ortiq ochilmasa, Android shu matnni chiqaradi
+    if (Object.keys(out).length) out._old = { t: T('Bogʻbon') + ': ' + T('bugungi ishlarni koʻring'), b: T('Rejaga oid maʼlumot eskirdi. Ilovani oching: ob-havo va ish rejasi yangilanadi.') };
     return out;
   }
   let last = '';

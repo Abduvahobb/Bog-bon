@@ -79,28 +79,31 @@ const sotix=m2=>m2>=10000?nf(m2/10000,2)+' ga':nf(m2/100,m2<1000?1:0)+' sotix';
 /* reja kodi: sayt <-> Telegram bot (t.me/TomorqaUzBot?start=KOD, sayt ?p=KOD); bot/core.mjs bilan bir xil */
 const BOT='TomorqaUzBot';
 const b36=(v,w)=>Math.round(v).toString(36).padStart(w,'0');
+/* qatorlar har xil kuni sugʻorilgan boʻlsa, kod oxiriga -w<har qatorga 1 belgi, 0..35 kun oldin> qoʻshiladi */
+const wTail=()=>{const d=S.rows.map((k,i)=>k?clamp(TODAY-S.wd[i],0,35):S.last);return d.some(x=>x!==S.last)?'-w'+d.map(x=>x.toString(36)).join(''):''};
 const encodePlan=()=>{const rw=S.rows.map(k=>k?(KEYS.indexOf(k)+1).toString(36):'0').join(''),dt=S.rows.map((k,i)=>AGRO.encD(k?S.pd[i]:TODAY)).join('');
- if(S.len>=3&&S.len<=20&&Math.abs(S.ew-.7)<.001&&S.cnt.every(c=>c===1))return S.city+'-'+S.len.toString(36)+S.last.toString(36)+'-'+rw+'-'+dt;
- return S.city+'-z'+b36(Math.min(S.len,1295),2)+S.last.toString(36)+b36(S.ew*20,1)+'-'+rw+'-'+dt+'-'+S.cnt.map(c=>b36(Math.min(c,1295),2)).join('')};
-let fromLink=false,linkMsg='';
+ if(S.len>=3&&S.len<=20&&Math.abs(S.ew-.7)<.001&&S.cnt.every(c=>c===1))return S.city+'-'+S.len.toString(36)+S.last.toString(36)+'-'+rw+'-'+dt+wTail();
+ return S.city+'-z'+b36(Math.min(S.len,1295),2)+S.last.toString(36)+b36(S.ew*20,1)+'-'+rw+'-'+dt+'-'+S.cnt.map(c=>b36(Math.min(c,1295),2)).join('')+wTail()};
+let fromLink=false,linkMsg='',linkW=false;
+const wOf=(s,n)=>(linkW=!!s&&s.length===n)?{wd:[...s].map(ch=>TODAY-parseInt(ch,36))}:{};
 const mk=p=>({...JSON.parse(JSON.stringify(DEMO)),demo:false,...p});
 /* botdan kelgan reja: shu reja bor boʻlsa oʻsha dala ochiladi, boʻlmasa yangi dala qoʻshiladi. Mavjud reja oʻchmaydi */
 function adopt(N){const sig=()=>JSON.stringify([S.city,S.len,S.ew,S.rows,S.pd,S.cnt]),cur=S;
  S=N;fix();N=S;const want=sig();
  for(const f of FL.list){let q=null;if(f.id===FL.cur)q=cur;else try{q=JSON.parse(localStorage.getItem(fKey(f.id))||'null')}catch(e){}
   if(!q||!Array.isArray(q.rows)||q.demo)continue;S=mk(q);fix();
-  if(sig()===want){const nl=Math.max(...N.wd);if(nl>Math.max(...S.wd))S.wd=S.wd.map(()=>nl);fix();FL.cur=f.id;return}}
+  if(sig()===want){if(linkW){S.wd=S.wd.map((w,i)=>Math.max(w,N.wd[i]));fix();FL.cur=f.id;return}const nl=Math.max(...N.wd);if(nl>Math.max(...S.wd))S.wd=S.wd.map(()=>nl);fix();FL.cur=f.id;return}}
  S=N;if(cur.demo||!cur.rows.some(Boolean)&&!(cur.log&&cur.log.length))return;
  const id='f'+Date.now().toString(36);FL.list.push({id,name:'Botdagi reja'});FL.cur=id;
  linkMsg='<b>Botdagi reja yangi dala boʻlib qoʻshildi.</b> Oldingi rejangiz «Mening dalalarim» roʻyxatida turibdi.'}
-try{const q=new URLSearchParams(location.search).get('p'),z=q&&/^([a-z0-9_]+)-z([0-9a-z]{2})([0-9a-z])([0-9a-z])-([0-9a-z]{1,12})-([0-9a-z]{2,24})-([0-9a-z]{2,24})$/.exec(q);
+try{const q=new URLSearchParams(location.search).get('p'),z=q&&/^([a-z0-9_]+)-z([0-9a-z]{2})([0-9a-z])([0-9a-z])-([0-9a-z]{1,12})-([0-9a-z]{2,24})-([0-9a-z]{2,24})(?:-w([0-9a-z]{1,12}))?$/.exec(q);
  if(z&&cityById(z[1])){const n=z[5].length;adopt(mk({city:z[1],len:parseInt(z[2],36),last:parseInt(z[3],36),ew:parseInt(z[4],36)/20,n,
   rows:[...z[5]].map(ch=>{const i=parseInt(ch,36);return i>0&&i<=KEYS.length?KEYS[i-1]:''}),pd:[...z[5]].map((_,i)=>AGRO.decD(z[6].substr(i*2,2),TODAY)),
-  cnt:[...z[5]].map((_,i)=>parseInt(z[7].substr(i*2,2),36))}));fromLink=true;history.replaceState(null,'',location.pathname+location.hash)}
- const m=!z&&q&&/^([a-z0-9_]+)-([0-9a-z])([0-9a-z])-([0-9a-z]{1,12})(?:-([0-9a-z]{2,24}))?$/.exec(q);
+  cnt:[...z[5]].map((_,i)=>parseInt(z[7].substr(i*2,2),36)),...wOf(z[8],n)}));fromLink=true;history.replaceState(null,'',location.pathname+location.hash)}
+ const m=!z&&q&&/^([a-z0-9_]+)-([0-9a-z])([0-9a-z])-([0-9a-z]{1,12})(?:-([0-9a-z]{2,24}))?(?:-w([0-9a-z]{1,12}))?$/.exec(q);
  if(m&&cityById(m[1])){adopt(mk({city:m[1],len:parseInt(m[2],36),last:parseInt(m[3],36),
   rows:[...m[4]].map(ch=>{const i=parseInt(ch,36);return i>0&&i<=KEYS.length?KEYS[i-1]:''}),n:m[4].length,
-  pd:m[5]?[...m[4]].map((_,i)=>AGRO.decD(m[5].substr(i*2,2),TODAY)):[]}));fromLink=true;
+  pd:m[5]?[...m[4]].map((_,i)=>AGRO.decD(m[5].substr(i*2,2),TODAY)):[],...wOf(m[6],m[4].length)}));fromLink=true;
   history.replaceState(null,'',location.pathname+location.hash)}}catch(e){}
 const save=()=>{try{const j=JSON.stringify(S);localStorage.setItem(fKey(FL.cur),j);localStorage.setItem('bogbon.v1',j);localStorage.setItem('bogbon.fields',JSON.stringify(FL))}catch(e){}};
 if(fromLink)save();
@@ -229,9 +232,9 @@ const wico=k=>'<svg viewBox="0 0 28 28" aria-hidden="true">'+WI[k]+'</svg>';
 const tlabel={sun:'quyoshli',cloud:'bulutli',rain:'yomgʻir',snow:'qor yogʻmoqda'};
 
 /* ---------- osmon rangi va sahifa bo'ylab yog'in ---------- */
-const SKY={light:{sun:'#9fd0f0',cloud:'#b7c5d0',rain:'#94a4b2',snow:'#cfd8e0',heat:'#f1d6a0'},dark:{sun:'#10233a',cloud:'#18242f',rain:'#121b24',snow:'#1d2732',heat:'#2b2014'}};
+const SKY={light:{sun:'#9fd0f0',cloud:'#b7c5d0',rain:'#a9b8c5',snow:'#cfd8e0',heat:'#f1d6a0'},dark:{sun:'#10233a',cloud:'#18242f',rain:'#121b24',snow:'#1d2732',heat:'#2b2014'}};
 const isDark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches};
-SKY.night={sun:'#9aaccb',cloud:'#a0abba',rain:'#8f9cab',snow:'#b2bfcd',heat:'#ada08e'};
+SKY.night={sun:'#9aaccb',cloud:'#a0abba',rain:'#a2aebb',snow:'#b2bfcd',heat:'#b8ab98'};
 function paintSky(){const f=APP.V[APP.day];if(!f)return;const dk=isDark();document.documentElement.style.setProperty('--sky',SKY[dk?'dark':APP.night()>.5?'night':'light'][kind(f)])}
 new MutationObserver(paintSky).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',paintSky);
@@ -346,7 +349,7 @@ function renderAdvice(){
  renderMsg();
 }
 const lum=h=>{const v=[1,3,5].map(j=>parseInt(h.substr(j,2),16)/255).map(c=>c<=.03928?c/12.92:Math.pow((c+.055)/1.055,2.4));return .2126*v[0]+.7152*v[1]+.0722*v[2]};
-const onC=h=>lum(h)>.18?'#22150b':'#fff';
+const onC=h=>lum(h)>.197?'#22150b':'#fff';
 function renderCal(){
  const now=(today.getMonth()+(today.getDate()-1)/31)/12*100,mine=new Set(S.rows);
  $('#cal').innerHTML='<div class="crow"><span></span><div class="mh">'+MS.map(m=>'<span>'+m+'</span>').join('')+'</div></div>'+KEYS.map(k=>{const c=CROPS[k];
@@ -680,13 +683,19 @@ $('#fren').onclick=()=>{const f=FL.list.find(x=>x.id===FL.cur),n=prompt('Dala no
 $('#fdel').onclick=()=>{if(FL.list.length<2)return;const f=FL.list.find(x=>x.id===FL.cur);if(!confirm('«'+f.name+'» oʻchirilsinmi? Bu qaytarilmaydi.'))return;
  const pc=S.city;FL.list=FL.list.filter(x=>x.id!==f.id);try{localStorage.removeItem(fKey(f.id))}catch(e){}FL.cur=FL.list[0].id;let s0=null;try{s0=JSON.parse(localStorage.getItem(fKey(FL.cur)))}catch(e){}
  S={...JSON.parse(JSON.stringify(DEMO)),...(s0||{})};fix();undo=[];APP.sel.clear();save();renderFields();S.city===pc?refresh(true):loadCity()};
-$('#fexp').onclick=()=>{save();const all={app:'bogbon',v:2,date:new Date().toISOString().slice(0,10),fields:FL.list.map(f=>({name:f.name,plan:JSON.parse(localStorage.getItem(fKey(f.id))||'null')})),prices:APP.prices?APP.prices():{}};
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(all,null,1)],{type:'application/json'}));a.download='bogbon-dalalarim-'+all.date+'.json';document.body.appendChild(a);a.click();a.remove();
- toast('Fayl saqlandi. Uni boshqa telefonga oʻtkazib, «Fayldan ochish» bilan yuklang.')};
+$('#fexp').onclick=()=>{save();const all={app:'bogbon',v:2,date:AGRO.dDate(TODAY).toISOString().slice(0,10),fields:FL.list.map(f=>({name:f.name,plan:JSON.parse(localStorage.getItem(fKey(f.id))||'null')})),prices:APP.prices?APP.prices():{}};
+ const N=window.BogbonNative,js=JSON.stringify(all,null,1),kept=()=>{try{localStorage.setItem('bogbon.saved',Date.now())}catch(e){}},okMsg='Fayl saqlandi. Uni boshqa telefonga oʻtkazib, «Fayldan ochish» bilan yuklang.';
+ /* Android ilovada brauzer yuklab olishi ishlamaydi: faylni telefon oʻzi saqlaydi va natijasini aytadi */
+ if(N&&N.saveFile){window.bogbonSaved=ok=>{if(ok>0)kept();if(ok>=0)toast(ok?okMsg:'Fayl saqlanmadi. Boshqa papkani tanlab koʻring.')};N.saveFile('bogbon-dalalarim-'+all.date+'.json',js);return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([js],{type:'application/json'}));a.download='bogbon-dalalarim-'+all.date+'.json';document.body.appendChild(a);a.click();a.remove();
+ kept();toast(okMsg)};
 $('#fimp').onclick=()=>$('#ffile').click();
 $('#ffile').onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{const d=JSON.parse(rd.result);if(d.app!=='bogbon'||!Array.isArray(d.fields))throw 0;
- let k=0;for(const x of d.fields){if(!x.plan||!Array.isArray(x.plan.rows))continue;const id='f'+Date.now().toString(36)+(k++);FL.list.push({id,name:String(x.name||'Dala').slice(0,40)});localStorage.setItem(fKey(id),JSON.stringify(x.plan))}
- if(d.prices&&typeof d.prices==='object'&&APP.setPrices)APP.setPrices(d.prices);save();renderFields();toast('<b>'+k+' ta dala yuklandi.</b> Roʻyxatdan tanlang.')}catch(err){toast('Bu fayl Bogʻbon fayli emas.')}e.target.value=''};rd.readAsText(f)};
+ /* aynan shu dala bor boʻlsa takrorlanmaydi; faqat namuna turgan boʻlsa, fayldagi dala darrov ochiladi */
+ save();const have=new Set(FL.list.map(q=>q.name+'|'+localStorage.getItem(fKey(q.id)))),only=S.demo&&FL.list.length===1;let k=0,dup=0,first='';
+ for(const x of d.fields){if(!x.plan||!Array.isArray(x.plan.rows)||x.plan.demo)continue;if(have.has(String(x.name||'Dala').slice(0,40)+'|'+JSON.stringify(x.plan))){dup++;continue}const id='f'+Date.now().toString(36)+(k++);FL.list.push({id,name:String(x.name||'Dala').slice(0,40)});localStorage.setItem(fKey(id),JSON.stringify(x.plan));first=first||id}
+ if(d.prices&&typeof d.prices==='object'&&APP.setPrices)APP.setPrices(d.prices);save();if(first&&only){const old=FL.cur;loadField(first);FL.list=FL.list.filter(q=>q.id!==old);localStorage.removeItem(fKey(old));save()}renderFields();
+ toast(k?'<b>'+k+' ta dala yuklandi.</b>'+(only?'':' Roʻyxatdan tanlang.'):dup?'Fayldagi dalalar ilovada bor.':'Faylda dala topilmadi.')}catch(err){toast('Bu fayl Bogʻbon fayli emas.')}e.target.value=''};rd.readAsText(f)};
 renderFields();
 
 APP.applyPlan=(rows,pd)=>{snap();S.rows=rows.slice(0,S.n);S.pd=pd.slice(0,S.n);S.demo=false;fix();APP.sel.clear();save();refresh(true,S.rows.map((_,i)=>i))};
@@ -752,6 +761,8 @@ addEventListener('storage',e=>{if(e.key!==fKey(FL.cur)||!e.newValue||e.newValue=
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)dayCheck()});
 setInterval(()=>{dayCheck();if(!live&&FC[0])NOW=nowSynth(FC[0]);if(APP.mode==='now'&&APP.day===0){renderAdvice();paintSky()}},60000);
 if(linkMsg)setTimeout(()=>toast(linkMsg,9000),1200);
+/* maʼlumot faqat shu telefonda turadi: kundalik toʻlgan boʻlsa, oyda bir marta faylga saqlash eslatiladi */
+else try{if(!S.demo&&S.log.length>=5&&!(Date.now()-(+localStorage.getItem('bogbon.saved')||0)<30*864e5))setTimeout(()=>{localStorage.setItem('bogbon.saved',Date.now());toast('<b>Dalangizni faylga saqlab qoʻying.</b> Telefon almashsa ham yozuvlar yoʻqolmaydi. Tomorqa sahifasida «Faylga saqlash»ni bosing.',9000)},4000)}catch(e){}
 loadCity();
 setTimeout(()=>{if(!APP.G)APP.loadFailed()},25000);
 (document.fonts?document.fonts.ready:Promise.resolve()).then(intro,intro);
