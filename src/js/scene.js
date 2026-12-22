@@ -335,7 +335,7 @@ function frame(now) {
   if (!cur) cur = { ...tg }; for (const k of ['cx', 'cy', 's', 'th', 'ph', 'k', 'tool']) cur[k] += (tg[k] - cur[k]) * a;
   const off = cur.cy + cur.s * .7 < -40 || cur.cy - cur.s * .7 > H + 40;
   cv.style.visibility = off ? 'hidden' : 'visible';
-  if (off) return;
+  if (off) { lbls.forEach(el => el.style.display = 'none'); return; }   // maket ekrandan tashqarida: yorliqlar chap tepada qolib ketmasin
   /* kamera */
   const d = Rb * cur.k * H / (Math.tan(cam.fov * Math.PI / 360) * Math.max(160, cur.s) * 1.02);
   cam.aspect = W / H; cam.near = Math.max(.3, d - Rb * 3); cam.far = d + Rb * 4;
