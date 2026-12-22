@@ -52,12 +52,14 @@
   const RR = /(\d+(?:, \d+)*)-qator(?:ingiz)?/g;
   const RN = /\d{1,3}(?: \d{3})+(?![\d.,])|\d+(?:[.,]\d+)?/g;
   const RP = /(?<![A-Za-zʻ])([A-Z][A-Za-zʻ]+)da(?= [+−-]?\d+°)/g;
+  const RQ = /(?<![A-Za-zʻ])((?:(?!Hozir |Bugun )[A-Z][A-Za-zʻʼ]+ )+)(shahri|tumani)da(?= [+−-]?\d+°)/g; // "Jizzax shahrida −1°"
+  const RUV = { Toshkent: 'Ташкентская', Samarqand: 'Самаркандская', 'Fargʻona': 'Ферганская', Buxoro: 'Бухарская', Xorazm: 'Хорезмская', Andijon: 'Андижанская', Namangan: 'Наманганская', Navoiy: 'Навоийская', Jizzax: 'Джизакская', Sirdaryo: 'Сырдарьинская', Qashqadaryo: 'Кашкадарьинская', Surxondaryo: 'Сурхандарьинская' };
   const capF = (s) => s ? s[0].toUpperCase() + s.slice(1) : s;
   const isCap = (s) => s[0] !== s[0].toLowerCase();
 
   function norm(s) {
     const v = [];
-    const k = s.replace(/\u00a0/g, ' ').replace(RP, (m, p) => { v.push({ t: 'p', p }); return '{p}'; }).replace(RD, (m, a, b, mo) => { v.push({ t: 'd', a, b, m: MON.indexOf(mo.toLowerCase()) }); return '{d}'; })
+    const k = s.replace(/\u00a0/g, ' ').replace(RQ, (m, p, q) => { v.push({ t: 'p', p: p.trim(), q }); return '{p}'; }).replace(RP, (m, p) => { v.push({ t: 'p', p }); return '{p}'; }).replace(RD, (m, a, b, mo) => { v.push({ t: 'd', a, b, m: MON.indexOf(mo.toLowerCase()) }); return '{d}'; })
       .replace(RR, (m, list) => { v.push({ t: 'r', list }); return '{r}'; })
       .replace(RM, (m) => { v.push({ t: 'm', m: MON.indexOf(m.toLowerCase()), cap: isCap(m) }); return '{m}'; })
       .replace(RC, (m, c, suf) => { v.push({ t: 'c', c: CR.indexOf(c.toLowerCase()), cap: isCap(c) }); return '{c}' + (suf || ''); })
@@ -66,7 +68,8 @@
   }
   function fmt(x) {
     if (x.t === 'd') { const r = x.b ? x.a + '–' + x.b : x.a; return L === 'ru' ? r + ' ' + MG.ru[x.m] : MG.en[x.m] + ' ' + r; }
-    if (x.t === 'p') return L === 'ru' ? 'в ' + ruN(x.p) + 'е' : 'in ' + enN(x.p);
+    if (x.t === 'p' && x.q) return L === 'ru' ? (x.q === 'shahri' ? 'в г. ' : 'в районе ') + ruN(x.p) : 'in ' + enN(x.p) + (x.q === 'shahri' ? ' City' : ' District');
+    if (x.t === 'p') return L === 'ru' ? 'в ' + ruN(x.p).replace(/а$/, 'е').replace(/([бвгдзклмнпрстфхцчшщ])$/, '$1е') : 'in ' + enN(x.p);
     if (x.t === 'r') { const many = x.list.includes(','); return L === 'ru' ? (many ? 'ряды ' : 'ряд ') + x.list : (many ? 'rows ' : 'row ') + x.list; }
     if (x.t === 'm') { const m = MN[L][x.m]; return x.cap ? capF(m) : m; }
     if (x.t === 'c') { const c = CT[L][x.c]; return x.cap ? capF(c) : c; }
@@ -93,8 +96,11 @@
     if (t == null) {
       const ob = s.match(/^([^:]+?) uchun koʻp yillik oʻrtacha ob-havo$/);
       if (ob) return (L === 'ru' ? 'средняя многолетняя погода: ' : 'long-term average weather for ') + (tr1(ob[1]) || ob[1]);
-      const pl = k.match(/^(.+) (viloyati|tumani|shahri|Respublikasi)$/);
-      if (pl) { const nm = L === 'ru' ? ruN(pl[1]) : enN(pl[1]); t = { viloyati: ['{} область', '{} Region'], tumani: ['{} район', '{} District'], shahri: ['г. {}', '{} City'], Respublikasi: ['Республика {}', 'Republic of {}'] }[pl[2]][L === 'ru' ? 0 : 1].replace('{}', nm); }
+      const tg = s.match(/^Tugma rejangizni \((.+), (\d+) ta ekilgan [^,)]+\) botga oʻtkazadi$/);
+      if (tg) { const nm = tr1(tg[1]) || tg[1]; return L === 'ru' ? 'Кнопка передаст боту ваш план (' + nm + ', засеяно рядов: ' + tg[2] + ')' : 'The button sends your plan (' + nm + ', planted rows: ' + tg[2] + ') to the bot'; }
+      const pl = k.match(/^([^,]+) (viloyati|tumani|shahri|Respublikasi)$/);
+      if (pl && L === 'ru' && pl[2] === 'viloyati' && RUV[pl[1]]) t = RUV[pl[1]] + ' область';
+      else if (pl) { const nm = L === 'ru' ? ruN(pl[1]) : enN(pl[1]); t = { viloyati: ['{} область', '{} Region'], tumani: ['{} район', '{} District'], shahri: ['г. {}', '{} City'], Respublikasi: ['Республика {}', 'Republic of {}'] }[pl[2]][L === 'ru' ? 0 : 1].replace('{}', nm); }
       else if (/^[A-Z][a-zʻ]+( [A-Z][a-zʻ]+)?$/.test(k)) t = L === 'ru' ? ruN(k) : enN(k);
     }
     return t == null ? null : fill(t, v);

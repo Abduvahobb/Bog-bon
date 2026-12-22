@@ -258,6 +258,19 @@ function kcf(T) {
   return p < .15 ? .6 : p < .45 ? .6 + .4 * (p - .15) / .3 : 1;
 }
 
+/* ---------- bugungi boshlangʻich suv tanqisligi (mm) ----------
+ Oxirgi sugʻorishdan (wd) kechagacha har kun: bugʻlanish qoʻshiladi, yogʻin ayiriladi. Sayt va bot uchun bitta.
+ wxd(dn) -> kunlik ob-havo yoki null, wx(dn) -> {tx,tn} (iqlim ham boʻladi), kcAt(dn) -> bosqich koeffitsiyenti, et(f, dn) -> ET0 */
+function deficit0(c, pd, wd, today, wx, wxd, kcAt, et) {
+  let def = 0;
+  for (let dn = Math.max(wd, pd, today - 30); dn < today; dn++) {
+    const kc = kcAt(dn); if (!kc) continue;
+    const f = wxd(dn) || wx(dn), e = et(f, dn) * c.kc * kc * ((f.tx + f.tn) / 2 < c.tmin ? .35 : 1);
+    def = Math.max(0, Math.min(c.thr * 1.9, def + e - (f.pr || 0) * (f.type === 'snow' ? .6 : .85)));
+  }
+  return def;
+}
+
 /* ---------- standart ekish sanasi: oxirgi ekish muddatining 1/3 qismi ---------- */
 function defaultPd(k, c, today) {
   const y = dDate(today).getUTCFullYear(); let best = null;
@@ -272,7 +285,7 @@ function defaultPd(k, c, today) {
 /* ---------- reja kodida sana: 2 belgili base36 (1296 kunlik aylana) ---------- */
 const EPOCH = dnOf(2025, 0, 1);
 const encD = dn => (((dn - EPOCH) % 1296 + 1296) % 1296).toString(36).padStart(2, '0');
-function decD(s, today) { const v = parseInt(s, 36); if (!isFinite(v)) return null; let dn = EPOCH + v; while (dn + 1296 <= today + 120) dn += 1296; while (dn > today + 120) dn -= 1296; return dn; }
+function decD(s, today) { const v = parseInt(s, 36); if (!isFinite(v)) return null; let dn = EPOCH + v; while (dn + 1296 <= today + 400) dn += 1296; while (dn > today + 400) dn -= 1296; return dn; }
 
 /* ---------- kunlik ob-havo xususiyatlari (xavf hisoblash uchun) ---------- */
 function dayFeat(f) {
@@ -461,11 +474,11 @@ function dayPlan(ctx) {
     text: groups.slice(0, 4).map(x => x.r.n + ' (' + x.rows.join(', ') + U + ', xavf ' + (x.lv > 1 ? 'yuqori' : 'oʻrta') + '): ' + x.r.sign).join('. ') + '.' });
   const toSpray = groups.filter(x => x.lv > 1 && x.r.spray);
   if (toSpray.length) {
-    const sw = sprayWindow(ctx.hours, today, day === 0 ? ctx.nowHr : 0);
+    const sw = sprayWindow(ctx.hours, dn, day === 0 ? ctx.nowHr : 0), kn = day === 0 ? 'Bugun' : 'Bu kuni';
     let when = '17:00–20:00', note = '';
-    if (sw && !sw.none) { when = hh(sw.h1) + '–' + hh(sw.h2); if (sw.dn !== dn) note = ' Bugun qulay vaqt yoʻq: ' + (sw.dn === dn + 1 ? 'ertaga' : fd(sw.dn)) + ' ' + when + '.'; }
-    else if (sw && sw.none) note = ' Yaqin 2 kunda yomgʻir yoki shamol: dorilashni keyinga qoldiring.';
-    else if (f.type === 'rain' || f.wind >= 6) note = ' Bugun yomgʻir yoki shamol: dorilashni keyinga qoldiring.';
+    if (sw && !sw.none) { when = hh(sw.h1) + '–' + hh(sw.h2); if (sw.dn !== dn) note = ' ' + kn + ' qulay vaqt yoʻq: ' + (sw.dn === today + 1 ? 'ertaga' : fd(sw.dn)) + ' ' + when + '.'; }
+    else if (sw && sw.none) note = (day === 0 ? ' Yaqin' : ' Shu') + ' 2 kunda yomgʻir yoki shamol: dorilashni keyinga qoldiring.';
+    else if (f.type === 'rain' || f.wind >= 6) note = ' ' + kn + ' yomgʻir yoki shamol: dorilashni keyinga qoldiring.';
     T.push({ t: sw && !sw.none && sw.dn === dn ? hh(sw.h1) : '18:00', ic: '🧪', kind: 'dori', title: 'Dorilash: ' + toSpray.slice(0, 3).map(x => x.r.n.toLowerCase()).join(', ') + (sw && !sw.none && sw.dn === dn ? ', ' + when : ''),
       text: toSpray.slice(0, 3).map(x => x.r.n + ': ' + x.r.treat).join('. ') + '. Kutish muddati (oxirgi sepishdan hosilgacha) preparat yorligʻida: shu muddat oʻtmaguncha hosil uzmang. Qoʻlqop va niqob taqing.' + note });
   }
@@ -475,7 +488,7 @@ function dayPlan(ctx) {
   if (due.length) T.push({ t: ctx.water && ctx.water.length ? '10:00' : '08:00', ic: '🌿', kind: 'ogit', title: 'Oʻgʻit: ' + due.map(x => (x.o.r.i + 1) + U).join(', '),
     text: due.map(x => (x.o.r.i + 1) + U + ', ' + crops[x.o.r.k].n.toLowerCase() + ', ' + x.e.name.toLowerCase() + ': ' + fertText(x.e) + ' (' + x.e.note + ')').join('. ') + '. Oʻgʻitni nam tuproqqa, qator yoniga solib, tuproq bilan aralashtiring.' });
   // 5. ob-havo himoyasi
-  const tender = infos.filter(o => (o.I.T.status === 'osish' || o.I.T.status === 'hosil') && f.tn < crops[o.r.k].frost);
+  const tender = infos.filter(o => (o.I.T.status === 'osish' || o.I.T.status === 'hosil' || o.I.T.kill === dn) && f.tn < crops[o.r.k].frost);
   if (tender.length) T.push({ t: '17:00–18:00', ic: '🥶', kind: 'sovuq', title: 'Sovuqdan yoping: ' + rowsOf(tender),
     text: 'Kechasi ' + (f.tn > 0 ? '+' : '') + r0(f.tn) + '° gacha: agrotola yoki plyonka bilan yoping, ertalab oching.' });
   if (f.tx >= 35 && infos.some(o => o.I.T.status === 'osish' || o.I.T.status === 'hosil')) T.push({ t: '11:00', ic: '🔥', kind: 'issiq', title: 'Jaziramadan himoya', text: 'Pomidor, qalampir va bodringga soyabon toʻr torting; qatorlarni mulchalang.' });
@@ -488,6 +501,6 @@ function dayPlan(ctx) {
   return { tasks: T, infos };
 }
 
-const AGRO = { SEED, FAMN, seedNeed, PREP, DOSE, prepNeed, A, DIS, PEST, MONTH, TX, TN, ROW_W, dnOf, dDate, fd, fdr, climDay, timeline, share, yieldOf, kcf, defaultPd, encD, decD, dayFeat, risks, sprayWindow, sprayOk, fertEvents, fertText, rowInfo, statusText, harvestText, dayPlan, kg, kgr, g, hh };
+const AGRO = { SEED, FAMN, seedNeed, PREP, DOSE, prepNeed, A, DIS, PEST, MONTH, TX, TN, ROW_W, dnOf, dDate, fd, fdr, climDay, timeline, share, yieldOf, kcf, deficit0, defaultPd, encD, decD, dayFeat, risks, sprayWindow, sprayOk, fertEvents, fertText, rowInfo, statusText, harvestText, dayPlan, kg, kgr, g, hh };
 if (typeof module !== 'undefined' && module.exports) module.exports = AGRO; else root.AGRO = AGRO;
 })(typeof window !== 'undefined' ? window : globalThis);

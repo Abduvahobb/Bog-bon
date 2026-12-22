@@ -877,6 +877,223 @@ Taxminan|Примерно|Approx.
 {c} va {c}ga soyabon toʻr torting|натяните притеняющую сетку: {c}, {c}|put shade netting over {c} and {c}
 {c}, {c} va {c}ga soyabon toʻr torting|натяните притеняющую сетку: {c}, {c}, {c}|put shade netting over {c}, {c} and {c}
 # litr|# л|# L
+Sugʻordim|Полил|Watered
+Bajarildi|Готово|Done
+Bugun sugʻorildi|Сегодня полито|Watered today
+Belgilandi: bugun sugʻorildi|Отмечено: сегодня полито|Marked: watered today
+Keyingi sugʻorish shu kundan hisoblanadi|Следующий полив считается с этого дня|The next watering is counted from today
+Belgilash uchun avval oʻz tomorqangizni tuzing|Чтобы отмечать, сначала составьте свой огород|Plan your own garden first to mark tasks
+Dala kundaligi|Дневник участка|Field journal
+Hosil, xarajat va daromadni yozib boring: mavsum oxirida haqiqiy natija koʻrinadi|Записывайте урожай, расходы и доход: в конце сезона увидите реальный результат|Record harvest, costs and income to see the real result at the end of the season
+Yozuvlar faqat shu qurilmada saqlanadi|Записи хранятся только на этом устройстве|Entries are stored only on this device
+Turi|Тип|Type
+Qayer|Где|Where
+Butun dala|Весь участок|Whole field
+Miqdori,|Количество,|Amount,
+Miqdori|Количество|Amount
+Sana|Дата|Date
+Izoh|Заметка|Note
+Yozish|Записать|Add entry
+Sugʻorish|Полив|Watering
+Oʻgʻit|Удобрение|Fertilizer
+Dorilash|Обработка|Spraying
+Ekish|Посев|Planting
+Xarajat|Расход|Cost
+Daromad|Доход|Income
+Farqi|Разница|Difference
+Sugʻorilgan kunlar|Дней полива|Watering days
+Yigʻilgan hosil|Собрано урожая|Harvested
+Hosil: # kg|Урожай: # кг|Harvest: # kg
+Sugʻorish: # litr|Полив: # л|Watering: # L
+Xarajat: # soʻm|Расход: # сум|Cost: # UZS
+Daromad: # soʻm|Доход: # сум|Income: # UZS
+# soʻm|# сум|# UZS
+−# soʻm|−# сум|−# UZS
+soʻm|сум|UZS
+litr|л|L
+kg|кг|kg
+Hammasini koʻrsatish|Показать все|Show all
+Yozuvni oʻchirish|Удалить запись|Delete entry
+Hali yozuv yoʻq|Записей пока нет|No entries yet
+«Sugʻordim» yoki «Bajarildi» bosilganda bu yerga oʻzi yoziladi|При нажатии «Полил» или «Готово» запись появится сама|Pressing “Watered” or “Done” adds an entry automatically
+Miqdorini kiriting|Укажите количество|Enter an amount
+Izoh yozing|Напишите заметку|Write a note
+Kundalikka yozildi|Записано в дневник|Added to the journal
+Yozuv oʻchirildi|Запись удалена|Entry deleted
+Botdagi reja|План из бота|Plan from the bot
+Botdagi reja yangi dala boʻlib qoʻshildi|План из бота добавлен как новый участок|The bot plan was added as a new field
+Oldingi rejangiz «Mening dalalarim» roʻyxatida turibdi|Прежний план остался в списке «Мои участки»|Your previous plan is still in the “My fields” list
+tish|зубчик|clove
+ituzumdoshlar ({c}, {c}, {c})|паслёновые ({c}, {c}, {c})|nightshades ({c}, {c}, {c})
+qovoqdoshlar|тыквенные|cucurbits
+piyozdoshlar|луковые|alliums
+soyabonguldoshlar|зонтичные|umbellifers
+karamdoshlar|капустные|brassicas
+sho‘radoshlar|маревые|goosefoots
+boshoqdoshlar|злаковые|grasses
+soda|пищевая сода|baking soda
+Ildiz olmoqda|Укоренение|Taking root
+Asosiy oʻgʻit|Основное удобрение|Base fertilizer
+ekishdan oldin yerga aralashtiring|смешайте с почвой перед посадкой|mix into the soil before planting
+#-oziqlantirish|подкормка № #|feeding #
+koʻchat ildiz olgach; yoki mol goʻngi eritmasi #:#, tupiga # litr|после укоренения рассады; или раствор коровяка #:#, по # л на растение|once seedlings take root; or diluted cow manure #:#, # L per plant
+gullashda; azotni koʻpaytirmang, barg oʻsib ketadi|во время цветения; не увеличивайте дозу азота, иначе листья разрастутся|during flowering; avoid extra nitrogen to prevent excessive leaf growth
+meva toʻlishida; kul ham boʻladi (# g/m²)|при наливе плодов; можно использовать и золу (# г/м²)|during fruit filling; wood ash also works (# g/m²)
+Gullash, tuganak bogʻlash|Цветение и образование клубней|Flowering and tuber formation
+Tuganak toʻlishi|Налив клубней|Tuber bulking
+ekishda egatga|в борозду при посадке|in the furrow at planting
+#-chopiq bilan birga|при окучивании № #|during hilling #
+shonalashda; # g/m² kul ham boʻladi|при бутонизации; подойдёт и зола, # г/м²|at budding; wood ash also works at # g/m²
+gullagandan keyin, tuganak toʻlishi uchun|после цветения для налива клубней|after flowering to promote tuber bulking
+Palak yozish|Рост плетей|Vine growth
+ekishdan oldin|перед посадкой|before planting
+#–# chin barg chiqqanda|при появлении #–# настоящих листьев|when #–# true leaves appear
+gullash boshida|в начале цветения|at the start of flowering
+hosil davrida, # haftada bir|во время плодоношения, раз в # нед.|during fruiting, every # weeks
+hosil davrida|во время плодоношения|during fruiting
+koʻchat ildiz olgach|после укоренения рассады|once seedlings take root
+gullashda|во время цветения|during flowering
+meva toʻlishida|при наливе плодов|during fruit filling
+Bosh bogʻlash|Образование луковиц|Bulb formation
+Bosh toʻlishi|Налив луковиц|Bulb enlargement
+Yigʻishga tayyor|Можно собирать урожай|Ready to harvest
+ekishdan oldin; yangi goʻng solmang|перед посадкой; не вносите свежий навоз|before planting; do not apply fresh manure
+barg #–# sm boʻlganda|при длине листьев #–# см|when leaves are #–# cm long
+bosh bogʻlashda; bundan keyin azot bermang|при образовании луковиц; после этого не вносите азот|at bulb formation; stop applying nitrogen after this
+Bahorgi oʻsish|Весенний рост|Spring growth
+Ildizmeva oʻsishi|Рост корнеплода|Root enlargement
+faqat chirigan goʻng: yangisi {c}ni shoxlatadi|только перепревший навоз: свежий вызывает ветвление корнеплодов ({c})|use only well-rotted manure: fresh manure causes root forking ({c})
+ildizmeva oʻsishida; # g/m² kul ham boʻladi|при росте корнеплода; подойдёт и зола, # г/м²|during root enlargement; wood ash also works at # g/m²
+Barg rozetkasi|Розетка листьев|Leaf rosette
+Bosh oʻrash|Формирование кочана|Head formation
+barg yozilganda|когда развернутся листья|when leaves unfold
+bosh oʻrash boshida|в начале формирования кочана|at the start of head formation
+ildizmeva oʻsishida; bargiga bor kislotasi # g/# L|при росте корнеплода; опрыскайте листья раствором борной кислоты # г/# л|during root enlargement; spray leaves with boric acid at # g/# L
+Roʻvak chiqarish|Вымётывание метёлки|Tasseling
+Soʻta toʻlishi|Налив початков|Ear filling
+#–# barg chiqqanda|при появлении #–# листьев|when #–# leaves appear
+roʻvak chiqarishdan oldin|перед вымётыванием метёлки|before tasseling
+Meva oʻsishi|Рост плодов|Fruit growth
+gullashda; bundan keyin azot bermang, meva suvli boʻladi|во время цветения; после этого не вносите азот, иначе плоды будут водянистыми|during flowering; stop applying nitrogen afterward to prevent watery fruit
+palak yozishda|при росте плетей|during vine growth
+bargda qizgʻish hoshiyali mayda kulrang dogʻlar|мелкие серые пятна с красноватой каймой на листьях|small gray spots with reddish edges on leaves
+mis saqlovchi preparat yorliq boʻyicha|препарат на основе меди по инструкции на этикетке|copper-based treatment as directed on the label
+almashlab ekish; barg qoldiqlarini yoʻqotish|севооборот; удаление растительных остатков листьев|crop rotation; removal of leaf debris
+Oy oxirida {c} va {c} urugʻini koʻchatga seping|В конце месяца посейте на рассаду семена двух культур: {c} и {c}|At the end of the month, sow {c} and {c} seeds for seedlings
+Issiqxona plyonkasini tekshiring|Проверьте плёнку теплицы|Check the greenhouse covering
+Yerni chopib, chirigan goʻng soling|Перекопайте почву и внесите перепревший навоз|Dig over the soil and add well-rotted manure
+Erta {c}, {c}, {c} ekiladi; koʻchatlarni chiniqtiring|Для ранней посадки подходят {c}, {c}, {c}; закаляйте рассаду|Plant early crops: {c}, {c}, {c}; harden off seedlings
+Chopiq, yagana, birinchi oziqlantirishlar|Рыхление, прореживание и первые подкормки|Hoeing, thinning and first feedings
+Zararkunandalarni har #–# kunda tekshiring|Проверяйте растения на наличие вредителей каждые #–# дней|Check for pests every #–# days
+Jaziramada ertalab yoki kechqurun sugʻoring; qatorlarni mulchalang|В жару поливайте утром или вечером; замульчируйте ряды|In hot weather, water in the morning or evening; mulch the rows
+Takroriy ekin uchun yer tayyorlang|Подготовьте почву для повторного посева|Prepare the soil for a second crop
+Takroriy ekinlarni parvarishlang|Ухаживайте за повторными посевами|Care for the second crops
+Kuzgi ekin uchun urugʻ tayyorlang|Подготовьте семена для осеннего посева|Prepare seeds for fall planting
+Kuzgi {c} va {c} ekishga yer tayyorlang|Подготовьте почву для осенней посадки культур: {c} и {c}|Prepare the soil for fall planting of {c} and {c}
+Kech hosilni yigʻing|Соберите поздний урожай|Harvest late crops
+Yerni chuqur haydang, chirigan goʻng soling|Глубоко вспашите почву и внесите перепревший навоз|Plow deeply and add well-rotted manure
+Ekilgan {c}ni mulchalang|Замульчируйте посадки ({c})|Mulch the planted crop ({c})
+Ekilgan {c} ustini somon bilan yoping, issiqxona ustidagi qorni tushiring|Укройте посадки соломой ({c}), уберите снег с теплицы|Cover the planted crop ({c}) with straw and remove snow from the greenhouse
+Qishki tinim|Зимний покой|Winter dormancy
+Kelgusi yil rejasini tuzing|Составьте план на следующий год|Plan for next year
+Jaziramada qatorni mulchalang, ildiz qizib ketmasin|В жару замульчируйте ряд, чтобы корни не перегревались|In hot weather, mulch the row to keep roots from overheating
+Bosh oʻrash davrida suvni koʻpaytiring|Увеличьте полив при формировании кочана|Increase watering during head formation
+Mening joyim|Моё местоположение|My location
+Hali ekilmagan|Ещё не посажено|Not planted yet
+Sovuq urgan|Повреждено заморозками|Frost damage
+Sovuq urgan boʻlishi mumkin|Возможно повреждение заморозками|Possible frost damage
+{c} #° da nobud boʻladi|{c} погибает при #°|{c} dies at #°
+{c} -#° da nobud boʻladi|{c} погибает при -#°|{c} dies at -#°
+Bu sharoitda oʻsmaydi|В таких условиях не растёт|Will not grow in these conditions
+Yomgʻir yetarli: sugʻormang|Дождя достаточно: не поливайте|Enough rain: do not water
+Qor namlik beradi, sugʻormang|Снег даст влагу, не поливайте|Snow will provide moisture, do not water
+Yomgʻir yetarli|Дождя достаточно|Enough rain
+qor yogʻmoqda # mm|идёт снег, # мм|snowfall, # mm
+Qor qatlami ildizni sovuqdan saqlaydi va bahorga namlik toʻplaydi|Снежный покров защищает корни от мороза и сохраняет влагу к весне|Snow cover protects roots from frost and stores moisture for spring
+Plyonka va issiqxona ustidagi ogʻir qorni tushirib turing|Регулярно убирайте тяжёлый снег с плёнки и теплицы|Regularly remove heavy snow from plastic covers and the greenhouse
+Sugʻorishni oʻtkazib yuboring, egatlardan suv chiqib ketishini tekshiring|Пропустите полив и проверьте, уходит ли вода из борозд|Skip watering and check that water drains from the furrows
+Nam va iliq havoda {c} bargida dogʻ paydo boʻlishi mumkin: pastki barglarni koʻzdan kechiring|В тёплую влажную погоду возможны пятна на листьях ({c}): осмотрите нижние листья|Warm, humid weather may cause leaf spots on {c}: check the lower leaves
+{c} tayoqlari va {c} toʻrlarini mahkam bogʻlang|закрепите колья ({c}) и сетки ({c})|secure the {c} stakes and {c} trellises
+Oʻsish toʻxtagan|Рост остановился|Growth has stopped
+Qor erib, suvining bir qismi tuproqqa singadi|Снег растает, и часть талой воды впитается в почву|Snow will melt and some of the water will soak into the soil
+Yomgʻirning koʻp qismi tuproqqa singadi|Большая часть дождевой воды впитается в почву|Most of the rain will soak into the soil
+Rejangiz katta, kod havolaga sigʻmaydi|Ваш план слишком большой, код не помещается в ссылку|Your plan is too large for the code to fit in a link
+Botni oching va shu kodni xabar qilib yuboring|Откройте бота и отправьте этот код сообщением|Open the bot and send this code as a message
+Ismingiz va telefon raqamingiz yuborilmaydi|Ваше имя и номер телефона не отправляются|Your name and phone number will not be sent
+Bugun maxsus ish yoʻq|Сегодня нет особых задач|No special tasks today
+Soʻnggi # haftada|За последние # нед.|Over the last # weeks
+Tuproq quruq yoki ustida qatqaloq (qattiq poʻst) bor|Почва сухая или на поверхности образовалась твёрдая корка|The soil is dry or has a hard crust on the surface
+Urugʻ juda chuqur ekilgan: chuqurlik urugʻ kattaligidan #–# barobar boʻlishi kerak|Семена посеяны слишком глубоко: глубина посева должна составлять #–# размера семени|Seeds are planted too deep: sow at a depth of #–# times the seed size
+Urugʻ eski yoki sifatsiz|Семена старые или низкого качества|Seeds are old or of poor quality
+Qator ustini har kuni yengil namlang, qatqaloqni ehtiyotlab yumshating|Ежедневно слегка увлажняйте ряд и осторожно рыхлите корку|Lightly moisten the row daily and gently loosen the crust
+Yana #–# kun kuting|Подождите ещё #–# дней|Wait another #–# days
+Chiqmasa, qayta eking|Если всходов нет, посейте заново|If nothing sprouts, sow again
+Urugʻni sinang: # ta urugʻni nam salfetkaga oʻrab, iliq joyda #–# kun saqlang|Проверьте всхожесть: заверните # семян во влажную салфетку и держите в тепле #–# дней|Test germination: wrap # seeds in a damp paper towel and keep warm for #–# days
+# tadan kami unsa, yangi urugʻ oling|если взойдёт меньше # семян, возьмите новые|if fewer than # seeds sprout, get fresh seeds
+Suv kam yoki aksincha koʻp|Слишком мало или слишком много воды|Too little or too much water
+Begona oʻt bor yoki juda zich ekilgan|Есть сорняки или растения посажены слишком густо|Weeds are present or plants are too close together
+Quyosh kam: kuniga # soatdan kam tushadi|Мало солнца: менее # ч в день|Too little sunlight: less than # hours a day
+Begona oʻtni oʻting, zich joylarni siyraklashtiring|Удалите сорняки и проредите густые посадки|Remove weeds and thin out crowded plants
+Oziqlantiring: # litr suvga #–# g ammiakli selitra yoki mol goʻngi eritmasi (#:#), tupiga #–# litr|Подкормите: на # л воды #–# г аммиачной селитры или раствор коровяка (#:#), по #–# л на растение|Feed: per # L of water, use #–# g of ammonium nitrate or diluted cow manure (#:#), #–# L per plant
+Barmoqni tuproqqa # sm tiqib koʻring: nam boʻlsin, lekin botqoq emas|Погрузите палец в почву на # см: она должна быть влажной, без застоя воды|Push your finger # cm into the soil: it should be moist but not waterlogged
+Yosh barglar sargʻayib, tomirlari yashil qolsa: temir yetishmaydi (shoʻr yoki ohakli tuproqda koʻp boʻladi)|Молодые листья желтеют, а жилки остаются зелёными: нехватка железа (часто на засолённых или известковых почвах)|Young leaves turn yellow while veins stay green: iron deficiency (common in saline or calcareous soils)
+Bargda dogʻ yoki gʻubor boʻlsa: kasallik|Пятна или налёт на листьях: заболевание|Spots or a coating on leaves: disease
+Egatda suv turib qolmasin, sugʻorishni kamaytiring|Не допускайте застоя воды в бороздах, сократите полив|Prevent standing water in furrows and reduce watering
+Azot bering (yuqoridagi meʼyorda) yoki temirli oʻgʻitni barg orqali, yorliqdagi meʼyorda seping|Внесите азот в указанной выше дозе или опрыскайте листья удобрением с железом по инструкции на этикетке|Apply nitrogen at the rate above or spray leaves with iron fertilizer at the rate on the label
+Dogʻ boʻlsa, Himoya sahifasida belgilarini solishtiring|Если есть пятна, сравните симптомы на странице «Защита»|If you see spots, compare symptoms on the Pests page
+Kechalar +#° dan sovuq|Ночью температура ниже +#°|Night temperatures are below +#°
+Suv notekis berilgan|Нерегулярный полив|Uneven watering
+Changlatadigan ari va hasharotlar kam|Мало пчёл и других насекомых-опылителей|Too few bees and other pollinating insects
+Azotli oʻgʻitni toʻxtating, fosfor va kaliy bering (superfosfat, kaliy sulfat)|Прекратите вносить азот, внесите фосфор и калий (суперфосфат, сульфат калия)|Stop applying nitrogen and add phosphorus and potassium (superphosphate, potassium sulfate)
+Ertalab sugʻoring, jaziramada soyabon toʻr torting|Поливайте утром, в жару натяните затеняющую сетку|Water in the morning and use shade netting in hot weather
+Gullash paytida ertalab tupni yengil silkiting: gul changlanadi|Во время цветения слегка встряхивайте растение утром для опыления цветков|During flowering, gently shake the plant in the morning to pollinate the flowers
+Ertalab erkak gul changini moʻyqalam bilan urgʻochi gulga (tagida kichik meva bor) surting|Утром кисточкой перенесите пыльцу с мужского цветка на женский (у основания есть маленький плод)|In the morning, use a brush to transfer pollen from a male flower to a female flower (with a tiny fruit at its base)
+Kechqurun ham soʻlik tursa: ildiz chirishi, fuzarioz yoki ildiz zararkunandasi (medvedka)|Если к вечеру растение всё ещё вянет: корневая гниль, фузариоз или вредитель корней (медведка)|If the plant is still wilted in the evening: root rot, Fusarium wilt or a root pest (mole cricket)
+Koʻp sugʻorish ham ildizni boʻgʻadi|Избыточный полив тоже лишает корни кислорода|Overwatering also deprives roots of oxygen
+Tuproqni tekshiring: quruq boʻlsa chuqur sugʻoring va somon bilan mulchalang; hoʻl boʻlsa sugʻorishni toʻxtating|Проверьте почву: если сухая, обильно полейте и замульчируйте соломой; если мокрая, прекратите полив|Check the soil: if dry, water deeply and mulch with straw; if wet, stop watering
+Kasal tupni ildizi bilan olib tashlang, joyiga kul seping|Удалите больное растение вместе с корнями и посыпьте это место золой|Remove the diseased plant with its roots and sprinkle wood ash on the spot
+Belgilarni Himoya sahifasida solishtiring|Сравните симптомы на странице «Защита»|Compare symptoms on the Pests page
+Sabablari boʻlishi mumkin|Возможные причины|Possible causes
+Nima qilish kerak|Что делать|What to do
+Rejani tomorqangizga moslash|Настройка плана под ваш огород|Adjust the plan to your garden
+Ekiningiz saytdagidan ortda boʻlsa, hisobni suring: hosil, oʻgʻit va sugʻorish sanalari shunga qarab qayta hisoblanadi|Если растения развиваются медленнее, чем указано на сайте, сдвиньте график: даты сбора урожая, подкормок и полива пересчитаются|If your crop is growing more slowly than shown on the site, shift the schedule: harvest, feeding and watering dates will be recalculated
+Ekishdan oldin|Перед посадкой|Before planting
+Soatlik prognoz bugun va ertaga uchun chiqadi|Почасовой прогноз доступен на сегодня и завтра|Hourly forecasts are available for today and tomorrow
+Bu mavsum hosili yigʻib boʻlingan|Урожай этого сезона уже собран|This season’s harvest is complete
+Keyingi mavsum uchun qatorlarga yangi ekish sanasini kiriting|Укажите новые даты посадки для рядов на следующий сезон|Enter new planting dates for the rows for next season
+Joylashuv aniqlanmoqda|Определяем местоположение|Finding your location
+Joylashuv Oʻzbekistondan tashqarida|Местоположение за пределами Узбекистана|Location is outside Uzbekistan
+Ob-havo aniq nuqtangiz uchun olinadi (eng yaqin tuman|Погода определяется для вашего точного местоположения (ближайший район|Weather data is for your exact location (nearest district
+Joylashuvni aniqlab boʻlmadi|Не удалось определить местоположение|Could not determine your location
+Avval qatorni tanlang|Сначала выберите ряд|Select a row first
+Barcha qatorlar boʻshatiladi|Все ряды будут очищены|All rows will be cleared
+«Ortga qaytarish» bilan qaytarish mumkin|Можно восстановить кнопкой «Отменить»|You can restore this by tapping “Undo”
+Maket yuklanmoqda|Загрузка макета|Loading layout
+Fayl saqlandi|Файл сохранён|File saved
+Uni boshqa telefonga oʻtkazib, «Fayldan ochish» bilan yuklang|Перенесите файл на другой телефон и выберите «Открыть из файла»|Transfer it to another phone and select “Open from file”
+Roʻyxatdan tanlang|Выберите из списка|Select from the list
+Bu fayl Bogʻbon fayli emas|Это не файл Bogʻbon|This is not a Bogʻbon file
+Sahifalarni barmoq bilan chapga yoki oʻngga surib ham almashtirish mumkin|Для переключения страниц можно также провести пальцем влево или вправо|You can also swipe left or right to switch pages
+Hisob siz kiritgan narxlar va oʻrtacha hosil boʻyicha|Расчёт основан на ваших ценах и средней урожайности|Calculated using your prices and average yield
+Yaqin # oyda ochiq yerga ekiladigan ekin topilmadi|На ближайшие # мес. не найдено культур для посадки в открытый грунт|No crops suitable for outdoor planting in the next # months
+Maslahat: qayerga nima ekish|Совет: что и где посадить|Tip: what to plant and where
+Shu rejani qoʻllash|Применить этот план|Apply this plan
+Reja qoʻyildi|План применён|Plan applied
+Ekish sanalari ekin muddatiga qarab qoʻyildi; xohlasangiz Hosil sahifasida oʻzgartiring|Даты посадки выбраны с учётом сроков для каждой культуры; их можно изменить на странице «Урожай»|Planting dates are set according to each crop’s planting season; you can change them on the Harvest page
+Kuchli yomgʻir|Сильный дождь|Heavy rain
+Eng koʻp hosil|Максимальный урожай|Highest yield
+Davom etamizmi|Продолжить|Continue
+Yoqilgan: har kuni soat # da bugungi ishlar va ertangi xavf haqida xabar keladi|Включено: каждый день в # вы будете получать уведомление о задачах на сегодня и рисках на завтра|Enabled: every day at # you’ll receive a notification about today’s tasks and tomorrow’s risks
+Ilovani haftada bir ochib turing, ob-havo yangilansin|Открывайте приложение раз в неделю для обновления прогноза погоды|Open the app once a week to update the weather forecast
+Telefon sozlamalarida Bogʻbon uchun bildirishnomaga ruxsat bering, keyin «Yoqish»ni bosing|Разрешите уведомления для Bogʻbon в настройках телефона, затем нажмите «Включить»|Allow notifications for Bogʻbon in your phone settings, then tap “Turn on”
+Internetsiz ham keladi: bugungi ishlar, sovuq, jazirama va oʻgʻit kunlari|Уведомления приходят и без интернета: задачи на сегодня, заморозки, жара и дни подкормки|Notifications work offline too: today’s tasks, frost, extreme heat and feeding days
+Bugun qulay vaqt yoʻq|Сегодня удобного времени нет|No good time today
+Bu kuni qulay vaqt yoʻq|В этот день удобного времени нет|No good time that day
+Bu kuni yomgʻir yoki shamol|В этот день дождь или ветер|Rain or wind that day
+Bugun yomgʻir yoki shamol|Сегодня дождь или ветер|Rain or wind today
+Yaqin # kunda yomgʻir yoki shamol|В ближайшие # дн. дождь или ветер|Rain or wind in the next # days
+Shu # kunda yomgʻir yoki shamol|В эти # дн. дождь или ветер|Rain or wind on these # days
+dorilashni keyinga qoldiring|отложите опрыскивание|postpone spraying
 `;
   const o = {};
   T.split('\n').forEach((l) => { const p = l.split('|'); if (p.length === 3) o[p[0]] = [p[1], p[2]]; });

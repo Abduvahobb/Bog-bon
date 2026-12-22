@@ -9,7 +9,7 @@
   let PR = {};
   try { PR = JSON.parse(localStorage.getItem('bogbon.prices') || '{}') || {}; } catch (e) { PR = {}; }
   const savePR = () => { try { localStorage.setItem('bogbon.prices', JSON.stringify(PR)); } catch (e) { } };
-  APP.prices = () => PR; APP.setPrices = p => { PR = { ...PR, ...p }; savePR(); render(); };
+  APP.prices = () => PR; APP.setPrices = p => { for (const k in p) if (p[k] !== '' && p[k] != null && isFinite(+p[k])) PR[k] = Math.max(0, +p[k]); savePR(); render(); };
   /* miqdor -> koʻrinish: g dan kg/t ga */
   const qty = (v, u) => u === 'g' ? (v >= 1000 ? nf(v / 1000, 1) + ' kg' : nf(Math.max(1, v)) + ' g') : u === 'kg' ? (v >= 1000 ? nf(v / 1000, 2) + ' t' : nf(v, v < 10 ? 1 : 0) + ' kg') : nf(v) + ' ' + u;
   /* narx birligi: kichik urugʻ grammi, qolgani kg yoki dona */
