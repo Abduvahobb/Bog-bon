@@ -18,6 +18,7 @@ import android.media.ExifInterface;
 import android.util.Base64;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
+import java.io.OutputStream;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -45,7 +46,8 @@ public class MainActivity extends Activity {
     private PermissionRequest micReq;
     private String geoOrigin;
     private ValueCallback<Uri[]> fileCb;
-    private Uri camUri, photoCam;
+    private Uri photoCam;
+    private String saveText;           // «Faylga saqlash»: joy tanlanguncha kutib turgan matn
     private volatile String photo;      // tayyor rasm (data:image/jpeg;base64,...) JS olib ketguncha
     private volatile String photoErr;
 
@@ -107,26 +109,11 @@ public class MainActivity extends Activity {
                     return true;
                 }
                 if (fileCb != null) fileCb.onReceiveValue(null);
-                fileCb = cb; camUri = null;
+                fileCb = cb;
                 Intent pick = new Intent(Intent.ACTION_GET_CONTENT);
                 pick.addCategory(Intent.CATEGORY_OPENABLE);
-                pick.setType("image/*");
-                Intent chooser = Intent.createChooser(pick, "Rasm");
-                try {
-                    ContentValues cv = new ContentValues();
-                    cv.put(MediaStore.Images.Media.DISPLAY_NAME, "bogbon_" + System.currentTimeMillis() + ".jpg");
-                    cv.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
-                    if (Build.VERSION.SDK_INT >= 29) {
-                        camUri = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, cv);
-                    }
-                    if (camUri != null) {
-                        Intent cam = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
-                        cam.putExtra(MediaStore.EXTRA_OUTPUT, camUri);
-                        cam.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                        if (cam.resolveActivity(getPackageManager()) != null) chooser.putExtra(Intent.EXTRA_INITIAL_INTENTS, new Intent[]{cam});
-                        else camUri = null;
-                    }
-                } catch (Exception e) { camUri = null; }
+                pick.setType("*/*");      // «Fayldan ochish»: .json turini hamma telefon tanimaydi
+                Intent chooser = Intent.createChooser(pick, "Bogʻbon fayli");
                 try { startActivityForResult(chooser, 8); }
                 catch (Exception e) { fileCb = null; return false; }
                 return true;
@@ -169,10 +156,7 @@ public class MainActivity extends Activity {
         if (code == 8 && fileCb != null) {
             Uri[] r = null;
             if (res == RESULT_OK) {
-                if (data != null && data.getData() != null) { r = new Uri[]{data.getData()}; dropCam(camUri, data.getData()); }
-                else if (camUri != null) r = new Uri[]{camUri};
-            } else if (camUri != null) {
-                try { getContentResolver().delete(camUri, null, null); } catch (Exception e) { }
+                if (data != null && data.getData() != null) r = new Uri[]{data.getData()};
             }
             fileCb.onReceiveValue(r);
             fileCb = null;
@@ -191,7 +175,21 @@ public class MainActivity extends Activity {
                 catch (Throwable e) { photo = null; photoErr = "Rasmni ochib boʻlmadi. Boshqa rasm tanlang yoki qayta suratga oling."; }
                 runOnUiThread(new Runnable() { public void run() { web.evaluateJavascript("window.bogbonPhoto&&bogbonPhoto()", null); }});
             }}).start();
+        } else if (code == 12) {
+            final String t = saveText; saveText = null;
+            if (res != RESULT_OK || data == null || data.getData() == null) { saved(-1); return; }
+            final Uri u = data.getData();
+            new Thread(new Runnable() { public void run() {
+                int ok = 0;
+                if (t != null) try (OutputStream o = getContentResolver().openOutputStream(u)) { o.write(t.getBytes("UTF-8")); o.flush(); ok = 1; } catch (Exception e) { ok = 0; }
+                saved(ok);
+            }}).start();
         } else super.onActivityResult(code, res, data);
+    }
+
+    /* saqlash natijasi: 1 saqlandi, 0 xato, -1 bekor qilindi */
+    private void saved(final int ok) {
+        runOnUiThread(new Runnable() { public void run() { web.evaluateJavascript("window.bogbonSaved&&bogbonSaved(" + ok + ")", null); }});
     }
 
     /* foydalanilmagan boʻsh kamera yozuvini galereyadan oʻchirish */
@@ -290,6 +288,7 @@ public class MainActivity extends Activity {
                 JSONObject all = new JSONObject(p.getString("days", "{}"));
                 JSONObject d = all.optJSONObject(key);
                 if (d != null) { title = d.optString("t"); body = d.optString("b"); }
+                else if (all.optJSONObject("_old") != null) { title = all.optJSONObject("_old").optString("t"); body = all.optJSONObject("_old").optString("b"); }
                 else if (all.length() > 0) {
                     title = "Bogʻbon: bugungi ishlarni koʻring";
                     body = "Rejaga oid maʼlumot eskirdi. Ilovani oching: ob-havo va ish rejasi yangilanadi.";
@@ -337,6 +336,17 @@ public class MainActivity extends Activity {
                     prefs(MainActivity.this).edit().putBoolean("on", true).putBoolean("denied", false).apply();
                     schedule(MainActivity.this);
                 }
+            }});
+        }
+        @JavascriptInterface
+        public void saveFile(final String name, final String text) {
+            runOnUiThread(new Runnable() { public void run() {
+                Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                i.addCategory(Intent.CATEGORY_OPENABLE);
+                i.setType("application/json");
+                i.putExtra(Intent.EXTRA_TITLE, name);
+                saveText = text;
+                try { startActivityForResult(i, 12); } catch (Exception e) { saveText = null; saved(0); }
             }});
         }
         @JavascriptInterface
