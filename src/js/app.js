@@ -61,7 +61,15 @@ const fix=()=>{S.n=clamp(Math.round(+S.n)||6,1,12);S.len=clamp(Math.round(+S.len
  S.rows=Array.from({length:S.n},(_,i)=>CROPS[S.rows[i]]?S.rows[i]:'');
  const c0=Array.isArray(S.cnt)?S.cnt:[];S.cnt=S.rows.map((_,i)=>clamp(Math.round(+c0[i])||1,1,1200));
  const pd0=Array.isArray(S.pd)?S.pd:[];S.pd=S.rows.map((k,i)=>k?(pd0[i]!=null&&isFinite(+pd0[i])?+pd0[i]:AGRO.defaultPd(k,CROPS[k],TODAY)):null);
- if(!cityById(S.city))S.city='tas';S.last=clamp(Math.round(+S.last)||0,0,14)};
+ if(!cityById(S.city))S.city='tas';
+ /* oxirgi sugʻorish SANA sifatida saqlanadi (har qatorga alohida): «N kun oldin» soni kunlar oʻtishi bilan eskirib qolmaydi */
+ if(S.demo){S.last=4;S.wd=null}
+ const w0=Array.isArray(S.wd)?S.wd:[],lw=TODAY-clamp(Math.round(+S.last)||0,0,14);
+ S.wd=S.rows.map((_,i)=>w0[i]!=null&&isFinite(+w0[i])?Math.min(Math.round(+w0[i]),TODAY):lw);
+ S.last=clamp(TODAY-Math.max(...S.wd),0,14);
+ S.done=(Array.isArray(S.done)?S.done:[]).filter(x=>x&&typeof x.k==='string'&&TODAY-x.dn<=14);
+ S.log=(Array.isArray(S.log)?S.log:[]).filter(x=>x&&isFinite(+x.dn)).slice(-5000);
+ if(S.oc){const o={};for(const k of ['suv','ish','ijara','boshqa'])if(S.oc[k]!=null&&isFinite(+S.oc[k]))o[k]=Math.max(0,+S.oc[k]);S.oc=o}};
 fix();
 /* oʻlchamlar: boʻlak maydoni, jami egat, birlik nomi */
 const AR=i=>S.len*S.ew*(S.cnt[i]||1),EG=()=>S.cnt.reduce((a,b)=>a+b,0),AREA=()=>S.len*S.ew*EG();
@@ -74,15 +82,25 @@ const b36=(v,w)=>Math.round(v).toString(36).padStart(w,'0');
 const encodePlan=()=>{const rw=S.rows.map(k=>k?(KEYS.indexOf(k)+1).toString(36):'0').join(''),dt=S.rows.map((k,i)=>AGRO.encD(k?S.pd[i]:TODAY)).join('');
  if(S.len>=3&&S.len<=20&&Math.abs(S.ew-.7)<.001&&S.cnt.every(c=>c===1))return S.city+'-'+S.len.toString(36)+S.last.toString(36)+'-'+rw+'-'+dt;
  return S.city+'-z'+b36(Math.min(S.len,1295),2)+S.last.toString(36)+b36(S.ew*20,1)+'-'+rw+'-'+dt+'-'+S.cnt.map(c=>b36(Math.min(c,1295),2)).join('')};
-let fromLink=false;
+let fromLink=false,linkMsg='';
+const mk=p=>({...JSON.parse(JSON.stringify(DEMO)),demo:false,...p});
+/* botdan kelgan reja: shu reja bor boʻlsa oʻsha dala ochiladi, boʻlmasa yangi dala qoʻshiladi. Mavjud reja oʻchmaydi */
+function adopt(N){const sig=()=>JSON.stringify([S.city,S.len,S.ew,S.rows,S.pd,S.cnt]),cur=S;
+ S=N;fix();N=S;const want=sig();
+ for(const f of FL.list){let q=null;if(f.id===FL.cur)q=cur;else try{q=JSON.parse(localStorage.getItem(fKey(f.id))||'null')}catch(e){}
+  if(!q||!Array.isArray(q.rows)||q.demo)continue;S=mk(q);fix();
+  if(sig()===want){const nl=Math.max(...N.wd);if(nl>Math.max(...S.wd))S.wd=S.wd.map(()=>nl);fix();FL.cur=f.id;return}}
+ S=N;if(cur.demo||!cur.rows.some(Boolean)&&!(cur.log&&cur.log.length))return;
+ const id='f'+Date.now().toString(36);FL.list.push({id,name:'Botdagi reja'});FL.cur=id;
+ linkMsg='<b>Botdagi reja yangi dala boʻlib qoʻshildi.</b> Oldingi rejangiz «Mening dalalarim» roʻyxatida turibdi.'}
 try{const q=new URLSearchParams(location.search).get('p'),z=q&&/^([a-z0-9_]+)-z([0-9a-z]{2})([0-9a-z])([0-9a-z])-([0-9a-z]{1,12})-([0-9a-z]{2,24})-([0-9a-z]{2,24})$/.exec(q);
- if(z&&cityById(z[1])){const n=z[5].length;S={...S,demo:false,city:z[1],len:parseInt(z[2],36),last:parseInt(z[3],36),ew:parseInt(z[4],36)/20,n,
+ if(z&&cityById(z[1])){const n=z[5].length;adopt(mk({city:z[1],len:parseInt(z[2],36),last:parseInt(z[3],36),ew:parseInt(z[4],36)/20,n,
   rows:[...z[5]].map(ch=>{const i=parseInt(ch,36);return i>0&&i<=KEYS.length?KEYS[i-1]:''}),pd:[...z[5]].map((_,i)=>AGRO.decD(z[6].substr(i*2,2),TODAY)),
-  cnt:[...z[5]].map((_,i)=>parseInt(z[7].substr(i*2,2),36))};fix();fromLink=true;history.replaceState(null,'',location.pathname+location.hash)}
+  cnt:[...z[5]].map((_,i)=>parseInt(z[7].substr(i*2,2),36))}));fromLink=true;history.replaceState(null,'',location.pathname+location.hash)}
  const m=!z&&q&&/^([a-z0-9_]+)-([0-9a-z])([0-9a-z])-([0-9a-z]{1,12})(?:-([0-9a-z]{2,24}))?$/.exec(q);
- if(m&&cityById(m[1])){S={...S,demo:false,city:m[1],len:parseInt(m[2],36),last:parseInt(m[3],36),
+ if(m&&cityById(m[1])){adopt(mk({city:m[1],len:parseInt(m[2],36),last:parseInt(m[3],36),
   rows:[...m[4]].map(ch=>{const i=parseInt(ch,36);return i>0&&i<=KEYS.length?KEYS[i-1]:''}),n:m[4].length,
-  pd:m[5]?[...m[4]].map((_,i)=>AGRO.decD(m[5].substr(i*2,2),TODAY)):[]};fix();fromLink=true;
+  pd:m[5]?[...m[4]].map((_,i)=>AGRO.decD(m[5].substr(i*2,2),TODAY)):[]}));fromLink=true;
   history.replaceState(null,'',location.pathname+location.hash)}}catch(e){}
 const save=()=>{try{const j=JSON.stringify(S);localStorage.setItem(fKey(FL.cur),j);localStorage.setItem('bogbon.v1',j);localStorage.setItem('bogbon.fields',JSON.stringify(FL))}catch(e){}};
 if(fromLink)save();
@@ -109,6 +127,7 @@ function synth(city){
  }
  return out;
 }
+const nz=v=>v===null||v===undefined?NaN:+v;
 async function fetchLive(city){
  const u='https://api.open-meteo.com/v1/forecast?latitude='+city.lat+'&longitude='+city.lon+'&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum,wind_speed_10m_max,et0_fao_evapotranspiration,precipitation_probability_max&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,precipitation,wind_speed_10m,soil_temperature_6cm&timezone=auto&past_days=92&forecast_days=16&current=temperature_2m,weather_code,wind_speed_10m,is_day&wind_speed_unit=ms';
  const ac=new AbortController(),t=setTimeout(()=>ac.abort(),15000);
@@ -119,15 +138,15 @@ async function fetchLive(city){
   const days=D.time.map((s,i)=>{const[y,m,dd]=String(s).split('-').map(Number);const code=+D.weather_code[i],sn=+D.snowfall_sum[i]||0,pr=+D.precipitation_sum[i]||0;
    const type=sn>0||[71,73,75,77,85,86].includes(code)?'snow':(code>=51&&code<=67)||(code>=80&&code<=82)||code>=95?'rain':code<=1?'sun':'cloud';
    const et=D.et0_fao_evapotranspiration?+D.et0_fao_evapotranspiration[i]:NaN,pp=D.precipitation_probability_max?+D.precipitation_probability_max[i]:NaN;
-   return{d:new Date(y,m-1,dd),tx:r1(+D.temperature_2m_max[i]),tn:r1(+D.temperature_2m_min[i]),pr:r1(pr),type,cloud:type==='sun'?.15:type==='cloud'?.7:.95,wind:r1(+D.wind_speed_10m_max[i]||0),et0:isFinite(et)&&D.et0_fao_evapotranspiration[i]!==null?et:undefined,pp:isFinite(pp)&&D.precipitation_probability_max[i]!==null?pp:undefined}});
+   return{d:new Date(y,m-1,dd),tx:r1(nz(D.temperature_2m_max[i])),tn:r1(nz(D.temperature_2m_min[i])),pr:r1(pr),type,cloud:type==='sun'?.15:type==='cloud'?.7:.95,wind:r1(+D.wind_speed_10m_max[i]||0),et0:isFinite(et)&&D.et0_fao_evapotranspiration[i]!==null?et:undefined,pp:isFinite(pp)&&D.precipitation_probability_max[i]!==null?pp:undefined}});
   /* soatlik: namlik, yogʻin ehtimoli, shamol (dorilash vaqti va kasallik xavfi uchun) */
   const Hh=j.hourly,hours=[],rhs={},sts={};
   if(Hh&&Hh.time)Hh.time.forEach((s,i)=>{const[dp,tp]=String(s).split('T'),[y,m,dd]=dp.split('-').map(Number),dn=AGRO.dnOf(y,m-1,dd),hr=parseInt(tp,10),rh=+Hh.relative_humidity_2m[i];
    if(isFinite(rh)&&Hh.relative_humidity_2m[i]!==null)(rhs[dn]=rhs[dn]||[]).push(rh);
    const st=Hh.soil_temperature_6cm?Hh.soil_temperature_6cm[i]:null;if(st!==null&&st!==undefined&&isFinite(+st))(sts[dn]=sts[dn]||[]).push(+st);
-   hours.push({dn,hr,t:+Hh.temperature_2m[i],rh,pp:+Hh.precipitation_probability[i]||0,pr:+Hh.precipitation[i]||0,w:+Hh.wind_speed_10m[i]||0})});
+   hours.push({dn,hr,t:nz(Hh.temperature_2m[i]),rh,pp:+Hh.precipitation_probability[i]||0,pr:+Hh.precipitation[i]||0,w:+Hh.wind_speed_10m[i]||0})});
   for(const f of days){const a=rhs[dnOfD(f.d)];if(a&&a.length)f.rh=a.reduce((x,y)=>x+y,0)/a.length;const b=sts[dnOfD(f.d)];if(b&&b.length>=12)f.ts=r1(b.reduce((x,y)=>x+y,0)/b.length)}
-  const hist={},fut=[];for(const f of days){if(!(isFinite(f.tx)&&isFinite(f.tn)))continue;if(+f.d<+today)hist[dnOfD(f.d)]=f;else fut.push(f)}
+  const hist={},fut=[];for(const f of days){if(!(isFinite(f.tx)&&isFinite(f.tn)))continue;if(+f.d<+today)hist[dnOfD(f.d)]=f;else if(dnOfD(f.d)===TODAY+fut.length)fut.push(f)}
   return{days:fut,now,hist,hours:hours.filter(h=>isFinite(h.t))};
  }finally{clearTimeout(t)}
 }
@@ -179,7 +198,7 @@ function plan(){
   PL[i]=V.map(f=>{const T=tlAt(i,dnOfD(f.d)),kc=AGRO.kcf(T),frozen=f.tx<=2;
    if(!kc){def=null;return{w:0,frozen,e:0,rain:0,m:null,off:OFF[T&&T.status]||'',T}}
    const e=(f.et0!==undefined?f.et0:et0(f))*c.kc*kc*((f.tx+f.tn)/2<c.tmin?.35:1),rain=f.pr*(f.type==='snow'?.6:.85);
-   if(def===null)def=Math.min(c.thr*1.9,S.last*e);
+   if(def===null)def=dnOfD(f.d)===TODAY?AGRO.deficit0(c,S.pd[i],S.wd[i],TODAY,wxAt,wxdAt,dn=>AGRO.kcf(tlAt(i,dn)),(x,dn)=>x.et0!=null?x.et0:et0({tx:x.tx,tn:x.tn,ra:RA[AGRO.dDate(dn).getUTCMonth()]})):0;
    def=Math.max(0,def+e-rain);let w=0;
    if(!frozen&&f.type!=='rain'&&f.type!=='snow'&&def>=c.thr){w=def;def=0}
    return{w,frozen,e,rain,m:clamp(Math.round(100*(1-def/(2*c.thr))),5,100),T}})});
@@ -270,7 +289,7 @@ function renderWeek(){const V=APP.V;
  document.documentElement.classList.toggle('est',!live);$('#src').innerHTML=live?(cachedAt?'<b>Oxirgi yuklangan prognoz</b> ('+(d=>fd(d)+', '+d.getHours()+':'+String(d.getMinutes()).padStart(2,'0'))(new Date(cachedAt))+'): '+esc(place())+'. Internet yoqilgach yangilanadi.':'<b>Jonli prognoz, 16 kun</b>: Open-Meteo, '+esc(place())+'. Yangilandi: '+liveAt+'.')+(cityObj().geo?' Ob-havo tomorqangiz turgan nuqta uchun.':' Bu tuman markazi ob-havosi. <b>Aniqroq boʻlishi uchun tomorqangizda turib «Joyimni aniqlash» ni bosing.</b>'):(window.BOGBON_APP?(liveTry?'<b>Prognoz yuklanmoqda…</b> '+esc(place())+'.':'<b>Internetga ulanib boʻlmadi.</b> Quyidagi kunlar haqiqiy prognoz emas: '+esc(place())+' uchun koʻp yillik oʻrtacha ob-havo. Unga qarab ish rejalamang; internet yoqilgach, haqiqiy prognoz oʻzi yuklanadi.'):'<b>Taxminiy ob-havo, haqiqiy prognoz emas</b>: '+esc(place())+' uchun koʻp yillik oʻrtacha. Jonli prognoz yuklanmadi; sahifani keyinroq yangilang.');
 }
 function renderRows(){
- $('#nval').textContent=S.n;if(document.activeElement!==$('#len'))$('#len').value=S.len;$('#ew').value=String(S.ew);$('#last').value=S.last;fillCities();
+ $('#nval').textContent=S.n;if(document.activeElement!==$('#len'))$('#len').value=S.len;$('#ew').value=String(S.ew);$('#last').value=APP.sel.size?clamp(TODAY-S.wd[[...APP.sel][0]],0,14):S.last;fillCities();
  $('#rows').innerHTML=S.rows.map((k,i)=>'<button class="rb" data-r="'+i+'" aria-pressed="'+APP.sel.has(i)+'"><small>'+(i+1)+'</small><i class="dot'+(k?'':' none')+'"'+(k?' style="background:'+CROPS[k].c+'"':'')+'></i>'+(k?CROPS[k].n:'Boʻsh')+(S.cnt[i]>1?'<em>'+S.cnt[i]+' egat</em>':'')+'</button>').join('');
  renderSize();
  for(const b of $$('.cb'))b.setAttribute('aria-disabled',!APP.sel.size);
@@ -293,9 +312,9 @@ function renderAdvice(){
   else if(st.frozen)a='Yer muzlagan, sugʻormang';
   else if(f.type==='rain')a='Yomgʻir yetarli';
   else a='Namlik '+st.m+'%, kerak emas';
-  return '<li><span class="nm">'+(i+1)+'-'+UN()+', '+c.n.toLowerCase()+'</span><span class="wd" aria-label="7 kunlik sugʻorish">'+PL[i].slice(w0s,w0s+7).map((s,jj)=>{const j=jj+w0s;return '<span class="'+(s.w>0?'w':s.frozen?'f':'')+(j===day?' cur':'')+'" title="'+esc(dname(j)+', '+fd(V[j].d))+'"></span>'}).join('')+'</span><span class="act'+(go?' go':'')+'">'+a+'<span class="mbar"><i style="width:'+(st.w>0?100:st.m||0)+'%"></i></span></span></li>'}).join('');
+  return '<li><span class="nm">'+(i+1)+'-'+UN()+', '+c.n.toLowerCase()+'</span><span class="wd" aria-label="7 kunlik sugʻorish">'+PL[i].slice(w0s,w0s+7).map((s,jj)=>{const j=jj+w0s;return '<span class="'+(s.w>0?'w':s.frozen?'f':'')+(j===day?' cur':'')+'" title="'+esc(dname(j)+', '+fd(V[j].d))+'"></span>'}).join('')+'</span><span class="act'+(go?' go':'')+'">'+a+'<span class="mbar"><i style="width:'+(st.w>0?100:st.m||0)+'%"></i></span></span>'+(day!==0?'':st.w>0?'<button type="button" class="tk" data-water="'+i+'">Sugʻordim</button>':S.wd[i]===TODAY&&!S.demo?'<span class="wok">Bugun sugʻorildi</span>':'')+'</li>'}).join('');
  const W=[],planted=[...new Set(S.rows.filter((k,i)=>k&&PL[i]&&PL[i][day].m!==null))],tm=(f.tx+f.tn)/2;
- const tender=planted.filter(k=>f.tn<CROPS[k].frost).map(k=>CROPS[k].n);
+ const tender=[...new Set(S.rows.filter((k,i)=>k&&PL[i]&&(PL[i][day].m!==null||PL[i][day].T&&PL[i][day].T.kill===dnOfD(f.d))&&f.tn<CROPS[k].frost))].map(k=>CROPS[k].n);
  if(f.type==='snow')W.push(['snow','Qor yogʻmoqda','Qor qatlami ildizni sovuqdan saqlaydi va bahorga namlik toʻplaydi. Plyonka va issiqxona ustidagi ogʻir qorni tushirib turing.']);
  if(f.tn<=0)W.push(['frost','Ayoz: '+deg(f.tn)+' gacha',tender.length?tender.join(', ')+' ochiq yerda shikastlanadi: agrotolaga oʻrang yoki issiqxonaga oling.':'Ekkanlaringiz bu sovuqqa chidaydi. Qatorlarni somon yoki chirindi bilan mulchalang.']);
  else if(tender.length)W.push(['frost','Sovuq xavfi',tender.join(', ')+' uchun '+deg(f.tn)+' past: kechasi yopib qoʻying.']);
@@ -352,8 +371,48 @@ let WORK=null;
 function workCtx(day){const f=APP.V[day],dn0=dnOfD(APP.V[0].d);
  const rows=S.rows.map((k,i)=>k?{i,k,pd:S.pd[i],len:AR(i)/AGRO.ROW_W}:null).filter(Boolean);
  const water=rows.filter(o=>APP.PL[o.i]&&APP.PL[o.i][day].w>0).map(o=>({i:o.i,k:o.k,l:APP.PL[o.i][day].w*AR(o.i)}));
- return AGRO.dayPlan({rows,unit:UN(),len:S.len,crops:CROPS,today:dn0,day,wx:wxAt,wxd:wxdAt,f,water,hours:HOURS,nowHr:new Date().getHours()})}
-APP.workCtx=workCtx;
+ const P=AGRO.dayPlan({rows,unit:UN(),len:S.len,crops:CROPS,today:dn0,day,wx:wxAt,wxd:wxdAt,f,water,hours:HOURS,nowHr:new Date().getHours()});
+ for(const t of P.tasks){t.key=t.kind+':'+t.title.replace(/, \d\d:\d\d.*$/,'');t.done=isDone(t,dn0+day);if(t.kind==='suv')t.rows=water.map(w=>w.i)}
+ P.tasks.sort((a,b)=>a.done-b.done);return P}
+/* bajarilgan ish: oʻgʻit, ekish va dorilash bir necha kun roʻyxatda turadi, shuning uchun belgi ham shuncha kun amal qiladi */
+const DONED={ogit:4,ekish:4,dori:7};
+const isDone=(t,dn)=>S.done.some(x=>x.k===t.key&&x.dn<=dn&&dn-x.dn<(DONED[t.kind]||1));
+const notDemo=()=>{if(!S.demo)return true;toast('Bu namuna tomorqa. Belgilash uchun avval oʻz tomorqangizni tuzing. <button type="button" class="tb" data-fresh>Oʻz tomorqamni tuzish</button>');return false};
+const taskBtn=t=>t.kind==='oy'?'':t.kind==='suv'?'<button type="button" class="tk" data-water="'+t.rows.join(',')+'">Sugʻordim</button>':'<button type="button" class="tk" data-done="'+esc(t.key)+'" data-kind="'+t.kind+'" aria-pressed="'+t.done+'">Bajarildi</button>';
+function markWater(rs){if(!rs.length||!notDemo())return;snap();
+ for(const i of rs){const p=APP.PL[i]&&APP.PL[i][0];S.wd[i]=TODAY;S.log.push({dn:TODAY,t:'suv',r:i,c:S.rows[i],v:p&&p.w>0?Math.round(p.w*AR(i)):0,x:''})}
+ fix();save();sfx('splash',{bus:'sfx',volume:.5});refresh(false);
+ toast('<b>Belgilandi: bugun sugʻorildi.</b> Keyingi sugʻorish shu kundan hisoblanadi. <button type="button" class="tb" data-undo>Ortga qaytarish</button>')}
+function markDone(k,kd){if(!notDemo())return;snap();const on=S.done.some(x=>x.k===k&&TODAY-x.dn<(DONED[kd]||1));
+ if(on){S.done=S.done.filter(x=>x.k!==k);S.log=S.log.filter(x=>!(x.k===k&&TODAY-x.dn<(DONED[kd]||1)))}
+ else{S.done.push({k,dn:TODAY});S.log.push({dn:TODAY,t:LT[kd]?kd:'izoh',x:k.slice(k.indexOf(':')+1),k})}
+ save();sfx('tick');refresh(false)}
+document.addEventListener('click',e=>{const w=e.target.closest('[data-water]');if(w){markWater(w.dataset.water.split(',').map(Number).filter(i=>S.rows[i]));return}
+ const d=e.target.closest('[data-done]');if(d)markDone(d.dataset.done,d.dataset.kind)});
+const LT={suv:'Sugʻorish',ogit:'Oʻgʻit',dori:'Dorilash',hosil:'Hosil',ekish:'Ekish',xarajat:'Xarajat',daromad:'Daromad',izoh:'Izoh'},LU={suv:'litr',hosil:'kg',xarajat:'soʻm',daromad:'soʻm'};
+let logAll=false;
+function logUnit(){const u=LU[$('#ltype').value];$('#lvalf').hidden=!u;$('#lunit').textContent=u||''}
+function renderLog(){const sel=$('#lrow'),v=sel.value;
+ sel.innerHTML='<option value="">Butun dala</option>'+S.rows.map((k,i)=>k?'<option value="'+i+'">'+(i+1)+'-'+UN()+', '+CROPS[k].n.toLowerCase()+'</option>':'').join('');sel.value=v;if(sel.selectedIndex<0)sel.value='';
+ const y=today.getFullYear(),Y=S.log.filter(x=>AGRO.dDate(x.dn).getUTCFullYear()===y),sum=t=>Y.reduce((a,x)=>a+(x.t===t?+x.v||0:0),0),wd=new Set(Y.filter(x=>x.t==='suv').map(x=>x.dn)).size;
+ const inc=sum('daromad'),exp=sum('xarajat');
+ $('#lsum').innerHTML=[['Sugʻorilgan kunlar',nf(wd)],['Yigʻilgan hosil',nf(sum('hosil'),1)+' kg'],['Xarajat',nf(exp)+' soʻm'],['Daromad',nf(inc)+' soʻm'],['Farqi',(inc<exp?'−':'')+nf(Math.abs(inc-exp))+' soʻm']].map(([a,b])=>'<div><span>'+a+'</span><b>'+b+'</b></div>').join('');
+ const L=S.log.map((x,j)=>({x,j})).sort((a,b)=>b.x.dn-a.x.dn||b.j-a.j),N=logAll?L.length:12;
+ $('#llist').innerHTML=L.length?L.slice(0,N).map(({x,j})=>{const c=CROPS[x.c],u=LU[x.t];
+  return '<li><time>'+AGRO.fd(+x.dn)+'</time><div><b>'+(LT[x.t]||LT.izoh)+(+x.v&&u?': '+nf(+x.v,x.t==='hosil'?1:0)+' '+u:'')+'</b>'+(c?'<span>'+(+x.r+1)+'-'+UN()+', '+c.n.toLowerCase()+'</span>':'')+(x.x?'<p>'+esc(x.x)+'</p>':'')+'</div><button type="button" class="lx" data-ldel="'+j+'" aria-label="Yozuvni oʻchirish">×</button></li>'}).join('')+
+  (L.length>N?'<li class="lm"><button type="button" class="tb" data-lall>Hammasini koʻrsatish</button></li>':''):'<li class="lm"><p class="empty">Hali yozuv yoʻq. «Sugʻordim» yoki «Bajarildi» bosilganda bu yerga oʻzi yoziladi.</p></li>'}
+$('#ltype').innerHTML=['hosil','xarajat','daromad','suv','ogit','dori','ekish','izoh'].map(k=>'<option value="'+k+'">'+LT[k]+'</option>').join('');
+$('#ltype').onchange=logUnit;logUnit();$('#ldate').value=isoDn(TODAY);$('#ldate').max=isoDn(TODAY);
+$('#lform').onsubmit=e=>{e.preventDefault();if(!notDemo())return;const t=$('#ltype').value,v=LU[t]?parseFloat($('#lval').value.replace(',','.')):0,x=$('#ltext').value.trim().slice(0,300),r=$('#lrow').value,dv=Date.parse($('#ldate').value);
+ if(LU[t]&&t!=='suv'&&!(v>0)){toast('Miqdorini kiriting.');$('#lval').focus();return}
+ if(!LU[t]&&!x){toast('Izoh yozing.');$('#ltext').focus();return}
+ const dn=isFinite(dv)?Math.min(TODAY,Math.round(dv/864e5)):TODAY;snap();const o={dn,t,v:v>0?v:0,x};
+ if(r!==''){o.r=+r;o.c=S.rows[+r]}
+ if(t==='suv')S.rows.forEach((k,i)=>{if(k&&(r===''||+r===i))S.wd[i]=Math.max(S.wd[i],dn)});
+ S.log.push(o);fix();save();$('#lval').value='';$('#ltext').value='';$('#lrow').value='';refresh(false);toast('Kundalikka yozildi. <button type="button" class="tb" data-undo>Ortga qaytarish</button>')};
+$('#llist').onclick=e=>{if(e.target.closest('[data-lall]')){logAll=true;renderLog();return}const b=e.target.closest('[data-ldel]');if(!b)return;
+ snap();const x=S.log.splice(+b.dataset.ldel,1)[0];if(x&&x.k)S.done=S.done.filter(q=>!(q.k===x.k&&q.dn===x.dn));save();refresh(false);toast('Yozuv oʻchirildi. <button type="button" class="tb" data-undo>Ortga qaytarish</button>')};
+APP.workCtx=workCtx;APP.isLive=()=>live;
 function upcoming(dn){const out=[],y=today.getFullYear();
  for(const k of KEYS)for(const w of CROPS[k].win){const m=Math.floor(w[0]);let d=new Date(y,m,1+Math.round((w[0]-m)*30));if(d<today)d=new Date(y+1,m,d.getDate());
   const dd=Math.round((d-today)/864e5);if(dd<=120)out.push([dd,fd(d)+': '+CROPS[k].n.toLowerCase()+(/urugʻ/i.test(w[2])?' urugʻini koʻchatga sepish':' ekish boshlanadi ('+w[2].toLowerCase()+')')])}
@@ -362,7 +421,7 @@ function renderWork(){
  const day=APP.day,f=APP.V[day],dn=dnOfD(f.d),P=workCtx(day);WORK=P;
  $('#wtitle').textContent=(day===0?'Bugun':day===1?'Ertaga':WD[f.d.getDay()])+', '+fd(f.d)+': nima qilish kerak';
  $('#wlead').textContent=place()+', '+deg(f.tn)+'…'+deg(f.tx)+', '+tlabel[f.type]+(f.pp!==undefined?', yogʻin ehtimoli '+Math.round(f.pp)+'%':'')+(f.rh?', namlik '+Math.round(f.rh)+'%':'')+'. Ish rejasi qatorlarning ekilgan sanasi, oʻsish bosqichi va ob-havoga qarab tuziladi; Telegram bot har kuni soat 6 da xuddi shu rejani yuboradi.';
- $('#tasks').innerHTML=P.tasks.map(t=>'<li class="k-'+t.kind+'"><time>'+esc(t.t||'Kun davomida')+'</time><span class="ti">'+tico(t.kind)+'</span><div><b>'+esc(t.title)+'</b><p>'+esc(t.text)+'</p></div></li>').join('');
+ $('#tasks').innerHTML=P.tasks.map(t=>'<li class="k-'+t.kind+(t.done?' ok':'')+'"><time>'+esc(t.t||'Kun davomida')+'</time><span class="ti">'+tico(t.kind)+'</span><div><b>'+esc(t.title)+'</b><p>'+esc(t.text)+'</p>'+(day===0?taskBtn(t):'')+'</div></li>').join('');
  if(P.tasks.length<3){const nx=upcoming(dn);if(nx.length)$('#tasks').innerHTML+='<li class="k-ekish up"><time>Yaqinda</time><span class="ti">'+tico('ekish')+'</span><div><b>Keyingi ekish ishlari</b><p>'+nx.map(x=>esc(x)).join('<br>')+'</p></div></li>'}
  renderHours(day);
  $('#rowcards').innerHTML=P.infos.length?P.infos.map(({r,I})=>rowCard(r,I,dn)).join(''):'<p class="empty">Tomorqada qatorlarga ekin qoʻying: har bir qator uchun oʻsish bosqichi, hosil vaqti va oʻgʻit jadvali shu yerda chiqadi.</p>';
@@ -371,7 +430,7 @@ function renderWork(){
 /* Bugun sahifasi: qisqa xulosa, batafsili boshqa sahifalarda */
 function renderSum(P){const dn=TODAY,f=APP.V[0];
  const tl=P.tasks.slice(0,4);
- $('#stasks').innerHTML=(tl.length?tl.map(t=>'<li class="k-'+t.kind+'"><time>'+esc(t.t||'Kun davomida')+'</time><span class="ti">'+tico(t.kind)+'</span><div><b>'+esc(t.title)+'</b></div></li>').join(''):'<li><span></span><span class="ti">'+tico('oy')+'</span><div><b>Bugun maxsus ish yoʻq</b></div></li>')+
+ $('#stasks').innerHTML=(tl.length?tl.map(t=>'<li class="k-'+t.kind+(t.done?' ok':'')+'"><time>'+esc(t.t||'Kun davomida')+'</time><span class="ti">'+tico(t.kind)+'</span><div><b>'+esc(t.title)+'</b>'+taskBtn(t)+'</div></li>').join(''):'<li><span></span><span class="ti">'+tico('oy')+'</span><div><b>Bugun maxsus ish yoʻq</b></div></li>')+
   '<li style="display:block;padding:0"><a class="more" href="#ishlar">'+(P.tasks.length>tl.length?'Yana '+(P.tasks.length-tl.length)+' ta ish va batafsil tushuntirish':'Batafsil ish rejasi va soatlik prognoz')+'</a></li>';
  const wr=S.rows.map((k,i)=>k&&APP.PL[i]&&APP.PL[i][0].w>0?i+1:0).filter(Boolean);
  const inf=P.infos,hv=inf.filter(o=>o.I.T.status==='hosil'),fut=inf.filter(o=>o.I.T.first&&o.I.T.first>dn).sort((a,b)=>a.I.T.first-b.I.T.first);
@@ -438,8 +497,8 @@ function renderHours(day){const el=$('#hours');
  if(!HOURS||day>1){el.innerHTML='<p class="empty">'+(HOURS?'Soatlik prognoz bugun va ertaga uchun chiqadi.':'Soatlik prognoz jonli ob-havo yuklanganda chiqadi.')+'</p>';return}
  const dn=dnOfD(APP.V[day].d),nh=day===0?new Date().getHours():0,H=HOURS;
  const idx=H.map((h,i)=>i).filter(i=>H[i].dn===dn&&H[i].hr>=nh);
- const sw=AGRO.sprayWindow(H,dnOfD(APP.V[0].d),day===0?nh:0);
- el.innerHTML='<p class="hl"><b>Dorilash uchun qulay soatlar</b> belgilangan: yomgʻirsiz, shamol 4 m/s dan past, +8…+28°. '+(sw&&!sw.none?'Eng yaqini: '+(sw.dn===dn?'':sw.dn===dn+1?'ertaga ':AGRO.fd(sw.dn)+' ')+AGRO.hh(sw.h1)+'–'+AGRO.hh(sw.h2)+'.':'Yaqin 2 kunda qulay vaqt yoʻq.')+'</p><div class="scroll"><ol class="hrs">'+
+ const sw=AGRO.sprayWindow(H,dn,day===0?nh:0);
+ el.innerHTML='<p class="hl"><b>Dorilash uchun qulay soatlar</b> belgilangan: yomgʻirsiz, shamol 4 m/s dan past, +8…+28°. '+(sw&&!sw.none?'Eng yaqini: '+(sw.dn===dn?'':sw.dn===TODAY+1?'ertaga ':AGRO.fd(sw.dn)+' ')+AGRO.hh(sw.h1)+'–'+AGRO.hh(sw.h2)+'.':'Yaqin 2 kunda qulay vaqt yoʻq.')+'</p><div class="scroll"><ol class="hrs">'+
   idx.map(i=>{const h=H[i],ok=AGRO.sprayOk(H,i);return '<li'+(ok?' class="ok"':'')+'><time>'+AGRO.hh(h.hr)+'</time><b>'+deg(h.t)+'</b><span class="pp" title="Yogʻin ehtimoli">'+Math.round(h.pp)+'%</span><span>'+r1(h.w)+' m/s</span>'+(ok?'<small>qulay</small>':'')+'</li>'}).join('')+'</ol></div>';
 }
 function renderHarvest(infos,dn){const el=$('#hchart');
@@ -501,7 +560,7 @@ let lastKind='';
 function refresh(build,growRows){
  document.documentElement.classList.toggle('isdemo',!!S.demo);
  APP.V=FC;
- plan();renderWeek();renderRows();renderAdvice();renderWork();renderCal();if(APP.renderCalc)APP.renderCalc();
+ plan();renderWeek();renderRows();renderAdvice();renderWork();renderLog();renderCal();if(APP.renderCalc)APP.renderCalc();
  const f=APP.V[APP.day];paintSky();setPrecip(APP.mode==='now'&&APP.day===0&&NOW&&f.type!==NOW.type?{...f,type:NOW.type}:f);
  const k=kind(f);if(k!==lastKind){lastKind=k;ambience()}
  if(APP.G){if(build)APP.G.build();APP.G.setDay();if(growRows)APP.G.grow(growRows)}
@@ -521,7 +580,7 @@ function seasonNote(k){const c=CROPS[k],m=mposOf(today),ow=c.win.filter(w=>!/uru
 $('#crops').onclick=e=>{const b=e.target.closest('.cb');if(!b)return;if(!APP.sel.size){lastMsg='';$('#status').innerHTML='<b>Avval qatorni tanlang:</b> yuqoridagi roʻyxatdan qator raqamini bosing.';$('#rows').classList.remove('nudge');void $('#rows').offsetWidth;$('#rows').classList.add('nudge');return}snap();const rs=[...APP.sel];const pv=$('#pdate').value,pdn=pv?Math.round(Date.parse(pv)/864e5):null;for(const i of rs){S.rows[i]=b.dataset.c;S.pd[i]=b.dataset.c?(pdn!=null&&isFinite(pdn)?pdn:AGRO.defaultPd(b.dataset.c,CROPS[b.dataset.c],TODAY)):null}const ck=b.dataset.c;lastMsg=ck?'<b>'+rs.sort((a,b)=>a-b).map(i=>i+1).join(', ')+'-'+UN()+'ga '+CROPS[ck].n.toLowerCase()+' qoʻyildi</b>, ekilgan sana '+AGRO.fd(S.pd[rs[0]])+'.'+esc(seasonNote(ck))+' Xato boʻlsa, «Ortga qaytarish» ni bosing.':'<b>'+rs.map(i=>i+1).join(', ')+'-'+UN()+' boʻshatildi.</b>';APP.sel.clear();save();sfx('plant',{bus:'sfx'});refresh(true,rs)};
 const selBy=fn=>{APP.sel=new Set(S.rows.map((_,i)=>i).filter(fn));sfx('tick');renderRows();if(APP.G)APP.G.setDay()};
 $('#sAll').onclick=()=>selBy(()=>true);$('#sOdd').onclick=()=>selBy(i=>i%2===0);$('#sEven').onclick=()=>selBy(i=>i%2===1);$('#sNone').onclick=()=>selBy(()=>false);
-$('#undo').onclick=()=>{if(!undo.length)return;S=JSON.parse(undo.pop());fix();APP.sel.clear();save();refresh(true)};
+$('#undo').onclick=()=>{if(!undo.length)return;S={...JSON.parse(undo.pop()),city:S.city};fix();APP.sel.clear();save();refresh(true)};
 $('#demo').onclick=()=>{if(!S.demo&&S.rows.some(Boolean)&&!confirm('Hozirgi rejangiz namuna bilan almashtiriladi. «Ortga qaytarish» bilan qaytarish mumkin. Davom etamizmi?'))return;snap();S={...JSON.parse(JSON.stringify(DEMO)),city:S.city};fix();APP.sel.clear();lastMsg='<b>Namuna reja qoʻyildi.</b>';save();refresh(true,S.rows.map((_,i)=>i))};
 function fresh(){snap();S.rows=S.rows.map(()=>'');S.pd=S.rows.map(()=>null);S.demo=false;fix();APP.sel=new Set([0]);lastMsg='';save();refresh(true);
  if(APP.page!=='tomorqa')location.hash='tomorqa';setTimeout(()=>{const r=$('#rows');if(r)r.scrollIntoView({block:'center'})},60)}
@@ -536,7 +595,7 @@ $('#nminus').onclick=()=>setN(S.n-1);$('#nplus').onclick=()=>setN(S.n+1);
 /* dala oʻlchami: egat uzunligi, eni yoki maydon -> egatlar soni; boʻlaklarga taqsimlash */
 function dist(E,n,w){const W=w.reduce((a,b)=>a+b,0)||n,out=w.map(x=>Math.max(1,Math.floor(E*x/W)));let d=E-out.reduce((a,b)=>a+b,0);
  for(let k=0;d!==0&&k<5000;k++){const j=k%n;if(d>0){out[j]++;d--}else if(out[j]>1){out[j]--;d++}}return out}
-function setEgats(E){E=clamp(Math.round(E),1,3000);if(E===EG())return;snap();
+function setEgats(E,ns){E=clamp(Math.round(E),1,3000);if(E===EG())return;if(!ns)snap();
  if(S.cnt.every(c=>c===1)&&E<=12){const n=E;S.n=n;S.rows.length=Math.min(S.rows.length,n);S.pd.length=Math.min(S.pd.length,n);S.cnt=Array(n).fill(1)}
  else{const n=Math.min(S.n,E);S.n=n;S.rows.length=n;S.pd.length=n;S.cnt=dist(E,n,S.cnt.slice(0,n))}
  fix();APP.sel=new Set([...APP.sel].filter(i=>i<S.n));save();refresh(true)}
@@ -551,12 +610,12 @@ numIn($('#len'),v=>{snap();S.len=v;fix();save();refresh(true)});
 numIn($('#wid'),v=>setEgats(v/S.ew));
 numIn($('#area'),v=>{const m2=v*($('#aunit').value==='ga'?10000:100);setEgats(m2/S.len/S.ew)});
 $('#aunit').onchange=()=>renderSize();
-$('#ew').onchange=e=>{const W=EG()*S.ew;S.ew=+e.target.value;fix();setEgats(W/S.ew);save();refresh(true)};
+$('#ew').onchange=e=>{const W=EG()*S.ew;snap();S.ew=+e.target.value;fix();setEgats(W/S.ew,true);save();refresh(true)};
 const setCnt=d=>{const i=[...APP.sel][0];if(i==null)return;snap();S.cnt[i]=clamp(S.cnt[i]+d,1,1200);fix();save();refresh(true)};
 $('#cntm').onclick=()=>setCnt(-1);$('#cntp').onclick=()=>setCnt(1);
 $('#cntm').oncontextmenu=$('#cntp').oncontextmenu=e=>e.preventDefault();
 $('#cntv').onclick=()=>{const i=[...APP.sel][0];const v=prompt((i+1)+'-'+UN()+'dagi egatlar soni:',S.cnt[i]);const n=parseInt(v,10);if(n>0){snap();S.cnt[i]=clamp(n,1,1200);fix();save();refresh(true)}};
-$('#last').onchange=e=>{S.last=+e.target.value;save();refresh(false)};
+$('#last').onchange=e=>{const v=TODAY-(+e.target.value);snap();for(const i of APP.sel.size?APP.sel:S.rows.keys())S.wd[i]=v;fix();save();refresh(false)};
 $('#week').onclick=e=>{const b=e.target.closest('.day');if(!b)return;APP.day=+b.dataset.d;APP.mode=APP.day===0?'now':'day';APP.pick='';$('#wnote').textContent='';sfx('tick');refresh(true);showDay()};
 function toStage(){const st=$('#a-tool').getBoundingClientRect(),f=$('.finder').getBoundingClientRect();
  if(f.top<0||st.bottom>innerHeight-90)scrollTo({top:scrollY+f.top-12,behavior:RM.matches?'auto':'smooth'})}
@@ -577,10 +636,12 @@ $('#chips').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=
  sfx('tick');refresh(true);showDay();toStage()};
 /* oxirgi haqiqiy prognoz telefonda saqlanadi: internet sekin yoki yoʻq boʻlsa, oʻrtacha emas, shu ishlatiladi */
 const wxKey=id=>'bogbon.wx.'+id;let cachedAt=0;
-function saveWx(c,r){try{const t0=dnOfD(new Date())-1;localStorage.setItem(wxKey(c.id),JSON.stringify({at:Date.now(),days:r.days,now:r.now,hours:(r.hours||[]).filter(h=>h.dn>=t0)}))}catch(e){}}
+function saveWx(c,r){try{const t0=dnOfD(new Date())-1;const hist={};for(const k in r.hist){const f=r.hist[k];hist[k]={tx:f.tx,tn:f.tn,pr:f.pr,type:f.type,et0:f.et0,rh:f.rh,wind:f.wind}}
+ for(const k of Object.keys(localStorage))if(k.startsWith('bogbon.wx.')&&k!==wxKey(c.id)){let at=0;try{at=JSON.parse(localStorage.getItem(k)).at}catch(e){}if(!(Date.now()-at<4*864e5))localStorage.removeItem(k)}
+ localStorage.setItem(wxKey(c.id),JSON.stringify({at:Date.now(),days:r.days,hist,now:r.now,hours:(r.hours||[]).filter(h=>h.dn>=t0)}))}catch(e){}}
 function loadWx(c){try{const o=JSON.parse(localStorage.getItem(wxKey(c.id))||'null');if(!o||Date.now()-o.at>4*864e5)return null;
- const today=new Date();today.setHours(0,0,0,0);const days=o.days.map(f=>Object.assign({},f,{d:new Date(f.d)})).filter(f=>+f.d>=+today);
- if(days.length<5)return null;return{days,now:null,hist:{},hours:o.hours,at:o.at}}catch(e){return null}}
+ const today=new Date();today.setHours(0,0,0,0);const all=o.days.map(f=>Object.assign({},f,{d:new Date(f.d)})),days=all.filter(f=>+f.d>=+today),hist=o.hist||{};for(const f of all)if(+f.d<+today)hist[dnOfD(f.d)]=f;
+ if(days.length<5)return null;return{days,now:null,hist,hours:o.hours,at:o.at}}catch(e){return null}}
 async function getLive(c){liveTry=true;
  for(let k=0;k<3;k++){try{const r=await fetchLive(c),l=r.days;
   if(l.length>=7&&l.every(f=>isFinite(f.tx)&&isFinite(f.tn))){liveTry=false;cachedAt=0;saveWx(c,r);return r}}catch(e){}
@@ -589,7 +650,8 @@ async function getLive(c){liveTry=true;
 function applyLive(r){const keep=FC[APP.day]&&FC[APP.day].d;FC=r.days;HIST=r.hist||{};HOURS=r.hours&&r.hours.length?r.hours:null;NOW=r.now||nowSynth(FC[0]);live=true;liveAt=hhmm();
  if(keep){const i=FC.findIndex(f=>+f.d===+keep);APP.day=i<0?0:i}refresh(true)}
 async function loadCity(){
- const c=cityObj();FC=synth(c);HIST={};HOURS=null;NOW=nowSynth(FC[0]);live=false;liveTry=true;APP.mode='now';APP.day=0;APP.pick='';$('#wnote').textContent='';refresh(true);
+ const c=cityObj();FC=synth(c);HIST={};HOURS=null;NOW=nowSynth(FC[0]);live=false;liveTry=true;APP.mode='now';APP.day=0;APP.pick='';$('#wnote').textContent='';
+ const o=loadWx(c);if(o){cachedAt=o.at;applyLive(o)}else refresh(true);
  const r=await getLive(c);if(S.city!==c.id)return;if(r)applyLive(r);else refresh(false);
 }
 /* jonli prognozni yangilab turish: har 30 daqiqada va ilova qayta ochilganda */
@@ -607,17 +669,17 @@ APP.loadFailed=()=>{const l=$('#load');if(l){l.style.opacity=1;l.textContent='3D
 /* ---------- sahifalar: hash router, pastki menyu, surish ---------- */
 /* ---------- dalalar: almashtirish, yangi, nom, o'chirish, fayl ---------- */
 function renderFields(){const el=$('#fsel');if(!el)return;el.innerHTML=FL.list.map(f=>'<option value="'+f.id+'"'+(f.id===FL.cur?' selected':'')+'>'+esc(f.name)+'</option>').join('');$('#fdel').disabled=FL.list.length<2}
-function loadField(id){save();FL.cur=id;let s0=null;try{s0=JSON.parse(localStorage.getItem(fKey(id))||'null')}catch(e){}
+function loadField(id){save();const pc=S.city;FL.cur=id;let s0=null;try{s0=JSON.parse(localStorage.getItem(fKey(id))||'null')}catch(e){}
  S=s0&&Array.isArray(s0.rows)?{...JSON.parse(JSON.stringify(DEMO)),...s0}:{...JSON.parse(JSON.stringify(DEMO)),rows:Array(6).fill(''),demo:false,city:S.city};
- fix();undo=[];APP.sel.clear();lastMsg='';save();renderFields();refresh(true)}
+ fix();undo=[];APP.sel.clear();lastMsg='';logAll=false;save();renderFields();S.city===pc?refresh(true):loadCity()}
 $('#fsel').onchange=e=>loadField(e.target.value);
 $('#fnew').onclick=()=>{const n=prompt('Yangi dala nomi (masalan: Paxta dalasi, Uy tomorqasi):','Dala '+(FL.list.length+1));if(!n)return;
  const id='f'+Date.now().toString(36);FL.list.push({id,name:n.trim().slice(0,40)||('Dala '+FL.list.length)});save();
  try{localStorage.removeItem(fKey(id))}catch(e){}loadField(id);toast('<b>«'+esc(n)+'» ochildi.</b> Endi oʻlchamini kiriting va ekin qoʻying.')};
 $('#fren').onclick=()=>{const f=FL.list.find(x=>x.id===FL.cur),n=prompt('Dala nomi:',f.name);if(!n)return;f.name=n.trim().slice(0,40)||f.name;save();renderFields()};
 $('#fdel').onclick=()=>{if(FL.list.length<2)return;const f=FL.list.find(x=>x.id===FL.cur);if(!confirm('«'+f.name+'» oʻchirilsinmi? Bu qaytarilmaydi.'))return;
- FL.list=FL.list.filter(x=>x.id!==f.id);try{localStorage.removeItem(fKey(f.id))}catch(e){}FL.cur=FL.list[0].id;let s0=null;try{s0=JSON.parse(localStorage.getItem(fKey(FL.cur)))}catch(e){}
- S={...JSON.parse(JSON.stringify(DEMO)),...(s0||{})};fix();undo=[];APP.sel.clear();save();renderFields();refresh(true)};
+ const pc=S.city;FL.list=FL.list.filter(x=>x.id!==f.id);try{localStorage.removeItem(fKey(f.id))}catch(e){}FL.cur=FL.list[0].id;let s0=null;try{s0=JSON.parse(localStorage.getItem(fKey(FL.cur)))}catch(e){}
+ S={...JSON.parse(JSON.stringify(DEMO)),...(s0||{})};fix();undo=[];APP.sel.clear();save();renderFields();S.city===pc?refresh(true):loadCity()};
 $('#fexp').onclick=()=>{save();const all={app:'bogbon',v:2,date:new Date().toISOString().slice(0,10),fields:FL.list.map(f=>({name:f.name,plan:JSON.parse(localStorage.getItem(fKey(f.id))||'null')})),prices:APP.prices?APP.prices():{}};
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(all,null,1)],{type:'application/json'}));a.download='bogbon-dalalarim-'+all.date+'.json';document.body.appendChild(a);a.click();a.remove();
  toast('Fayl saqlandi. Uni boshqa telefonga oʻtkazib, «Fayldan ochish» bilan yuklang.')};
@@ -683,7 +745,13 @@ function intro(){
 if(window.gsap&&!RM.matches)APP.introDelay=.7;
 
 FC=synth(cityObj());NOW=nowSynth(FC[0]);APP.V=FC;plan();
-setInterval(()=>{if(!live&&FC[0])NOW=nowSynth(FC[0]);if(APP.mode==='now'&&APP.day===0)refresh(false)},60000);
+const dayCheck=()=>{if(dnOfD(new Date())===TODAY)return;const a=document.activeElement,t=$('#aitxt');if(!document.hidden&&(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)||t&&t.value))return;location.reload()};
+/* ilova ikki oynada ochiq boʻlsa: boshqasida yozilgan oʻzgarish bu yerda ham koʻrinadi, eski holat ustidan yozilmaydi */
+addEventListener('storage',e=>{if(e.key!==fKey(FL.cur)||!e.newValue||e.newValue===JSON.stringify(S))return;let s=null;try{s=JSON.parse(e.newValue)}catch(x){}if(!s||!Array.isArray(s.rows))return;
+ const pc=S.city;S={...JSON.parse(JSON.stringify(DEMO)),...s};fix();undo=[];APP.sel.clear();if(S.city===pc)refresh(true);else{fillCities();loadCity()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)dayCheck()});
+setInterval(()=>{dayCheck();if(!live&&FC[0])NOW=nowSynth(FC[0]);if(APP.mode==='now'&&APP.day===0){renderAdvice();paintSky()}},60000);
+if(linkMsg)setTimeout(()=>toast(linkMsg,9000),1200);
 loadCity();
 setTimeout(()=>{if(!APP.G)APP.loadFailed()},25000);
 (document.fonts?document.fonts.ready:Promise.resolve()).then(intro,intro);

@@ -13,7 +13,7 @@
     const t = await r.text(); return t ? JSON.parse(t) : null;
   }
   async function ping(force) {
-    if (busy || !url() || !key() || !navigator.onLine || !window.APP || !APP.S) return;
+    if (busy || /^(localhost|127\.0\.0\.1)$/.test(location.hostname) || !url() || !key() || !navigator.onLine || !window.APP || !APP.S) return;
     const o = st(); if (!o.id) { o.id = uid(); put(o); }
     if (!force && o.day === today()) return;
     const S = APP.S(), real = !S.demo, crops = real ? [...new Set(S.rows.filter(Boolean))] : [], area = real ? S.rows.reduce((a, k, i) => a + (k ? APP.AR(i) : 0), 0) : 0, pl = APP.place ? APP.place() : {};
