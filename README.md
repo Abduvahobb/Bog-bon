@@ -44,4 +44,4 @@ npm run build   # src/ → docs/ (sayt) va bot/data.json
 npm test        # botni soxta Telegram/Open-Meteo bilan sinash
 ```
 
-3D modellar: Blender'da shu loyiha uchun yasalgan, CC0 (`tools/blender/modellar.py`). Batafsil: `CREDITS.txt`.
+3D modellar: Quaternius (CC0). Batafsil: `CREDITS.txt`.
