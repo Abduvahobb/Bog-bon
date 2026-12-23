@@ -637,6 +637,7 @@ Sugʻorish ob-havo va ekin bosqichi boʻyicha hisoblanadi|Полив счита�
 hosil, oʻgʻit va xavflar taxminiy|урожай, удобрения и риски — приблизительно|harvest, fertilizer and risks are estimates
 #D modellar|#D-модели|#D models
 Ovozlar kodda yaratilgan|Звуки созданы в коде|Sounds are generated in code
+3D modellar shu loyiha uchun Blenderda yasalgan, CC0|3D-модели сделаны для этого проекта в Blender, CC0|3D models were made for this project in Blender, CC0
 Ilova anonim statistika yuboradi|Приложение отправляет анонимную статистику|The app sends anonymous statistics
 viloyat, tuman, ekinlar va maydon|область, район, культуры и площадь|region, district, crops and area
 Ism, telefon va aniq joylashuv yuborilmaydi|Имя, телефон и точное местоположение не отправляются|Name, phone and exact location are not sent

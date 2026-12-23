@@ -1,4 +1,4 @@
-// Bog'bon 3D maketi: havoda suzib turgan tomorqa, Quaternius CC0 modellari, ob-havo effektlari,
+// Bog'bon 3D maketi: havoda suzib turgan tomorqa, Blender'da yasalgan modellar (tools/blender/modellar.py), ob-havo effektlari,
 // sahifa bo'ylab "sayohat" (anchor'lar orasida) va tool bo'limida aylantirish/tanlash.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -32,6 +32,7 @@ const DAYSUN = new T.Color(0xfff0d8), MOON = new T.Color(0x9fb6ff), DAYSKY = new
 const fill = new T.DirectionalLight(0xcfe2ff, .35); fill.position.set(12, 6, -10); sc.add(fill);
 /* orqa (kontur) yorug'lik: ekinlar va daraxtlar chetini ajratib turadi */
 const rim = new T.DirectionalLight(0xffe6c4, .55); sc.add(rim);
+const lamp = new T.PointLight(0xffb35c, 0, 11, 1.6), lamp2 = new T.PointLight(0xffc27a, 0, 8, 1.6);
 const GOLD = new T.Color(0xffb873); let sunAz = -.65, sunEl = .95, tAz = sunAz, tEl = sunEl;
 /* quyosh balandligi soatga qarab: 6:00 chiqadi, 13:00 eng baland, 20:00 botadi */
 function sunAt(h) { const k = clamp((h - 6) / 14, 0, 1); return { az: -1.9 + k * 2.6, el: clamp(Math.sin(k * Math.PI) * 1.05, .22, 1.05) }; }
@@ -39,54 +40,45 @@ function sizeR() { R.setSize(innerWidth, innerHeight, false); }
 sizeR(); addEventListener('resize', sizeR);
 
 /* ---------- materiallar ---------- */
-const M = (c, o) => new T.MeshStandardMaterial(Object.assign({ color: c, roughness: .85, metalness: 0, flatShading: true }, o || {}));
-const SNOW = new T.Color(0xf2f6fa), DMG = new T.Color(0x7a6438), ICE = new T.Color(0xcfe6f5);
-const tint = [];          // {m, f}: qor qoplaganda oqaradigan materiallar
-const reg = (m, f) => { if (!m.userData.base) { m.userData.base = m.color.clone(); tint.push({ m, f }); } return m; };
+const uCov = { value: 0 };
+/* qor: faqat tepaga qaragan yuzalarga yotadi (f - qanchalik) */
+const snowy = (m, f = 1) => { m.userData.sf = f; const uF = { value: f };
+  m.onBeforeCompile = sh => { sh.uniforms.uCov = uCov; sh.uniforms.uSf = uF;
+    sh.vertexShader = 'varying float vUp;\n' + sh.vertexShader.replace('#include <defaultnormal_vertex>', '#include <defaultnormal_vertex>\nvec3 upN = objectNormal;\n#ifdef USE_INSTANCING\nupN = mat3(instanceMatrix) * upN;\n#endif\nvUp = normalize(mat3(modelMatrix) * upN).y;');
+    sh.fragmentShader = 'varying float vUp; uniform float uCov, uSf;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(.86, .91, .97), uCov * uSf * smoothstep(.05, .55, vUp));');
+    /* barg orqasi ham yorugʻ oʻtkazadi: qorayib qolmasin */
+    if (m.side === T.DoubleSide) sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', T.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0')); };
+  m.customProgramCacheKey = () => 'qor' + m.side; return m; };
+const M = (c, o, f = 1) => snowy(new T.MeshStandardMaterial(Object.assign({ color: c, roughness: .85, metalness: 0, flatShading: true }, o || {})), f);
+const DMG = new T.Color(0x8a6a35), ICE = new T.Color(0xcfe6f5);
+const vc = (o, f) => M(0xffffff, Object.assign({ vertexColors: true, flatShading: false }, o || {}), f), LF = { side: T.DoubleSide, roughness: .75 };
 const mat = {
-  grass: reg(M(0x6f9a45, { flatShading: false }), 1), base: reg(M(0x4a3020), .95), bed: M(0x5a3a24),
-  bank: reg(M(0x6b4a30), .9), water: new T.MeshStandardMaterial({ color: 0x3b8fd6, roughness: .08, metalness: .1, emissive: 0x0a2440 }),
+  grass: M(0xffffff, { flatShading: false, roughness: 1 }), base: M(0x5a3b26), bank: M(0x7a5638),
+  water: new T.MeshStandardMaterial({ color: 0x3b8fd6, roughness: .08, metalness: .1, emissive: 0x0a2440 }),
   furrow: new T.MeshStandardMaterial({ color: 0x4fa3ff, roughness: .05, transparent: true, opacity: .75, emissive: 0x0b3260 }),
-  wall: reg(M(0xd6b68a), .15), plinth: M(0xa88a62), roof: reg(M(0x8b6c4c), 1), wood: reg(M(0x7a5232), .35),
-  door: M(0x2c6bb3, { roughness: .5 }), glass: M(0x9fc8e8, { roughness: .2, metalness: .2 }), frame: M(0x6b4a2a),
-  cloud: new T.MeshStandardMaterial({ color: 0xffffff, roughness: 1, flatShading: true }),
-  leaf: reg(M(0x3f8a36), .5), leaf2: reg(M(0x5ea845), .5), dleaf: reg(M(0x2f6e30), .5),
-  wht: M(0xf3efe2), red: M(0xd8342a, { roughness: .45 }), ylw: M(0xf4d03f), stake: M(0x9a7a50), onion: M(0xe9dcc0),
-  ceramic: M(0x2a62b0, { roughness: .3, flatShading: false }), white: M(0xf7f3ea, { roughness: .4, flatShading: false })
+  cloud: new T.MeshStandardMaterial({ color: 0xffffff, roughness: 1 }), path: M(0xcbb083, { roughness: 1 }),
+  /* Blender modellari: rang va soya vertex color'da */
+  v: vc(), ekin: vc(LF, .5), meva: vc({ roughness: .4 }, .4), shisha: new T.MeshStandardMaterial({ color: 0x86b4d4, roughness: .15, metalness: .2 }),
+  yozgi: vc(), dast: vc(), ot: vc(LF, .8), orik: vc(LF), orikM: vc({ roughness: .5 }), tut: vc(LF), tutM: vc({ roughness: .5 }), tok: vc(LF), tokM: vc({ roughness: .35 }), atir: vc(LF), atirG: vc(LF), gulcha: vc(LF)
 };
 const dmgCache = new Map();
-const dmg = m => { let d = dmgCache.get(m); if (!d) { d = m.clone(); d.color = m.color.clone().lerp(DMG, .75); dmgCache.set(m, d); reg(d, .45); } return d; };
+const dmg = m => { let d = dmgCache.get(m); if (!d) { d = snowy(m.clone(), m.userData.sf); d.color.lerp(DMG, .8); dmgCache.set(m, d); } return d; };
 
-/* ---------- geometriyalar va protsedural ekinlar ---------- */
-const gI0 = new T.IcosahedronGeometry(1, 0), gI1 = new T.IcosahedronGeometry(1, 1), gC = new T.CylinderGeometry(1, 1, 1, 7),
-  gK = new T.ConeGeometry(1, 1, 6), gB = new T.BoxGeometry(1, 1, 1), gS = new T.SphereGeometry(1, 16, 12);
-const mk = parts => ({ parts: parts.map(([geo, mt, p, s, r]) => ({ geo, mat: mt, m: new T.Matrix4().compose(new T.Vector3(...p), new T.Quaternion().setFromEuler(new T.Euler(...(r || [0, 0, 0]))), new T.Vector3(...s)) })) });
-const ring = (n, fn) => Array.from({ length: n }, (_, j) => fn(j / n * Math.PI * 2, j));
-const PROC = {
-  kartoshka: f => mk([[gI0, mat.leaf2, [0, .2, 0], [.24, .17, .24]], [gI0, mat.leaf2, [.11, .27, .06], [.15, .13, .15]], [gI0, mat.dleaf, [-.1, .26, -.05], [.15, .12, .15]],
-    ...(f ? [[gI0, mat.wht, [.02, .41, 0], [.035, .035, .035]], [gI0, mat.wht, [-.07, .37, .06], [.03, .03, .03]]] : [])]),
-  piyoz: () => mk([[gI0, mat.onion, [0, .04, 0], [.06, .055, .06]], ...ring(5, a => [gC, mat.leaf2, [Math.cos(a) * .02, .2, Math.sin(a) * .02], [.012, .36, .012], [Math.sin(a) * .2, 0, -Math.cos(a) * .2]])]),
-  sarimsoq: () => mk(ring(5, a => [gK, mat.leaf2, [Math.cos(a) * .015, .2, Math.sin(a) * .015], [.017, .4, .017], [Math.sin(a) * .13, 0, -Math.cos(a) * .13]])),
-  qalampir: f => mk([[gI0, mat.dleaf, [0, .28, 0], [.17, .16, .17]], [gI0, mat.dleaf, [.02, .44, 0], [.12, .11, .12]],
-    ...(f ? [[gI0, mat.red, [.12, .27, .07], [.035, .08, .035]], [gI0, mat.red, [-.1, .33, -.06], [.035, .075, .035]]] : [])]),
-  bodring: f => mk([[gC, mat.stake, [0, .45, -.18], [.012, .9, .012]], ...[0, 1, 2, 3].map(j => [gI0, mat.dleaf, [j % 2 ? .06 : -.06, .22 + j * .16, -.13], [.11, .09, .11], [0, j, 0]]),
-    ...(f ? [[gI0, mat.ylw, [.1, .55, -.08], [.03, .03, .03]]] : [])]),
-  bush: () => mk([[gI0, mat.leaf, [0, .25, 0], [.2, .2, .2]]])
-};
-const procCache = {};
-const proc = (k, f) => procCache[k + f] || (procCache[k + f] = (PROC[k] || PROC.bush)(f));
-const GLBC = { pomidor: f => f ? ['Tomato_4', .55] : ['Tomato_2', .62], sabzi: () => ['Carrot_3', .75], karam: () => ['Lettuce_4', .42], makka: () => ['Corn_4', .8], tarvuz: () => ['Watermelon_4', .6], qovoq: () => ['Pumpkin_4', .6], lavlagi: () => ['Beet_3', .6] };
+const gI2 = new T.IcosahedronGeometry(1, 2), gB = new T.BoxGeometry(1, 1, 1);
+/* xaritada kichik ekinlar ham ko'rinsin: tabiiy o'lchamga ko'paytma */
+const KATTA = { pomidor: 1.05, kartoshka: 1.15, bodring: 1.05, qalampir: 1.2, piyoz: 1.25, sarimsoq: 1.25, sabzi: 1.25, karam: 1, lavlagi: 1.35, makka: 1, tarvuz: 1, qovoq: 1 };
 
 /* ---------- modellar ---------- */
-const NAMES = ['Tomato_2', 'Tomato_4', 'Carrot_3', 'Lettuce_4', 'Corn_4', 'Watermelon_4', 'Pumpkin_4', 'Beet_3', 'CommonTree_1', 'CommonTree_Snow_1', 'CommonTree_Dead_1', 'Willow_2', 'Willow_Snow_2', 'Willow_Dead_2', 'Bush_1', 'Bush_Snow_1', 'Rock_1', 'Rock_Snow_1', 'Grass_Short', 'Fence', 'Well'];
+const PROPS = ['U_Uy', 'U_Sori', 'U_Ishkom', 'U_Orik', 'U_Tut', 'U_Buta', 'U_Ot', 'U_Gul', 'U_Tosh', 'U_Panjara', 'U_Quduq', 'U_Tandir', 'U_Qoriqchi'], NAMES = PROPS.concat(Object.keys(APP.CROPS).map(k => 'E_' + k));
+const OWN = { U_Orik: { barg: 'orik', meva: 'orikM' }, U_Tut: { barg: 'tut', meva: 'tutM' }, U_Ishkom: { barg: 'tok', meva: 'tokM' }, U_Buta: { barg: 'atir', gul: 'atirG' }, U_Ot: { barg: 'ot' }, U_Gul: { barg: 'gulcha', gul: 'gulcha' } };
 const MD = {};
-function prep(root, f) {
-  root.updateMatrixWorld(true);
-  const box = new T.Box3().setFromObject(root), c = box.getCenter(new T.Vector3()), off = new T.Matrix4().makeTranslation(-c.x, 0, -c.z), parts = [];
-  root.traverse(o => { if (o.isMesh) { const mats = Array.isArray(o.material) ? o.material : [o.material]; mats.forEach(m => { m.flatShading = true; m.needsUpdate = true; reg(m, f); }); parts.push({ geo: o.geometry, mat: mats[0], m: o.matrixWorld.clone().premultiply(off) }); } });
-  return { parts, size: box.getSize(new T.Vector3()) };
+function prep(root, nm) {
+  root.updateMatrixWorld(true); const parts = [];
+  root.traverse(o => { if (!o.isMesh) return; const n = o.material.name, own = OWN[nm] && OWN[nm][n];
+    parts.push({ geo: o.geometry, n, mat: mat[own || (n === 'barg' ? 'ekin' : n)] || mat.v, m: o.matrixWorld.clone() }); });
+  const tri = ps => ps.reduce((a, p) => a + (p.geo.index ? p.geo.index.count : p.geo.attributes.position.count) / 3, 0);
+  return { parts, yosh: { parts: parts.filter(p => p.n !== 'meva') }, tri: tri(parts) };
 }
-const TINTF = n => /Snow/.test(n) ? .1 : /Grass/.test(n) ? .85 : /Rock/.test(n) ? .5 : /Fence|Well/.test(n) ? .3 : .45;
 
 /* ---------- instancing (growth animatsiyasi bilan) ---------- */
 class Batch {
@@ -114,9 +106,9 @@ function drawSoil(moist, snow) {
   for (let i = 0; i < 900; i++) { const y = 20 + r() * 236, s = 1 + r() * (y > 204 ? 5 : y > 116 ? 2.5 : 1.6); x.fillStyle = y > 204 ? 'rgba(40,34,30,.45)' : y > 116 ? 'rgba(120,90,55,.6)' : 'rgba(25,14,8,.5)'; x.beginPath(); x.ellipse(r() * W, y, s * 1.4, s, 0, 0, 6.283); x.fill(); }
   for (let i = 0; i < 40; i++) { x.strokeStyle = 'rgba(30,18,10,.55)'; x.lineWidth = 1.4; x.beginPath(); let px = r() * W, py = 22 + r() * 20; x.moveTo(px, py); for (let j = 0; j < 4; j++) { px += (r() - .5) * 18; py += 8 + r() * 10; x.lineTo(px, py); } x.stroke(); }
   const dep = 20 + (184 * clamp(moist, 0, 100) / 100), g = x.createLinearGradient(0, 20, 0, dep + 14);
-  g.addColorStop(0, 'rgba(46,140,240,.62)'); g.addColorStop(Math.max(0, (dep - 20) / (dep - 6)), 'rgba(46,140,240,.5)'); g.addColorStop(1, 'rgba(46,140,240,0)');
+  g.addColorStop(0, 'rgba(74,146,204,.5)'); g.addColorStop(Math.max(0, (dep - 20) / (dep - 6)), 'rgba(74,146,204,.4)'); g.addColorStop(1, 'rgba(74,146,204,0)');
   x.fillStyle = g; x.fillRect(0, 20, W, dep - 6);
-  x.fillStyle = 'rgba(210,235,255,.85)'; for (let i = 0; i < 70; i++) { const y = 26 + r() * (dep - 30); x.beginPath(); x.arc(r() * W, y, 1.5 + r() * 2, 0, 6.283); x.fill(); }
+  x.fillStyle = 'rgba(150,205,245,.8)'; for (let i = 0; i < 46; i++) { const y = 26 + r() * (dep - 30); x.beginPath(); x.arc(r() * W, y, 1.5 + r() * 2, 0, 6.283); x.fill(); }
   soilTexA.needsUpdate = soilTexB.needsUpdate = true;
 }
 const sideA = M(0xffffff, { map: soilTexA, flatShading: false, roughness: .95 }), sideB = M(0xffffff, { map: soilTexB, flatShading: false, roughness: .95 }), slabBottom = M(0x2a1a10);
@@ -127,14 +119,20 @@ const grassCv = document.createElement('canvas'); grassCv.width = grassCv.height
     x.save(); x.translate(r() * 256, r() * 256); x.scale(18 + r() * 30, 14 + r() * 24); x.fillStyle = g; x.fillRect(-1, -1, 2, 2); x.restore(); }
   for (let i = 0; i < 2600; i++) { x.fillStyle = r() < .5 ? 'rgba(70,110,40,.5)' : 'rgba(150,190,90,.45)'; x.fillRect(r() * 256, r() * 256, 1, 2 + r() * 2); } }
 const grassTex = new T.CanvasTexture(grassCv); grassTex.colorSpace = T.SRGBColorSpace; grassTex.wrapS = grassTex.wrapT = T.RepeatWrapping; grassTex.anisotropy = 4;
-mat.grass.map = grassTex; mat.grass.userData.base = new T.Color(0xffffff); mat.grass.color.set(0xffffff);
+mat.grass.map = grassTex;
 const blobCv = document.createElement('canvas'); blobCv.width = blobCv.height = 128;
 { const x = blobCv.getContext('2d'), g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(20,12,6,.42)'); g.addColorStop(1, 'rgba(20,12,6,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); }
 const blobTex = new T.CanvasTexture(blobCv); blobTex.colorSpace = T.SRGBColorSpace;
-const gilamCv = document.createElement('canvas'); gilamCv.width = 256; gilamCv.height = 192;
-{ const x = gilamCv.getContext('2d'); x.fillStyle = '#9e1f2a'; x.fillRect(0, 0, 256, 192); x.strokeStyle = '#1f2f5c'; x.lineWidth = 14; x.strokeRect(10, 10, 236, 172); x.strokeStyle = '#f0e2c4'; x.lineWidth = 3; x.strokeRect(22, 22, 212, 148);
-  for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) { const cx = 58 + i * 47, cy = 56 + j * 40; x.fillStyle = (i + j) % 2 ? '#1f2f5c' : '#e3a82b'; x.beginPath(); x.moveTo(cx, cy - 16); x.lineTo(cx + 16, cy); x.lineTo(cx, cy + 16); x.lineTo(cx - 16, cy); x.fill(); x.fillStyle = '#f0e2c4'; x.fillRect(cx - 3, cy - 3, 6, 6); } }
-const gilamTex = new T.CanvasTexture(gilamCv); gilamTex.colorSpace = T.SRGBColorSpace;
+const gilamCv = document.createElement('canvas'); gilamCv.width = 512; gilamCv.height = 432;
+{ /* turkman gilami: ko'chki hoshiya, uch qator go'l nusxa */
+  const x = gilamCv.getContext('2d'), W = 512, H = 432, R = (c, a, b, w, h) => { x.fillStyle = c; x.fillRect(a, b, w, h); }, romb = (c, a, b, w, h) => { x.fillStyle = c; x.beginPath(); x.moveTo(a, b - h); x.lineTo(a + w, b); x.lineTo(a, b + h); x.lineTo(a - w, b); x.fill(); };
+  const q = '#8f1d26', t = '#1d2c57', k = '#f1e2c2', o = '#d98a2b';
+  R(k, 0, 0, W, H); R(t, 8, 8, W - 16, H - 16); R(k, 40, 40, W - 80, H - 80); R(q, 46, 46, W - 92, H - 92);
+  for (let i = 0; i < 16; i++) for (const y of [24, H - 24]) { const a = 24 + i * (W - 48) / 15; romb(i % 2 ? o : k, a, y, 11, 11); romb(q, a, y, 5, 5); }
+  for (let i = 1; i < 13; i++) for (const a of [24, W - 24]) { const y = 24 + i * (H - 48) / 13; romb(i % 2 ? o : k, a, y, 11, 11); romb(q, a, y, 5, 5); }
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) { const a = 106 + c * 100, y = 108 + r * 108; romb(k, a, y, 44, 48); romb(t, a, y, 39, 43); romb(o, a, y, 27, 30); romb(q, a, y, 21, 24); romb(k, a, y, 9, 10); R(k, a - 2, y - 40, 4, 12); R(k, a - 2, y + 28, 4, 12); R(k, a - 36, y - 2, 12, 4); R(k, a + 24, y - 2, 12, 4);
+    if (c < 3 && r < 2) { romb(o, a + 50, y + 54, 15, 17); romb(t, a + 50, y + 54, 8, 9); } } }
+const gilamTex = new T.CanvasTexture(gilamCv); gilamTex.colorSpace = T.SRGBColorSpace; gilamTex.anisotropy = 4;
 mat.gilam = M(0xffffff, { map: gilamTex, flatShading: false });
 
 /* ---------- sahna ---------- */
@@ -175,7 +173,7 @@ function build() {
   L = S.len; D = E * ew; let acc = 0;
   const blk = cnt.map(c => { const a = acc; acc += c; return { a, c, zc: -D / 2 + (a + c / 2) * ew }; });
   rowZ = blk.map(b => b.zc);
-  X0 = -L / 2 - 4.4; X1 = L / 2 + 8.6; Z0 = -D / 2 - 3.8; Z1 = D / 2 + 3.6; SW = X1 - X0; SD = Z1 - Z0;
+  X0 = -L / 2 - 4.4; X1 = L / 2 + 8.6; Z0 = -D / 2 - 3.8; Z1 = Math.max(D / 2 + 3.6, Z0 + 11); SW = X1 - X0; SD = Z1 - Z0;
   const cx = (X0 + X1) / 2, cz = (Z0 + Z1) / 2; dyn.position.set(-cx, 0, -cz); Rb = Math.hypot(SW, SD) / 2;
   const rr = APP.rng(APP.hash('bogbon' + L + n));
   /* plita */
@@ -206,63 +204,54 @@ function build() {
   box(.75, .12, D + 1.4, mat.bank, -L / 2 - .9, .06, 0);
   box(.45, .06, D + 1.4, mat.water, -L / 2 - .9, .11, 0).castShadow = false;
   /* ekinlar */
-  const B = new Batch(), fruit = tm >= 16, SD0 = (window.AGRO && AGRO.SEED) || {};
+  const B = new Batch(), SD0 = (window.AGRO && AGRO.SEED) || {};
   /* tuplar haqiqiy oraliqda; juda koʻp boʻlsa har stride-tupdan biri chiziladi (soni yozuvda aytiladi) */
   const spOf = k => { const q = SD0[k]; return q && q.inrow ? q.inrow : Math.max(APP.CROPS[k].sp, .3); }, lnOf = k => (SD0[k] && SD0[k].inrow && SD0[k].lines) || 1;
-  let NP = 0; S.rows.forEach((k, i) => { if (k) NP += blk[i].c * lnOf(k) * Math.max(1, Math.floor(L / spOf(k))); });
-  const CAP = mobile ? 1600 : 4200, stride = Math.max(1, Math.ceil(NP / CAP)), eStep = Math.max(1, Math.ceil(stride / Math.max(1, Math.floor(L / .5))));
-  APP.mstat = { P: NP, stride, E };
+  let NP = 0, NT = 0; S.rows.forEach((k, i) => { if (k) { const q = blk[i].c * lnOf(k) * Math.max(1, Math.floor(L / spOf(k))); NP += q; NT += q * (MD['E_' + k] ? MD['E_' + k].tri : 0); } });
+  const CAP = mobile ? 1600 : 4200, TRI = mobile ? 3e5 : 9e5, stride = Math.max(1, Math.ceil(NP / CAP), Math.ceil(NT / TRI));
+  APP.mstat = { P: NP, stride, E }; stageKey = stages();
   S.rows.forEach((k, i) => {
-    if (!k) return; const c = APP.CROPS[k], sp = spOf(k), ln = lnOf(k), per = Math.max(1, Math.floor(L / sp)), dm = f.tn < c.frost, r2 = APP.rng(APP.hash(k + i));
-    const g = GLBC[k] && GLBC[k](fruit), md = g && MD[g[0]], sc0 = Math.min(1, Math.max(.45, sp / .45)) * Math.min(1, ew / .7 + .15);
-    const jStep = Math.max(1, Math.round(stride / eStep));
-    for (let e = 0; e < blk[i].c; e += eStep) for (let l = 0; l < ln; l++) {
+    const md = k && MD['E_' + k]; if (!md) return; const c = APP.CROPS[k], sp = spOf(k), ln = lnOf(k), per = Math.max(1, Math.floor(L / sp)), r2 = APP.rng(APP.hash(k + i));
+    /* oʻsish bosqichi agro hisobdan: nihol kichik, hosil yaqin boʻlsa mevasi bilan */
+    const T0 = stageOf(i), g = T0 ? clamp(T0.p / .7, 0, 1) : 1, dm = f.tn < c.frost || (T0 && (T0.status === 'sovuq' || T0.status === 'tugadi'));
+    const md1 = T0 && T0.p > .6 && T0.status !== 'reja' || !T0 ? md : md.yosh, sc0 = (KATTA[k] || 1) * (.42 + .58 * Math.pow(g, .7)) * Math.min(1, ew / .7 + .15);
+    /* katta dala: chizilgan tuplar ikki yoʻnalishda teng oraliqda va biroz yirikroq, dala siyrak koʻrinmaydi */
+    const eStep = clamp(Math.round(Math.sqrt(stride * sp / ew)), 1, blk[i].c), jStep = Math.max(1, Math.round(stride / eStep)), big = Math.min(2.6, Math.pow(stride, .42));
+    for (let e = eStep >> 1; e < blk[i].c; e += eStep) for (let l = 0; l < ln; l++) {
       const z = -D / 2 + (blk[i].a + e + .5) * ew + (ln > 1 ? (l - (ln - 1) / 2) * ew * .3 : 0);
       for (let j = 0; j < per; j += jStep) {
-        const pos = new T.Vector3(-L / 2 + sp / 2 + j * sp + (r2() - .5) * .04, .18, z + (r2() - .5) * .04), ry = r2() * 6.28, s = (.92 + r2() * .16) * sc0;
-        if (md) B.add(md, pos, ry, g[1] * s, i, dm ? dmg : null); else B.add(proc(k, fruit), pos, ry, s, i, dm ? dmg : null);
+        const pos = new T.Vector3(-L / 2 + sp / 2 + j * sp + (r2() - .5) * .04, .18, z + (r2() - .5) * .04), ry = r2() * 6.28, s = (.9 + r2() * .2) * sc0 * big;
+        B.add(md1, pos, ry, s, i, dm ? dmg : null);
       }
     }
   });
   const mn = $('#mnote'); if (mn) mn.textContent = 'Maketda ' + E + ' ta egat, haqiqiy oʻlchamda.' + (NP ? ' Jami ~' + NP.toLocaleString('ru-RU') + ' tup' + (stride > 1 ? '; telefon qotmasligi uchun har ' + stride + '-tupdan biri chizilgan.' : ', hammasi chizilgan.') : '');
   cropIMs = B.build(dyn);
   /* atrof */
-  const P = new Batch(), season = tm >= 8 ? '' : (tCover > .5 || f.type === 'snow') ? '_Snow' : '_Dead';
-  const put = (name, x, z, s, ry = 0) => { const md = MD[name]; if (md) P.add(md, new T.Vector3(x, 0, z), ry, s); return !!md; };
-  const fx0 = -L / 2 - 1.45, fx1 = L / 2 + .8, fz0 = -D / 2 - .8, fz1 = D / 2 + .8;
-  if (MD.Fence) {
-    const seg = (ax, az, bx, bz) => { const len = Math.hypot(bx - ax, bz - az), cnt = Math.min(160, Math.ceil(len / 1.18)), ry = Math.atan2(-(bz - az), bx - ax);
-      for (let j = 0; j < cnt; j++) { const t = (j + .5) / cnt; P.add(MD.Fence, new T.Vector3(ax + (bx - ax) * t, 0, az + (bz - az) * t), ry, new T.Vector3(len / cnt / .79, 1.5, 1.5)); } };
-    seg(fx0, fz0, fx1, fz0); seg(fx0, fz1, fx1, fz1); seg(fx0, fz0, fx0, fz1); seg(fx1, fz0, fx1, fz1);
+  const P = new Batch(), put = (name, x, z, s = 1, ry = 0) => { const md = MD[name]; if (md) P.add(md, new T.Vector3(x, 0, z), ry, s); };
+  const fx0 = -L / 2 - 1.45, fx1 = L / 2 + .85, fz0 = -D / 2 - .8, fz1 = D / 2 + .8;
+  if (MD.U_Panjara) {
+    const seg = (ax, az, bx, bz) => { const len = Math.hypot(bx - ax, bz - az), cnt = Math.min(110, Math.ceil(len / 1.25)), ry = Math.atan2(-(bz - az), bx - ax);
+      for (let j = 0; j < cnt; j++) { const t = (j + .5) / cnt; P.add(MD.U_Panjara, new T.Vector3(ax + (bx - ax) * t, 0, az + (bz - az) * t), ry, new T.Vector3(len / cnt / 1.2, 1, 1)); } };
+    seg(fx1, fz0, fx0, fz0); seg(fx0, fz1, fx1, fz1); seg(fx0, fz0, fx0, fz1); seg(fx1, fz1, fx1, fz0);
   }
-  put('CommonTree' + (season ? season + '_1' : '_1'), X0 + 1.7, Z0 + 1.6, 2.1, .6);
-  put('Willow' + (season ? season + '_2' : '_2'), X1 - 1.4, Z1 - 3.2, 1.55, 2.2);
-  put('Well', X0 + 1.3, Z1 - 1.5, 1.35, -.6);
-  const hx = L / 2 + 4.3, hz = Z0 + 2.1, sx = L / 2 + 4, sz = Z1 - 1.6;
-  const free = (x, z) => !(x > fx0 - .5 && x < fx1 + .5 && z > fz0 - .5 && z < fz1 + .5) && Math.hypot(x - hx, z - hz) > 2.6 && Math.hypot(x - sx, z - sz) > 1.9 && Math.hypot(x - X0 - 1.3, z - Z1 + 1.5) > 1;
-  const scatter = (name, cnt, s0, s1) => { let k = 0, tries = 0; while (k < cnt && tries++ < cnt * 30) { const x = X0 + .5 + rr() * (SW - 1), z = Z0 + .5 + rr() * (SD - 1); if (free(x, z)) { put(name, x, z, s0 + rr() * (s1 - s0), rr() * 6.28); k++; } } };
-  scatter('Grass_Short', Math.min(mobile ? 220 : 450, Math.round(SW * SD / 5)), .7, 1.2);
-  scatter(tCover > .5 || f.type === 'snow' ? 'Bush_Snow_1' : 'Bush_1', 3, .55, .8);
-  scatter(tCover > .5 || f.type === 'snow' ? 'Rock_Snow_1' : 'Rock_1', 4, .35, .6);
+  const hx = L / 2 + 4.3, hz = Z0 + 2.1, sx = L / 2 + 4.6, sz = Z1 - 2.15, qx = X0 + 1.5, qz = Z1 - 1.7, tx = X1 - 1.25, tz = Z0 + 6.3;
+  const trees = [[X0 + 1.55, Z0 + 1.75], [L / 2 - 1.4, Z0 + 1.35]];
+  put('U_Uy', hx, hz); put('U_Sori', sx, sz); put('U_Ishkom', sx, sz); put('U_Quduq', qx, qz, 1, .5); put('U_Tandir', tx, tz, .95, -.5); put('U_Qoriqchi', L / 2 + .36, -D / 2 + .1, 1, -.25);
+  put('U_Orik', trees[0][0], trees[0][1], 1, .6); put('U_Tut', trees[1][0], trees[1][1], 1, 2.2);
+  /* ayvondan so'riga yo'lak */
+  { const a = hz + 3, b = sz - 1.75; if (b > a) { const n = Math.ceil((b - a) / .55); for (let i = 0; i < n; i++) { const o = box(.72 + rr() * .16, .05, .42, mat.path, hx + (sx - hx) * (i + .5) / n + (rr() - .5) * .14, .012, a + (b - a) * (i + .5) / n); o.rotation.y = (rr() - .5) * .35; o.castShadow = false; } } }
+  const free = (x, z, m = 0) => !(x > fx0 - .3 - m && x < fx1 + .3 + m && z > fz0 - .3 - m && z < fz1 + .3 + m) && !(Math.abs(x - hx) < 2.9 + m && z < hz + 3.2 + m) && !(Math.abs(x - sx) < 1.6 + m && Math.abs(z - sz) < 1.6 + m) && !(Math.abs(x - hx) < .7 && z > hz)
+    && Math.hypot(x - qx, z - qz) > 1 + m && Math.hypot(x - tx, z - tz) > 1.3 + m && trees.every(t => Math.hypot(x - t[0], z - t[1]) > .5 + m);
+  const scatter = (name, cnt, s0, s1, m) => { let k = 0, tries = 0; while (k < cnt && tries++ < cnt * 30) { const x = X0 + .35 + rr() * (SW - .7), z = Z0 + .35 + rr() * (SD - .7); if (free(x, z, m)) { put(name, x, z, s0 + rr() * (s1 - s0), rr() * 6.28); k++; } } };
+  put('U_Buta', hx - 2.75, hz + 3.1, 1, 1); put('U_Buta', hx + 2.7, hz + 3.05, .9, 2);
+  scatter('U_Buta', 3, .8, 1.05, .45); scatter('U_Tosh', 5, .5, .95, .3);
+  scatter('U_Ot', Math.min(mobile ? 320 : 900, Math.round(SW * SD * 1.5)), .7, 1.35, 0); scatter('U_Gul', Math.min(mobile ? 14 : 34, Math.round(SW * SD / 9)), .8, 1.1, 0);
   P.build(dyn);
-  /* paxsa uy + ayvon */
-  const H = new T.Group(); H.position.set(hx, 0, hz); H.rotation.y = -.15; dyn.add(H);
-  box(3.6, .25, 3, mat.plinth, 0, .125, 0, H); box(3.4, 2.2, 2.8, mat.wall, 0, 1.25, 0, H); box(3.9, .22, 3.3, mat.roof, 0, 2.45, 0, H);
-  box(3.9, .14, 1.35, mat.wood, 0, 2.38, 2.1, H); for (const x of [-1.7, 0, 1.7]) { const p = new T.Mesh(gC, mat.wood); p.scale.set(.08, 2.2, .08); p.position.set(x, 1.2, 2.6); p.castShadow = true; H.add(p); }
-  box(.85, 1.6, .06, mat.door, -.6, 1.05, 1.42, H); box(.7, .62, .06, mat.frame, .9, 1.45, 1.42, H); box(.56, .5, .07, mat.glass, .9, 1.45, 1.43, H);
-  box(.06, .62, .7, mat.frame, 1.72, 1.45, 0, H); box(.07, .5, .56, mat.glass, 1.73, 1.45, 0, H);
-  /* so'ri, gilam, choynak */
-  const So = new T.Group(); So.position.set(sx, 0, sz); So.rotation.y = .25; dyn.add(So);
-  for (const [x, z] of [[-1, -.75], [1, -.75], [-1, .75], [1, .75]]) { const l = new T.Mesh(gC, mat.wood); l.scale.set(.06, .6, .06); l.position.set(x, .3, z); l.castShadow = true; So.add(l); }
-  box(2.2, .12, 1.7, mat.wood, 0, .62, 0, So); box(2.2, .32, .06, mat.wood, 0, .84, -.82, So); box(.06, .32, 1.7, mat.wood, -1.07, .84, 0, So); box(.06, .32, 1.7, mat.wood, 1.07, .84, 0, So);
-  const gl = box(2, .03, 1.5, mat.gilam, 0, .695, 0, So); gl.castShadow = false;
-  box(1.8, .1, .35, M(0x2a6fb0), 0, .76, -.55, So); box(.35, .1, 1.1, M(0xd08a2a), -.8, .76, .1, So);
-  const tp = new T.Mesh(gS, mat.ceramic); tp.scale.set(.1, .085, .1); tp.position.set(.25, .79, .2); tp.castShadow = true; So.add(tp);
-  const sp2 = new T.Mesh(gC, mat.ceramic); sp2.scale.set(.015, .1, .015); sp2.position.set(.36, .82, .2); sp2.rotation.z = -.9; So.add(sp2);
-  for (const [x, z] of [[.5, .35], [.05, .42]]) { const c = new T.Mesh(gC, mat.white); c.scale.set(.04, .035, .04); c.position.set(x, .73, z); So.add(c); }
+  dyn.add(lamp, lamp2); lamp.position.set(hx, 2.2, hz + 2.4); lamp2.position.set(sx, 2.2, sz);
   /* bulutlar */
-  for (let i = 0; i < 3; i++) { const g = new T.Group(); for (let j = 0; j < 4; j++) { const p = new T.Mesh(gI1, mat.cloud); const s = .9 + rr() * .8; p.scale.set(s * 1.4, s * .75, s); p.position.set(j * 1.1 - 1.6, rr() * .4, rr() * .8); g.add(p); }
-    g.position.set(X0 + rr() * SW, 9 + rr() * 1.5, Z0 - 1 + rr() * SD * .35); dyn.add(g); clouds.push(g); }
+  for (let i = 0; i < 3; i++) { const g = new T.Group(); for (let j = 0; j < 4; j++) { const p = new T.Mesh(gI2, mat.cloud), s = [.55, .85, .7, .45][j] * (.9 + rr() * .25); p.scale.set(s * 1.25, s * .8, s); p.position.set([-1, -.25, .6, 1.25][j], s * .5, (rr() - .5) * .35); g.add(p); }
+    g.position.set(X0 + rr() * SW, 6.6 + rr() * 1.4, Z0 - 1 + rr() * SD * .3); dyn.add(g); clouds.push(g); }
   /* yog'in zarrachalari */
   const NS = Math.min(mobile ? 900 : 2400, Math.round(SW * SD * 6)), NR = Math.min(mobile ? 700 : 1800, Math.round(SW * SD * 5)), PH = 9;
   const sp = new Float32Array(NS * 3), rp = new Float32Array(NR * 6);
@@ -288,12 +277,29 @@ const fc = document.createElement('canvas'); fc.width = fc.height = 32;
 const flake = new T.CanvasTexture(fc);
 let lbls = [], watering = [];
 
+/* ekin bosqichi (agro.js timeline) */
+let stageKey = '';
+const stageOf = i => { const p = APP.PL && APP.PL[i] && APP.PL[i][APP.day]; return p && p.T; };
+const stages = () => APP.S().rows.map((k, i) => { const t = k && stageOf(i); return t ? t.status + Math.round(t.p * 10) : '-'; }).join();
+/* fasl: Oʻzbekiston taqvimi, kun = oy * 100 + sana */
+const SP = new T.Color();
+function season(d) {
+  const q = (d.getMonth() + 1) * 100 + d.getDate(), in_ = (a, b) => q >= a && q <= b, set = (m, c, on = true) => { mat[m].visible = on; if (c) mat[m].color.set(c); };
+  const kuz = in_(1012, 1125), yozi = in_(601, 930);
+  set('orik', in_(310, 412) ? 0xffd3dc : kuz ? 0xf0a02c : yozi ? 0x7fae45 : 0x93c74f, in_(310, 1125)); set('orikM', null, in_(601, 712));
+  set('tut', kuz ? 0xf2c230 : yozi ? 0x73a83f : 0x9ccc55, in_(401, 1125)); set('tutM', null, in_(515, 620));
+  set('tok', kuz ? 0xe08a2e : yozi ? 0x7cab42 : 0xa2cf58, in_(408, 1125)); set('tokM', null, in_(720, 1010));
+  set('atir', kuz ? 0xb0a040 : 0x74a848, in_(320, 1125)); set('atirG', null, in_(501, 1020)); set('gulcha', null, in_(325, 1015)); set('yozgi', null, in_(601, 1015)); set('dast', null, in_(325, 1110)); set('gilam', null, in_(325, 1110));
+  const w = in_(301, 324) || in_(1101, 1130) ? .5 : in_(325, 1031) ? 0 : 1; mat.grass.color.set(yozi ? 0xefe6c2 : 0xf4efd8).lerp(SP.set(0xe0b98f), w * .85); mat.ot.color.set(yozi ? 0xf0ecc0 : 0xffffff).lerp(SP.set(0xe6bd84), w * .9);
+}
 function setDay() {
+  if (built && stages() !== stageKey) build();
+  season(APP.V[APP.day].d);
   const f = APP.V[APP.day], p = APP.V[APP.day - 1], k = APP.kind(f), S = APP.S();
   tCover = f.type === 'snow' ? 1 : p && p.type === 'snow' && f.tx < 3 ? .75 : f.tn <= -3 ? .18 : 0;
   tSun = { sun: 2.9, heat: 3.3, cloud: 1.3, rain: .9, snow: 1.1 }[k]; tHemi = { sun: .75, heat: .8, cloud: 1.1, rain: 1.1, snow: 1.3 }[k];
   { const live = APP.mode === 'now' && APP.day === 0, h = live ? new Date().getHours() + new Date().getMinutes() / 60 : 13.5, q = sunAt(h); tAz = q.az; tEl = q.el; }
-  tNight = APP.night ? APP.night() : 0; tSun *= 1 - .8 * tNight; tHemi *= 1 - .3 * tNight;
+  tNight = APP.night ? APP.night() : 0; tSun *= 1 - .62 * tNight; tHemi *= 1 - .15 * tNight;
   tSnow = f.type === 'snow' ? clamp(.35 + f.pr / 10, 0, 1) : 0; tRain = f.type === 'rain' ? clamp(.3 + f.pr / 12, 0, 1) : 0;
   tClouds = f.cloud > .8 ? 3 : f.cloud > .5 ? 2 : f.cloud > .2 ? 1 : 0; wind = f.wind;
   tCloudC.set({ sun: 0xffffff, heat: 0xffffff, cloud: 0xeef1f4, rain: 0x8d98a3, snow: 0xd6dce2 }[k]);
@@ -347,7 +353,7 @@ const ray = new T.Raycaster(), nv = new T.Vector2();
 function pick(e) { nv.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(nv, cam); const h = ray.intersectObjects(beds)[0]; if (h) APP.toggle(h.object.userData.i); }
 
 /* ---------- kadr ---------- */
-const v3 = new T.Vector3(), mtx = new T.Matrix4(), sm = new T.Matrix4();
+const nvC = new T.Vector3(), v3 = new T.Vector3(), mtx = new T.Matrix4(), sm = new T.Matrix4();
 let last = performance.now();
 function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now; clock += dt;
@@ -369,13 +375,14 @@ function frame(now) {
   sun.intensity += (tSun - sun.intensity) * b; hemi.intensity += (tHemi - hemi.intensity) * b;
   if (Math.abs(tAz - sunAz) + Math.abs(tEl - sunEl) > .002) { sunAz += (tAz - sunAz) * b; sunEl += (tEl - sunEl) * b; placeSun(); needShadow = true; }
   if (Math.abs(tNight - night) > .002) { night += (tNight - night) * b; placeSun(); hemi.color.copy(DAYSKY).lerp(NSKY, night); fill.intensity = .35 * (1 - night * .6);
-    mat.glass.emissive.copy(LAMP).multiplyScalar(night * 2.2); R.toneMappingExposure = 1 - night * .5; }
+    mat.shisha.emissive.copy(LAMP).multiplyScalar(night * 2.2); lamp.intensity = night * 22; lamp2.intensity = night * 12; R.toneMappingExposure = 1 - night * .12; }
   const pc = cover; cover += (tCover - cover) * (1 - Math.exp(-dt * 1.1)); ice += (iceT - ice) * b;
-  if (Math.abs(pc - cover) > .0005 || !frame.tinted) { for (const { m, f } of tint) m.color.copy(m.userData.base).lerp(SNOW, cover * f); frame.tinted = true; needShadow = needShadow || Math.abs(pc - cover) > .01; }
-  beds.forEach(bd => bd.material.color.setHex(bd.material.map ? 0xffffff : 0x5a3a24).lerp(SNOW, cover * .95));
+  uCov.value = cover * .95; needShadow = needShadow || Math.abs(pc - cover) > .01;
   mat.water.color.setHex(0x3b8fd6).lerp(ICE, ice); mat.water.emissive.setHex(ice > .5 ? 0x000000 : 0x0a2440);
   cloudC.lerp(tCloudC, b); mat.cloud.color.copy(cloudC);
-  clouds.forEach((g, i) => { g.visible = i < tClouds; if (mo) { g.position.x += dt * (.25 + wind * .06); if (g.position.x > X1 + 2) g.position.x = X0 - 2; } });
+  clouds.forEach((g, i) => { g.visible = i < tClouds;
+    /* bulut kamera bilan dala orasiga tushsa, kichrayib yoʻqoladi */
+    g.getWorldPosition(v3); const near = d - v3.sub(cam.position).dot(cam.getWorldDirection(nvC)); g.scale.setScalar(Math.max(.001, g.scale.x + (clamp(1 - (near - Rb * .25) / (Rb * .3), 0, 1) * Math.max(1, Rb / 14) - g.scale.x) * b)); if (mo) { g.position.x += dt * (.25 + wind * .06); if (g.position.x > X1 + 2) g.position.x = X0 - 2; } });
   if (PA) {
     const ns = Math.round(PA.NS * tSnow), nr = Math.round(PA.NR * tRain), { sp, rp, sv, PH } = PA;
     snowP.geometry.setDrawRange(0, ns); rainL.geometry.setDrawRange(0, nr * 2); snowP.visible = ns > 0; rainL.visible = nr > 0;
@@ -412,7 +419,7 @@ function frame(now) {
     pos[i] = (v3.z > 1 || x < tr.left + 60 || x > tr.right || y < tr.top + 50 || y > tr.bottom - 10) ? null : [x, y]; });
   const ys = pos.filter(Boolean).map(p => p[1]).sort((a, b) => a - b);
   let gap = 1e9; for (let k = 1; k < ys.length; k++) gap = Math.min(gap, ys[k] - ys[k - 1]);
-  if (gap < 25) short = true; const none = gap < 17;
+  if (gap < 25 || pos.some(p => p && p[0] < tr.left + 170)) short = true; const none = gap < 17;
   $('#lbls').style.clipPath = show ? 'inset(' + Math.max(0, tr.top) + 'px ' + Math.max(0, W - tr.right) + 'px ' + Math.max(0, H - tr.bottom) + 'px ' + Math.max(0, tr.left) + 'px)' : '';
   lbls.forEach(el => { const p = pos[+el.dataset.i]; if (!p || none) { el.style.display = 'none'; return; }
     el.classList.toggle('short', short); el.style.display = ''; el.style.transform = 'translate(' + p[0] + 'px,' + p[1] + 'px) translate(-100%,-50%)'; });
@@ -423,7 +430,7 @@ const loader = new GLTFLoader(); let done = 0;
 APP.loadProgress(0);
 await new Promise(res => { if (window.MODELS) return res(); const sc = document.createElement('script'); sc.src = 'js/models.js'; sc.onload = sc.onerror = res; document.head.appendChild(sc); });
 const b64 = nm => { const s = atob(window.MODELS[nm]), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u.buffer; };
-await Promise.all(NAMES.map(nm => (window.MODELS && window.MODELS[nm] ? loader.parseAsync(b64(nm), '') : loader.loadAsync('models/' + nm + '.glb')).then(g => { MD[nm] = prep(g.scene, TINTF(nm)); }).catch(() => {}).finally(() => APP.loadProgress(++done / NAMES.length))));
+await Promise.all(NAMES.map(nm => (window.MODELS && window.MODELS[nm] ? loader.parseAsync(b64(nm), '') : loader.loadAsync('models/' + nm + '.glb')).then(g => { MD[nm] = prep(g.scene, nm); }).catch(() => {}).finally(() => APP.loadProgress(++done / NAMES.length))));
 fx.fitCamera(cam, R); addEventListener('resize', () => fx.fitCamera(cam, R));
 APP.G = { build, setDay, grow: rows => growRows(rows), fx: () => fx.count };
 build(); setDay();
@@ -431,4 +438,5 @@ const S0 = APP.S();
 growRows(S0.rows.map((_, i) => i), (APP.introDelay || 0) + .35);
 if (window.gsap && !RM.matches) gsap.from(world.position, { y: -1.4, duration: 1.3, delay: APP.introDelay || 0, ease: 'power3.out' });
 if (window.gsap && !RM.matches) gsap.from(world.scale, { x: .9, y: .9, z: .9, duration: 1.3, delay: APP.introDelay || 0, ease: 'power3.out' });
+APP.G.info = () => ({ calls: R.info.render.calls, tri: R.info.render.triangles, geo: R.info.memory.geometries, tex: R.info.memory.textures });
 R.setAnimationLoop(frame);

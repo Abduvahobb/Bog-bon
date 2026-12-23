@@ -1,6 +1,3 @@
-3D modellar: Quaternius (https://quaternius.com), litsenziya CC0 1.0.
-- Ultimate Crops Pack: Tomato, Carrot, Lettuce, Corn, Watermelon, Pumpkin, Beet
-- Ultimate Nature Pack: CommonTree, Willow, Bush, Rock, Grass
-- Medieval Village Pack: Fence, Well
-Manba nusxasi: github.com/trebeljahr/quaternius-showcase (LICENSES.md, CC0-1.0).
+3D modellar: shu loyiha uchun Blender'da noldan yasalgan (tools/blender/modellar.py), litsenziya CC0 1.0.
+Qayta yasash: tools/blender/modellar.py -> tools/blender/siqish.mjs (gltf-transform: weld, quantize) -> src/models/
 Ovozlar: brauzerda kod bilan yaratiladi (game-audio skill), fayl ishlatilmaydi.
