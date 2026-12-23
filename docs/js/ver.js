@@ -1,1 +1,1 @@
-window.BOGBON_VER='22.12-1548';
+window.BOGBON_VER='23.12-3571';

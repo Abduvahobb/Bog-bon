@@ -99,7 +99,7 @@
     const A = L.area, ready = !miss && !smiss;
     const pl = lo - cost, ph = hi - cost, roi = v => cost > 0 ? nf(v / cost * 100) + '%' : '–';
     $('#calcsum').innerHTML =
-      '<div class="kp"><span>Jami xarajat</span><b>' + som(cost) + '</b><small>' + (miss ? miss + ' ta narx kiritilmagan' : 'hamma narx kiritilgan') + '</small></div>' +
+      '<div class="kp"><span>Jami xarajat</span><b>' + (cost || !miss ? som(cost) : '–') + '</b><small>' + (miss ? miss + ' ta narx kiritilmagan' : 'hamma narx kiritilgan') + '</small></div>' +
       '<div class="kp"><span>Daromad</span><b>' + (lo ? som(lo) + ' – ' + som(hi) : '–') + '</b><small>' + (smiss ? 'sotish narxini kiriting' : 'hosil ' + AGRO.kgr(kgLo, kgHi) + ' kg') + '</small></div>' +
       '<div class="kp ' + (lo ? (pl >= 0 ? 'ok' : 'bad') : '') + '"><span>Sof foyda</span><b>' + (lo ? som(pl) + ' – ' + som(ph) : '–') + '</b><small>' + (lo && A >= 100 ? 'sotixiga ' + som(pl / A * 100) + ' – ' + som(ph / A * 100) : '') + '</small></div>' +
       '<div class="kp"><span>Rentabellik</span><b>' + (lo ? roi(pl) + ' – ' + roi(ph) : '–') + '</b><small>' + (kgLo && cost ? 'tannarx: 1 kg ~' + som(cost / ((kgLo + kgHi) / 2)) : 'foyda ÷ xarajat') + '</small></div>' +

@@ -24,12 +24,17 @@ R.setClearColor(0x000000, 0);
 const sc = new T.Scene();
 { const pm = new T.PMREMGenerator(R), room = new RoomEnvironment(); sc.environment = pm.fromScene(room, .04).texture; room.dispose(); pm.dispose(); }
 const cam = new T.PerspectiveCamera(30, 1, .3, 600);
-const hemi = new T.HemisphereLight(0xeaf4ff, 0x5a4630, .55); sc.add(hemi);
+const hemi = new T.HemisphereLight(0xd6e8ff, 0x6b6a3a, .55); sc.add(hemi);
 const sun = new T.DirectionalLight(0xfff0d8, 2.2); sun.castShadow = true;
 sun.shadow.mapSize.set(mobile ? 1024 : 2048, mobile ? 1024 : 2048); sun.shadow.bias = -.0004; sun.shadow.normalBias = .03;
 sc.add(sun, sun.target);
 const DAYSUN = new T.Color(0xfff0d8), MOON = new T.Color(0x9fb6ff), DAYSKY = new T.Color(0xeaf4ff), NSKY = new T.Color(0x5a74b0), LAMP = new T.Color(0xffb347);
 const fill = new T.DirectionalLight(0xcfe2ff, .35); fill.position.set(12, 6, -10); sc.add(fill);
+/* orqa (kontur) yorug'lik: ekinlar va daraxtlar chetini ajratib turadi */
+const rim = new T.DirectionalLight(0xffe6c4, .55); sc.add(rim);
+const GOLD = new T.Color(0xffb873); let sunAz = -.65, sunEl = .95, tAz = sunAz, tEl = sunEl;
+/* quyosh balandligi soatga qarab: 6:00 chiqadi, 13:00 eng baland, 20:00 botadi */
+function sunAt(h) { const k = clamp((h - 6) / 14, 0, 1); return { az: -1.9 + k * 2.6, el: clamp(Math.sin(k * Math.PI) * 1.05, .22, 1.05) }; }
 function sizeR() { R.setSize(innerWidth, innerHeight, false); }
 sizeR(); addEventListener('resize', sizeR);
 
@@ -115,6 +120,14 @@ function drawSoil(moist, snow) {
   soilTexA.needsUpdate = soilTexB.needsUpdate = true;
 }
 const sideA = M(0xffffff, { map: soilTexA, flatShading: false, roughness: .95 }), sideB = M(0xffffff, { map: soilTexB, flatShading: false, roughness: .95 }), slabBottom = M(0x2a1a10);
+/* maysa: bir tekis yashil emas, dog'li va yo'l-yo'l */
+const grassCv = document.createElement('canvas'); grassCv.width = grassCv.height = 256;
+{ const x = grassCv.getContext('2d'), r = APP.rng(11); x.fillStyle = '#6f9a45'; x.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 70; i++) { const g = x.createRadialGradient(0, 0, 0, 0, 0, 1); const c = r() < .5 ? '95,135,52' : '128,168,72'; g.addColorStop(0, 'rgba(' + c + ',.55)'); g.addColorStop(1, 'rgba(' + c + ',0)');
+    x.save(); x.translate(r() * 256, r() * 256); x.scale(18 + r() * 30, 14 + r() * 24); x.fillStyle = g; x.fillRect(-1, -1, 2, 2); x.restore(); }
+  for (let i = 0; i < 2600; i++) { x.fillStyle = r() < .5 ? 'rgba(70,110,40,.5)' : 'rgba(150,190,90,.45)'; x.fillRect(r() * 256, r() * 256, 1, 2 + r() * 2); } }
+const grassTex = new T.CanvasTexture(grassCv); grassTex.colorSpace = T.SRGBColorSpace; grassTex.wrapS = grassTex.wrapT = T.RepeatWrapping; grassTex.anisotropy = 4;
+mat.grass.map = grassTex; mat.grass.userData.base = new T.Color(0xffffff); mat.grass.color.set(0xffffff);
 const blobCv = document.createElement('canvas'); blobCv.width = blobCv.height = 128;
 { const x = blobCv.getContext('2d'), g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(20,12,6,.42)'); g.addColorStop(1, 'rgba(20,12,6,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); }
 const blobTex = new T.CanvasTexture(blobCv); blobTex.colorSpace = T.SRGBColorSpace;
@@ -139,6 +152,13 @@ let L = 10, D = 7.2, SW = 20, SD = 14, X0 = 0, X1 = 0, Z0 = 0, Z1 = 0, Rb = 12, 
 const grow = { t0: new Map(), on: false };
 let clock = 0, cover = 0, tCover = 0, tSun = 2.2, tHemi = .55, tSnow = 0, tRain = 0, tClouds = 1, wind = 3, cloudC = new T.Color(0xffffff), tCloudC = new T.Color(0xffffff), iceT = 0, ice = 0, needShadow = true, night = 0, tNight = 0;
 
+function placeSun() {
+  const r = Rb * 1.9, h = Math.cos(sunEl);
+  sun.position.set(r * h * Math.sin(sunAz), r * Math.sin(sunEl) + 2, r * h * Math.cos(sunAz));
+  rim.position.set(-sun.position.x, Rb * .8, -sun.position.z);
+  sun.color.copy(DAYSUN).lerp(GOLD, clamp((.75 - sunEl) / .5, 0, 1) * .75).lerp(MOON, night);
+  rim.intensity = .55 * (1 - night * .7);
+}
 function clear() {
   for (const o of [...dyn.children]) { dyn.remove(o); if (o.isInstancedMesh) o.dispose(); if (o.geometry && o.userData.own) o.geometry.dispose(); }
   new Set(beds.map(b => b.material)).forEach(m => { if (m.map && m.map !== stripeTex) m.map.dispose(); m.dispose(); }); beds = []; furrows = []; cropIMs = []; clouds = [];
@@ -159,7 +179,7 @@ function build() {
   const cx = (X0 + X1) / 2, cz = (Z0 + Z1) / 2; dyn.position.set(-cx, 0, -cz); Rb = Math.hypot(SW, SD) / 2;
   const rr = APP.rng(APP.hash('bogbon' + L + n));
   /* plita */
-  soilTexA.repeat.set(SW / 7, 1); soilTexB.repeat.set(SD / 7, 1);
+  soilTexA.repeat.set(SW / 7, 1); soilTexB.repeat.set(SD / 7, 1); grassTex.repeat.set(SW / 6, SD / 6);
   const slab = new T.Mesh(new T.BoxGeometry(SW, 1.5, SD), [sideB, sideB, mat.grass, slabBottom, sideA, sideA]); slab.userData.own = true;
   slab.position.set(cx, -.75, cz); slab.receiveShadow = true; dyn.add(slab);
   const blob = new T.Mesh(new T.PlaneGeometry(SW * 1.35, SD * 1.5), new T.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false })); blob.userData.own = true;
@@ -255,10 +275,12 @@ function build() {
   PA = { sp, rp, NS, NR, PH, sv: Float32Array.from({ length: NS }, () => Math.random()) };
   /* yorug'lik soyasi */
   const sh = sun.shadow.camera, e = Rb * 1.05; Object.assign(sh, { left: -e, right: e, top: e, bottom: -e, near: .5, far: Rb * 5 }); sh.updateProjectionMatrix();
-  sun.position.set(-Rb * .7, Rb * 1.5, Rb * .9); sun.target.position.set(0, 0, 0);
+  placeSun(); sun.target.position.set(0, 0, 0);
   /* yorliqlar */
   $('#lbls').innerHTML = S.rows.map((_, i) => '<span class="lbl" data-i="' + i + '"></span>').join('');
   lbls = [...document.querySelectorAll('#lbls .lbl')];
+  /* xona yorug'ligi (environment) kamroq: quyosh va soya aniqroq, maket "tekis" ko'rinmaydi */
+  dyn.traverse(o => { if (o.material) [o.material].flat().forEach(m => { if (m.isMeshStandardMaterial) m.envMapIntensity = .5; }); });
   built = true; needShadow = true;
 }
 const fc = document.createElement('canvas'); fc.width = fc.height = 32;
@@ -269,7 +291,8 @@ let lbls = [], watering = [];
 function setDay() {
   const f = APP.V[APP.day], p = APP.V[APP.day - 1], k = APP.kind(f), S = APP.S();
   tCover = f.type === 'snow' ? 1 : p && p.type === 'snow' && f.tx < 3 ? .75 : f.tn <= -3 ? .18 : 0;
-  tSun = { sun: 2.3, heat: 2.8, cloud: 1.1, rain: .75, snow: .95 }[k]; tHemi = { sun: .55, heat: .6, cloud: .8, rain: .8, snow: 1 }[k];
+  tSun = { sun: 2.9, heat: 3.3, cloud: 1.3, rain: .9, snow: 1.1 }[k]; tHemi = { sun: .75, heat: .8, cloud: 1.1, rain: 1.1, snow: 1.3 }[k];
+  { const live = APP.mode === 'now' && APP.day === 0, h = live ? new Date().getHours() + new Date().getMinutes() / 60 : 13.5, q = sunAt(h); tAz = q.az; tEl = q.el; }
   tNight = APP.night ? APP.night() : 0; tSun *= 1 - .8 * tNight; tHemi *= 1 - .3 * tNight;
   tSnow = f.type === 'snow' ? clamp(.35 + f.pr / 10, 0, 1) : 0; tRain = f.type === 'rain' ? clamp(.3 + f.pr / 12, 0, 1) : 0;
   tClouds = f.cloud > .8 ? 3 : f.cloud > .5 ? 2 : f.cloud > .2 ? 1 : 0; wind = f.wind;
@@ -344,8 +367,8 @@ function frame(now) {
   /* ob-havo */
   const b = 1 - Math.exp(-dt * 2.5), mo = !RM.matches;
   sun.intensity += (tSun - sun.intensity) * b; hemi.intensity += (tHemi - hemi.intensity) * b;
-  if (Math.abs(tNight - night) > .002) { night += (tNight - night) * b;
-    sun.color.copy(DAYSUN).lerp(MOON, night); hemi.color.copy(DAYSKY).lerp(NSKY, night); fill.intensity = .35 * (1 - night * .6);
+  if (Math.abs(tAz - sunAz) + Math.abs(tEl - sunEl) > .002) { sunAz += (tAz - sunAz) * b; sunEl += (tEl - sunEl) * b; placeSun(); needShadow = true; }
+  if (Math.abs(tNight - night) > .002) { night += (tNight - night) * b; placeSun(); hemi.color.copy(DAYSKY).lerp(NSKY, night); fill.intensity = .35 * (1 - night * .6);
     mat.glass.emissive.copy(LAMP).multiplyScalar(night * 2.2); R.toneMappingExposure = 1 - night * .5; }
   const pc = cover; cover += (tCover - cover) * (1 - Math.exp(-dt * 1.1)); ice += (iceT - ice) * b;
   if (Math.abs(pc - cover) > .0005 || !frame.tinted) { for (const { m, f } of tint) m.color.copy(m.userData.base).lerp(SNOW, cover * f); frame.tinted = true; needShadow = needShadow || Math.abs(pc - cover) > .01; }

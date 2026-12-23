@@ -492,7 +492,7 @@ function rowCard(r,I,dn){const c=CROPS[r.k],T=I.T,st=T.status,a=AGRO.A[r.k];
   '<div class="pl"><span>'+AGRO.fd(T.pd)+'</span>'+(T.first?'<span>'+AGRO.fdr(T.first,T.end)+'</span>':'')+'</div>'+
   '<p class="sx">'+esc(AGRO.statusText(I,c))+'</p>'+
   '<label class="field">Ekilgan sana: <b>'+AGRO.fd(T.pd)+' '+AGRO.dDate(T.pd).getUTCFullYear()+'</b><input type="date" data-pd="'+r.i+'" value="'+isoDn(T.pd)+'" aria-label="Ekilgan sanani oʻzgartirish"></label>'+
-  '<dl><dt>Hosil</dt><dd>'+esc(AGRO.harvestText(I,dn))+' <small>(taxminiy, '+AGRO.kg(I.Y.area)+' m²; sotixiga ~'+Math.round(I.Y.lo/I.Y.area*100)+'–'+Math.round(I.Y.hi/I.Y.area*100)+' kg)</small></dd>'+
+  '<dl><dt>Hosil</dt><dd>'+esc(AGRO.harvestText(I,dn))+' <small>(taxminiy, '+AGRO.kg(I.Y.area)+' m²; sotixiga ~'+Math.round(I.Y.full[0]/I.Y.area*100)+'–'+Math.round(I.Y.full[1]/I.Y.area*100)+' kg)</small></dd>'+
   '<dt>Oʻgʻit</dt><dd>'+(nf?'<b>'+esc((nf.dn<=dn+1&&nf.dn>=dn-2?'Hozir: ':AGRO.fd(nf.dn)+': ')+nf.name)+'</b>, '+esc(AGRO.fertText(nf)+' ('+nf.note+')'):(st==='reja'?esc('Ekishdan oldin: '+AGRO.fertText(I.F.find(e=>e.pre)||{items:[]})):'Bu mavsumda oʻgʻit qolmadi'))+'</dd>'+
   '<dt>Xavf</dt><dd>'+(risk.length?risk.slice(0,3).map(x=>esc(x.n)+' <span class="lv lv'+x.lv+'">'+LV[x.lv]+'</span>').join(', '):'Hozircha xavf yoʻq')+'</dd></dl>'+(st==='osish'||st==='hosil'?lagBox(r.i,st):'')+'</article>';
 }
@@ -727,7 +727,7 @@ history.scrollRestoration='manual';
 addEventListener('hashchange',route);route();
 addEventListener('load',()=>{const h=location.hash.slice(1);if(!h||PAGES.includes(h))scrollTo(0,0)});
 $('#skip').onclick=e=>{e.preventDefault();const h=$('[data-page].on h1, [data-page].on h2');if(h){h.tabIndex=-1;h.focus()}};
-try{if(matchMedia('(pointer:coarse)').matches&&!localStorage.getItem('bogbon.swipe'))setTimeout(()=>{toast('Sahifalarni barmoq bilan chapga yoki oʻngga surib ham almashtirish mumkin.',7000);localStorage.setItem('bogbon.swipe','1')},2500)}catch(e){}
+try{if(matchMedia('(pointer:coarse)').matches&&!localStorage.getItem('bogbon.swipe'))addEventListener('scroll',function h(){if(scrollY<innerHeight*.8)return;removeEventListener('scroll',h);toast('Sahifalarni barmoq bilan chapga yoki oʻngga surib ham almashtirish mumkin.',4500);localStorage.setItem('bogbon.swipe','1')},{passive:true})}catch(e){}
 addEventListener('resize',()=>markDock(true));
 (document.fonts?document.fonts.ready:Promise.resolve()).then(()=>markDock(true));
 /* telefonda chapga/oʻngga surib sahifa almashtirish */
