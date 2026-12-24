@@ -1,0 +1,6 @@
+// PDF: node tools/taqdimot/pdf.js (docs/ 8765-portda ochiq boʻlsin). Maket suratini saytning oʻzidan oladi.
+const {chromium}=require('playwright'),path=require('path'),D=__dirname;
+(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+if(!process.argv.includes('--matn')){const c=await b.newContext({viewport:{width:1100,height:760},deviceScaleFactor:2,serviceWorkers:'block'});await c.route(/open-meteo|bogbon-ai|rest\/v1/,r=>r.abort());const p=await c.newPage();await p.goto('http://localhost:8765/');await p.waitForTimeout(3500);
+await p.click('[data-taq]');await p.click('#taqp');await p.click('#taqd [data-j="2"]');await p.addStyleTag({content:'.tqcard,.tqx{display:none!important}.taqd{grid-template:1fr/1fr!important;padding:10px!important}html,body{background:transparent!important}'});await p.waitForTimeout(6000);await p.screenshot({path:D+'/maket.png',omitBackground:true})/* soʻng chetlarini qirqib, maket.webp qiling; faqat PDF: --matn */}
+const q=await b.newPage();await q.goto('file://'+D+'/bir-bet.html');await q.evaluate(()=>document.fonts.ready);await q.pdf({path:path.join(D,'../../src/assets/taqdimot.pdf'),preferCSSPageSize:true,printBackground:true});await b.close()})();

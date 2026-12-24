@@ -50,7 +50,7 @@ assert 'googleapis' not in st
 open(W+'/statistika.html','w').write(st)
 # internetsiz ishlash (PWA): hamma fayllarni keshlaydigan service worker
 import hashlib
-fl=sorted(os.path.relpath(os.path.join(d,f),W) for d,_,fs in os.walk(W) for f in fs if not f.startswith('.') and f!='sw.js' and f!='CREDITS.txt')
+fl=sorted(os.path.relpath(os.path.join(d,f),W) for d,_,fs in os.walk(W) for f in fs if not f.startswith('.') and f!='sw.js' and f not in ('CREDITS.txt','taqdimot.pdf'))
 hv=hashlib.sha256(b''.join(open(os.path.join(W,f),'rb').read() for f in fl)).hexdigest()[:12]
 import time
 open(W+'/js/ver.js','w').write("window.BOGBON_VER='"+time.strftime('%d.%m')+'-'+hv[:4]+"';\n")

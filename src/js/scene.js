@@ -168,7 +168,7 @@ const box = (w, h, d, m, x, y, z, parent = dyn) => { const o = new T.Mesh(gB, m)
 
 function build() {
   clear();
-  const S = APP.S(), f = APP.V[APP.day], tm = (f.tx + f.tn) / 2, n = S.n, ew = S.ew || .7, cnt = S.cnt || S.rows.map(() => 1), E = cnt.reduce((a, b) => a + b, 0);
+  const S = APP.S(), f = DF(), tm = (f.tx + f.tn) / 2, n = S.n, ew = S.ew || .7, cnt = S.cnt || S.rows.map(() => 1), E = cnt.reduce((a, b) => a + b, 0);
   /* haqiqiy oʻlcham: 1 birlik = 1 metr; har boʻlak cnt[i] ta egat, har egat eni ew */
   L = S.len; D = E * ew; let acc = 0;
   const blk = cnt.map(c => { const a = acc; acc += c; return { a, c, zc: -D / 2 + (a + c / 2) * ew }; });
@@ -204,14 +204,14 @@ function build() {
   box(.75, .12, D + 1.4, mat.bank, -L / 2 - .9, .06, 0);
   box(.45, .06, D + 1.4, mat.water, -L / 2 - .9, .11, 0).castShadow = false;
   /* ekinlar */
-  const B = new Batch(), SD0 = (window.AGRO && AGRO.SEED) || {};
+  const RWS = RW(), B = new Batch(), SD0 = (window.AGRO && AGRO.SEED) || {};
   /* tuplar haqiqiy oraliqda; juda koʻp boʻlsa har stride-tupdan biri chiziladi (soni yozuvda aytiladi) */
   const spOf = k => { const q = SD0[k]; return q && q.inrow ? q.inrow : Math.max(APP.CROPS[k].sp, .3); }, lnOf = k => (SD0[k] && SD0[k].inrow && SD0[k].lines) || 1;
-  let NP = 0, NT = 0; S.rows.forEach((k, i) => { if (k) { const q = blk[i].c * lnOf(k) * Math.max(1, Math.floor(L / spOf(k))); NP += q; NT += q * (MD['E_' + k] ? MD['E_' + k].tri : 0); } });
+  let NP = 0, NT = 0; RWS.forEach((k, i) => { if (k) { const q = blk[i].c * lnOf(k) * Math.max(1, Math.floor(L / spOf(k))); NP += q; NT += q * (MD['E_' + k] ? MD['E_' + k].tri : 0); } });
   const CAP = mobile ? 1600 : 4200, TRI = mobile ? 3e5 : 9e5, stride = Math.max(1, Math.ceil(NP / CAP), Math.ceil(NT / TRI));
   APP.mstat = { P: NP, stride, E }; stageKey = stages();
-  S.rows.forEach((k, i) => {
-    const md = k && MD['E_' + k]; if (!md) return; const c = APP.CROPS[k], sp = spOf(k), ln = lnOf(k), per = Math.max(1, Math.floor(L / sp)), r2 = APP.rng(APP.hash(k + i));
+  RWS.forEach((k, i) => {
+    const md = k && MD['E_' + k]; if (!md || (DM() && DM().p < 0)) return; const c = APP.CROPS[k], sp = spOf(k), ln = lnOf(k), per = Math.max(1, Math.floor(L / sp)), r2 = APP.rng(APP.hash(k + i));
     /* oʻsish bosqichi agro hisobdan: nihol kichik, hosil yaqin boʻlsa mevasi bilan */
     const T0 = stageOf(i), g = T0 ? clamp(T0.p / .7, 0, 1) : 1, dm = f.tn < c.frost || (T0 && (T0.status === 'sovuq' || T0.status === 'tugadi'));
     const md1 = T0 && T0.p > .6 && T0.status !== 'reja' || !T0 ? md : md.yosh, sc0 = (KATTA[k] || 1) * (.42 + .58 * Math.pow(g, .7)) * Math.min(1, ew / .7 + .15);
@@ -279,8 +279,12 @@ let lbls = [], watering = [];
 
 /* ekin bosqichi (agro.js timeline) */
 let stageKey = '';
-const stageOf = i => { const p = APP.PL && APP.PL[i] && APP.PL[i][APP.day]; return p && p.T; };
-const stages = () => APP.S().rows.map((k, i) => { const t = k && stageOf(i); return t ? t.status + Math.round(t.p * 10) : '-'; }).join();
+/* taqdimotda (APP.demo) kun ob-havosi va oʻsish bosqichi oʻrniga namoyish qiymati */
+const DM = () => APP.demo || null, DF = () => APP.demo ? APP.demo.f : APP.V[APP.day];
+/* taqdimotda dalada namoyish ekinlari turadi, foydalanuvchi rejasi oʻzgarmaydi */
+const RW = () => { const r = APP.S().rows, d = DM(); return d && d.rows ? r.map((_, i) => d.rows[i % d.rows.length]) : r; };
+const stageOf = i => { if (DM()) return { p: DM().p, status: 'osish' }; const p = APP.PL && APP.PL[i] && APP.PL[i][APP.day]; return p && p.T; };
+const stages = () => (DM() ? 'T' + DM().p : '') + RW().map((k, i) => { const t = k && stageOf(i); return t ? t.status + Math.round(t.p * 10) : '-'; }).join();
 /* fasl: Oʻzbekiston taqvimi, kun = oy * 100 + sana */
 const SP = new T.Color();
 function season(d) {
@@ -294,20 +298,20 @@ function season(d) {
 }
 function setDay() {
   if (built && stages() !== stageKey) build();
-  season(APP.V[APP.day].d);
-  const f = APP.V[APP.day], p = APP.V[APP.day - 1], k = APP.kind(f), S = APP.S();
+  const dm = DM(); season(DF().d);
+  const f = DF(), p = dm ? null : APP.V[APP.day - 1], k = APP.kind(f), S = APP.S();
   tCover = f.type === 'snow' ? 1 : p && p.type === 'snow' && f.tx < 3 ? .75 : f.tn <= -3 ? .18 : 0;
   tSun = { sun: 2.9, heat: 3.3, cloud: 1.3, rain: .9, snow: 1.1 }[k]; tHemi = { sun: .75, heat: .8, cloud: 1.1, rain: 1.1, snow: 1.3 }[k];
-  { const live = APP.mode === 'now' && APP.day === 0, h = live && APP.hour ? APP.hour() : 13, q = sunAt(h); tAz = q.az; tEl = q.el; }
-  tNight = APP.night ? APP.night() : 0; tSun *= 1 - .62 * tNight; tHemi *= 1 - .15 * tNight;
+  { const live = APP.mode === 'now' && APP.day === 0, h = dm ? dm.hour : live && APP.hour ? APP.hour() : 13, q = sunAt(h); tAz = q.az; tEl = q.el; }
+  tNight = dm ? dm.night || 0 : APP.night ? APP.night() : 0; tSun *= 1 - .62 * tNight; tHemi *= 1 - .15 * tNight;
   tSnow = f.type === 'snow' ? clamp(.35 + f.pr / 10, 0, 1) : 0; tRain = f.type === 'rain' ? clamp(.3 + f.pr / 12, 0, 1) : 0;
   tClouds = f.cloud > .8 ? 3 : f.cloud > .5 ? 2 : f.cloud > .2 ? 1 : 0; wind = f.wind;
   tCloudC.set({ sun: 0xffffff, heat: 0xffffff, cloud: 0xeef1f4, rain: 0x8d98a3, snow: 0xd6dce2 }[k]);
   iceT = f.tx <= 0 ? 1 : 0; tFrost = f.tn <= 0 && f.type !== 'snow' ? 1 : 0;
-  watering = S.rows.map((c, i) => !!(c && APP.PL[i] && APP.PL[i][APP.day].w > 0));
+  watering = RW().map((c, i) => dm ? !!(c && dm.water) : !!(c && APP.PL[i] && APP.PL[i][APP.day].w > 0));
   furrows.forEach((w, i) => w.visible = watering[i]);
   beds.forEach(b => b.material.emissive.setHex(APP.sel.has(b.userData.i) ? 0x1d5fa8 : 0));
-  drawSoil(APP.moist(APP.day), tCover);
+  drawSoil(dm ? dm.moist : APP.moist(APP.day), tCover);
   labels(); needShadow = true;
 }
 function labels() {
@@ -376,7 +380,7 @@ function frame(now) {
   if (Math.abs(tAz - sunAz) + Math.abs(tEl - sunEl) > .002) { sunAz += (tAz - sunAz) * b; sunEl += (tEl - sunEl) * b; placeSun(); needShadow = true; }
   if (Math.abs(tNight - night) > .002) { night += (tNight - night) * b; placeSun(); hemi.color.copy(DAYSKY).lerp(NSKY, night); fill.intensity = .35 * (1 - night * .6);
     mat.shisha.emissive.copy(LAMP).multiplyScalar(night * 2.2); lamp.intensity = night * 22; lamp2.intensity = night * 12; R.toneMappingExposure = 1 - night * .12; }
-  const pc = cover; cover += (tCover - cover) * (1 - Math.exp(-dt * 1.1)); ice += (iceT - ice) * b;
+  const pc = cover; cover += (tCover - cover) * (1 - Math.exp(-dt * (APP.demo ? 3.5 : 1.1))); ice += (iceT - ice) * b;
   uCov.value = cover * .95; needShadow = needShadow || Math.abs(pc - cover) > .01;
   mat.water.color.setHex(0x3b8fd6).lerp(ICE, ice); mat.water.emissive.setHex(ice > .5 ? 0x000000 : 0x0a2440);
   cloudC.lerp(tCloudC, b); mat.cloud.color.copy(cloudC);

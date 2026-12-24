@@ -1298,6 +1298,72 @@ Kuzgi {c} ekiladi|Осенний посев: {c}|Autumn sowing: {c}
 koʻk {c}|зелёный лук|green onions
 koʻkatlar|зелень|herbs
 #° gacha|до #°|down to #°
+Taqdimot|Презентация|Presentation
+Bahor|Весна|Spring
+Yoz|Лето|Summer
+Kuz|Осень|Autumn
+Qish|Зима|Winter
+Tun|Ночь|Night
+Taklif|Предложение|Proposal
+Namoyish|Демонстрация|Demo
+Oʻgʻit va hosil|Удобрения и урожай|Fertiliser and yield
+Oʻrtacha|В среднем|Average
+Har kuni aniq ish rejasi|Точный план работ на каждый день|A clear work plan every day
+Ob-havo yuklanganda bugungi ish shu yerda chiqadi.|Когда загрузится погода, здесь появится план на сегодня.|Today's work appears here once the weather loads.
+Qachon ekishni aytadi|Подсказывает, когда сажать|Tells you when to plant
+Ekish muddatlari vazirlik tavsiyasidan. Tuproq yetarli isimasa, ilova kutishni aytadi.|Сроки посадки по рекомендациям министерства. Если почва не прогрелась, приложение советует подождать.|Planting dates follow ministry guidance. If the soil is too cold, the app says wait.
+Suvni oʻlchab beradi|Рассчитывает воду|Works out the water
+# sotix pomidorga, taxminan har # kunda. Hisob FAO-# usulida.|На # сотку томатов, примерно раз в # дн. Расчёт по методу FAO-#.|For # sotix of tomatoes, about every # days. Calculated with FAO-#.
+Oʻgʻitni meʼyordan hisoblaydi|Рассчитывает удобрения по норме|Works out fertiliser from the norm
+# kg selitra|# кг селитры|# kg ammonium nitrate
+# kg superfosfat|# кг суперфосфата|# kg superphosphate
+# kg kaliy sulfat|# кг сульфата калия|# kg potassium sulphate
+# sotix pomidorga, butun mavsum uchun, vazirlik meʼyori boʻyicha. Oʻzbekistonda oʻrtacha hosil: sotixiga #–# kg (FAOSTAT #–#).|На # сотку томатов за сезон, по норме министерства. Средний урожай в Узбекистане: #–# кг с сотки (FAOSTAT #–#).|For # sotix of tomatoes over the season, per the ministry norm. Uzbekistan's average yield: #–# kg per sotix (FAOSTAT #–#).
+# sotix pomidorga|На # сотку томатов|For # sotix of tomatoes
+taxminan har # kunda|примерно раз в # дн.|about every # days
+Hisob FAO-# usulida|Расчёт по методу FAO-#|Calculated with FAO-#
+butun mavsum uchun|за весь сезон|for the whole season
+vazirlik meʼyori boʻyicha|по норме министерства|per the ministry norm
+Oʻzbekistonda oʻrtacha hosil|Средний урожай в Узбекистане|Uzbekistan's average yield
+Yer boʻsh qolmaydi|Земля не пустует|The land doesn't sit idle
+Sarimsoq, piyoz va toʻqsonbosti ekish vaqtini eslatadi.|Напоминает, когда сажать чеснок, лук и сеять под зиму.|Reminds you when to plant garlic and onions and to winter-sow.
+Sovuqdan oldin ogohlantiradi|Предупреждает до холодов|Warns before the cold
+Kechasi ayoz boʻlsa, qaysi qatorni yopishni oldindan aytadi.|Если ночью мороз, заранее скажет, какой ряд укрыть.|If frost is due at night, it says in advance which row to cover.
+Ertangi reja Telegramga keladi|План приходит в Telegram|The plan arrives on Telegram
+Har kuni ertalab soat # da. Bepul, roʻyxatdan oʻtmasdan.|Каждый день в # утра. Бесплатно, без регистрации.|Every day at # a.m. Free, no sign-up.
+Har kuni ertalab soat # da|Каждый день в # утра|Every day at # a.m.
+Bitta mahallada sinab koʻraylik|Давайте испытаем в одной махалле|Let's try it in one mahalla
+Bir mavsum, #–# xonadon. Suv va hosilni oʻlchaymiz, natijani raqamda koʻrsatamiz.|Один сезон, #–# хозяйств. Измерим воду и урожай, покажем результат в цифрах.|One season, #–# households. We measure water and harvest and show the result in numbers.
+Bir mavsum|Один сезон|One season
+#–# xonadon|#–# хозяйств|#–# households
+Suv va hosilni oʻlchaymiz|Измерим воду и урожай|We measure water and harvest
+natijani raqamda koʻrsatamiz|покажем результат в цифрах|and show the result in numbers
+Bir betlik maʼlumot (PDF)|Справка на одну страницу (PDF)|One-page summary (PDF)
+Sayt QR kodi|QR-код сайта|Site QR code
+Taqdimotni yopish|Закрыть презентацию|Close presentation
+Toʻxtatish|Пауза|Pause
+Davom ettirish|Продолжить|Continue
+Oldingi|Назад|Previous
+Keyingi|Далее|Next
+Suvni oʻlchash|Измерение воды|Measuring water
+chelakni toʻldirib vaqtini oling, litr oʻzi hisoblanadi|засеките, за сколько наполняется ведро, литры посчитаются сами|time how long a bucket takes to fill; litres are worked out for you
+Chelak, litr|Ведро, литров|Bucket, litres
+Toʻlish vaqti, soniya|Время наполнения, секунд|Fill time, seconds
+Quyish vaqti, daqiqa|Время полива, минут|Watering time, minutes
+Mavsum natijasi|Итог сезона|Season result
+Faqat siz yozgan raqamlardan hisoblanadi. Suvni oʻlchab yozsangiz, bir kilogramm hosilga qancha suv ketgani ham chiqadi.|Считается только по вашим записям. Если записывать измеренную воду, видно, сколько ушло на килограмм урожая.|Uses only the numbers you log. If you log measured water, you also see how much each kilogram took.
+Oʻlchangan suv|Измеренная вода|Measured water
+Ilova hisobidagi suv|Вода по расчёту приложения|Water per the app's estimate
+# kg hosilga suv|Вода на # кг урожая|Water per # kg of harvest
+# litr|# л|# L
+Sotixiga|С сотки|Per sotix
+Hosilni qatorini tanlab yozing: har bir ekin boʻyicha natija shu yerda chiqadi.|Записывайте урожай с выбором ряда: здесь появится итог по каждой культуре.|Log harvests with their row: results per crop appear here.
+Hisobotni yuborish|Отправить отчёт|Send report
+Hisobot nusxalandi.|Отчёт скопирован.|Report copied.
+Hali yozuv yoʻq.|Записей пока нет.|No entries yet.
+# sotix {c}ga|{c}, # сотка|# sotix of {c}
+{c}, {c} va toʻqsonbosti ekish vaqtini eslatadi|Напоминает о сроках: {c}, {c}, подзимний посев|Reminds you when to plant {c}, {c} and to winter-sow
+{c} va toʻqsonbosti ekish vaqtini eslatadi|{c} и подзимний посев: напоминает о сроках|{c} and winter sowing: reminds you when
 `;
   const o = {};
   T.split('\n').forEach((l) => { const p = l.split('|'); if (p.length === 3) o[p[0]] = [p[1], p[2]]; });
