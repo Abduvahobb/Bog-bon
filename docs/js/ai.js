@@ -327,24 +327,30 @@
   let ttsOff = false, player = null, cur = null;
   const plain = d => [...d.childNodes].filter(n => !(n.classList && (n.classList.contains('aisrc') || n.classList.contains('aispk') || n.classList.contains('aiask')))).map(n => n.textContent).join(' ').replace(/\s+/g, ' ').trim();
   function stopSpeak() { if (player) { player.pause(); player = null; } if (window.speechSynthesis) speechSynthesis.cancel(); if (cur) { cur.classList.remove('on'); cur.querySelector('span').textContent = cur.dataset.t || 'Tinglash'; cur = null; } }
+  /* bitta doimiy audio: bosilgan zahoti ochib qoʻyiladi, aks holda telefon (ayniqsa iPhone) kechikib kelgan ovozni bloklaydi */
+  const SIL = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=', aud = new Audio(), ready = new Map();
+  const say1 = (text, lang) => { const k = lang + '|' + text; if (!ready.has(k)) { const q = fetch(url() + '/tts', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text, lang }) }).then(async r => { if (r.status === 501) ttsOff = true; if (!r.ok || !/audio/.test(r.headers.get('content-type') || '')) throw new Error('tts ' + r.status); return URL.createObjectURL(await r.blob()); }); q.catch(() => ready.delete(k)); ready.set(k, q); } return ready.get(k); };
+  /* gaplarga boʻlinadi: birinchi boʻlak tezroq keladi, qolganlari shu payt tayyorlanadi */
+  const parts = t => { const o = []; let c = ''; for (const g of t.slice(0, 480).match(/[^.!?]+(?:[.!?]+(?=\s|$)|[.!?](?=\S)[^.!?]*)*[.!?]*\s*/g) || [t]) { if (c && (c + g).length > (o.length ? 170 : 110)) { o.push(c.trim()); c = ''; } c += g; } if (c.trim()) o.push(c.trim()); return o; };
   async function speak(d, b) {
     if (!b) return; if (cur === b) { stopSpeak(); return; } stopSpeak();
-    const text = plain(d); if (!text) return;
-    cur = b; b.classList.add('on'); b.querySelector('span').textContent = 'Toʻxtatish';
+    const text = plain(d); if (!text) return; const lb = t => { if (cur === b) b.querySelector('span').textContent = t; };
+    cur = b; b.classList.add('on'); lb('Tayyorlanmoqda…');
     const done = () => { if (cur === b) stopSpeak(); };
     if (!ttsOff && url() && navigator.onLine) {
+      player = aud; aud.src = SIL; aud.play().catch(() => {});
+      const L = LANG(), P = parts(text), Q = P.map((x, i) => i < 2 ? say1(x, L) : null); let n = 0; Q.forEach(q => q && q.catch(() => {}));
       try {
-        const r = await fetch(url() + '/tts', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text, lang: LANG() }) });
-        if (r.ok && /audio/.test(r.headers.get('content-type') || '')) {
-          if (cur !== b) return; const u = URL.createObjectURL(await r.blob());
-          player = new Audio(u); player.onended = () => { URL.revokeObjectURL(u); done(); }; await player.play(); return;
+        for (; n < P.length; n++) {
+          const u = await (Q[n] || say1(P[n], L)); if (cur !== b) return; if (P[n + 1] && !Q[n + 1]) { Q[n + 1] = say1(P[n + 1], L); Q[n + 1].catch(() => {}); }
+          lb('Toʻxtatish'); player = aud; aud.src = u; await new Promise((ok, no) => { aud.onended = ok; aud.onpause = () => { if (cur !== b) ok(); }; aud.onerror = no; aud.play().catch(no); }); if (cur !== b) return;
         }
-        if (r.status === 501) ttsOff = true;
-      } catch (e) {}
+        done(); return;
+      } catch (e) { if (cur !== b) return; if (n > 0) { done(); return; } }
     }
     const vs = window.speechSynthesis ? speechSynthesis.getVoices() : [], re = { ru: /^ru/i, en: /^en/i }[LANG()] || /^uz/i, v = vs.find(x => re.test(x.lang));
-    if (v) { const u = new SpeechSynthesisUtterance(text.slice(0, 1200)); u.voice = v; u.lang = v.lang; u.onend = u.onerror = done; speechSynthesis.speak(u); return; }
-    done(); log.classList.add('notts'); APP.toast('Ovozli javob hozircha yoʻq: bu telefonda oʻzbekcha ovoz oʻrnatilmagan. Javobni ekrandan oʻqing.');
+    if (v) { lb('Toʻxtatish'); const u = new SpeechSynthesisUtterance(text.slice(0, 1200)); u.voice = v; u.lang = v.lang; u.onend = u.onerror = done; speechSynthesis.speak(u); return; }
+    done(); log.classList.add('notts'); APP.toast(navigator.onLine ? 'Ovoz hozir kelmadi: limit tugagan yoki server band. Birozdan keyin bosing yoki ekrandan oʻqing.' : 'Ovoz uchun internet kerak. Hozircha ekrandan oʻqing.');
   }
   APP.speak = speak; APP.stopSpeak = stopSpeak;
   if (window.speechSynthesis) speechSynthesis.getVoices();

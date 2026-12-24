@@ -169,6 +169,10 @@ async function tts(env, b, cors) {
   if (!env.ELEVENLABS_API_KEY) return json({ error: "Ovozli javob sozlanmagan" }, 501, cors);
   const text = String(b.text || "").replace(/[*#_`>]/g, "").replace(/\s+/g, " ").trim().slice(0, +(env.TTS_MAX || 400));
   if (!text) return json({ error: "Matn yoʻq" }, 400, cors);
+  // bir xil matn (masalan, bugungi ish) hammaga bitta marta tayyorlanadi: limit tejaladi
+  const hash = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode((env.TTS_VOICE || "") + "|" + text)))].map((x) => x.toString(16).padStart(2, "0")).join("");
+  const key = new Request("https://tts.bogbon.cache/" + hash), hit = await caches.default.match(key).catch(() => null);
+  if (hit) return new Response(hit.body, { status: 200, headers: { "content-type": "audio/mpeg", "x-kesh": "1", ...cors } });
   const say = (voice) => fetch("https://api.elevenlabs.io/v1/text-to-speech/" + voice + "?output_format=mp3_44100_64", {
     method: "POST", headers: { "xi-api-key": env.ELEVENLABS_API_KEY, "content-type": "application/json" },
     body: JSON.stringify({ text, model_id: env.TTS_MODEL || "eleven_v3" }) });
@@ -183,5 +187,7 @@ async function tts(env, b, cors) {
     const code = (t.match(/"(?:status|code)"\s*:\s*"([a-z_]+)"/) || [])[1] || "";
     return json({ error: r.status === 429 || /quota/.test(code) ? "Ovoz limiti tugadi" : "Ovozli javobda xato", code: r.status + (code ? " " + code : "") }, 502, cors);
   }
-  return new Response(r.body, { status: 200, headers: { "content-type": "audio/mpeg", ...cors } });
+  const mp3 = await r.arrayBuffer();
+  try { await caches.default.put(key, new Response(mp3, { headers: { "content-type": "audio/mpeg", "cache-control": "public, max-age=1209600" } })); } catch (e) {}
+  return new Response(mp3, { status: 200, headers: { "content-type": "audio/mpeg", ...cors } });
 }

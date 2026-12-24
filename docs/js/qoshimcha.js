@@ -50,7 +50,7 @@
   if (so) {
     document.addEventListener('click', e => { if (e.target.closest('[data-sodda]')) sodda(true); if (!so.hidden && e.target.closest('#sodda [data-fresh]')) sodda(false); });
     $('#soyop').onclick = () => sodda(false);
-    $('#soplay').onclick = () => { const d = document.createElement('div'); d.textContent = [...so.querySelectorAll('#sotop p,#sotop h2,#solist b,#solist p')].map(x => x.textContent.trim().replace(/[.:]?$/, '.')).join(' '); APP.speak(d, $('#soplay')); };
+    $('#soplay').onclick = () => { const d = document.createElement('div'); d.textContent = [...so.querySelectorAll('#sotop h2,#sotop p,#solist b,#solist p')].sort((a, b) => (b.tagName === 'H2') - (a.tagName === 'H2')).map(x => x.textContent.trim().replace(/[.:]?$/, '.')).map(t => window.I18N && !/^uz/.test(I18N.lang()) ? t : t.replace(/−(\d)/g, 'minus $1').replace(/(\d)°/g, '$1 daraja').replace(/…((?:minus |\+)?\d+ daraja)/g, 'dan $1gacha')).join(' '); APP.speak(d, $('#soplay')); };
     if (get('bogbon.sodda', 0) && !/[?&](taqdimot|sinov)\b/.test(location.search)) sodda(true);
   }
 

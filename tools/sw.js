@@ -7,5 +7,8 @@ self.addEventListener('fetch', e => {
   if (r.method !== 'GET' || u.origin !== location.origin) return; // ob-havo va AI soʻrovlari toʻgʻridan-toʻgʻri tarmoqqa
   if (r.mode === 'navigate') { const base = new URL('./', location).pathname, key = u.pathname === base || u.pathname === base + 'index.html' ? './' : u.origin + u.pathname; // statistika.html ilova oʻrniga keshlanib qolmasin
     e.respondWith(fetch(r).then(x => { if (x.ok) { const y = x.clone(); caches.open(C).then(c => c.put(key, y)); } return x; }).catch(() => caches.match(key).then(h => h || caches.match('./')))); return; }
+  const rg = /^bytes=(\d+)-(\d*)$/.exec(r.headers.get('range') || ''); // iPhone ovozni boʻlaklab soʻraydi
+  if (rg) { e.respondWith(caches.match(r.url, { ignoreSearch: true }).then(async hit => { if (!hit) return fetch(r); const b = await hit.arrayBuffer(), a = +rg[1], z = rg[2] ? Math.min(+rg[2], b.byteLength - 1) : b.byteLength - 1;
+    return new Response(b.slice(a, z + 1), { status: 206, headers: { 'content-type': hit.headers.get('content-type') || 'audio/mpeg', 'content-range': 'bytes ' + a + '-' + z + '/' + b.byteLength, 'accept-ranges': 'bytes', 'content-length': z - a + 1 } }); })); return; }
   e.respondWith(caches.match(r, { ignoreSearch: true }).then(hit => hit || fetch(r).then(x => { if (x.ok) { const y = x.clone(); caches.open(C).then(c => c.put(r, y)); } return x; })));
 });

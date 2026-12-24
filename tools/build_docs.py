@@ -10,7 +10,7 @@ open(W+'/js/models.js','w').write('window.MODELS='+json.dumps(MD)+';\n')
 open(W+'/.nojekyll','w').write('')
 for f in ['gsap.min.js','ScrollTrigger.min.js','SplitText.min.js']: shutil.copy(f'{NM}/gsap/dist/{f}', f'{W}/js/vendor/{f}')
 shutil.copy(f'{ROOT}/CREDITS.txt', W)
-for f in os.listdir(SRC+'/assets'): shutil.copy(f'{SRC}/assets/{f}', f'{W}/{f}')
+shutil.copytree(SRC+'/assets', W, dirs_exist_ok=True)
 
 # 3D sahna: ES modul + top-level await -> bitta klassik IIFE skript
 sc=open(f'{SRC}/js/scene.js').read()

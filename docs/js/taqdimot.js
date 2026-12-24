@@ -26,6 +26,14 @@
     ];
   }
   let S = [];
+  /* diktor (oʻzbekcha) va musiqa. Brauzer ovozni faqat bosilgandan keyin ruxsat beradi: havoladan ochilganda birinchi teginishda yoqiladi */
+  const vo = new Audio(), mu = new Audio(); vo.preload = 'auto'; mu.loop = true; let snd = true, wait = false;
+  const uzb = () => !window.I18N || /^uz/.test(I18N.lang()), vol = () => { mu.volume = vo.src && !vo.paused && !vo.ended ? .22 : .6; };
+  function say() { vo.pause(); if (!snd || el.hidden) return; if (!mu.src) mu.src = 'ovoz/musiqa.mp3'; const bad = e => { if (e && e.name === 'NotAllowedError') { wait = true; ico(); } }; mu.play().catch(bad);
+    if (uzb() && play) { vo.src = 'ovoz/' + i + '.mp3'; vo.play().then(vol).catch(bad); } vol(); }
+  function hush() { vo.pause(); mu.pause(); }
+  function ico() { const b = $('#taqs'), on = snd && !wait; b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', on ? 'Ovozni oʻchirish' : 'Ovozni yoqish'); b.querySelector('span').textContent = wait ? 'Ovozni yoqish' : ''; b.classList.toggle('off', !on); }
+  vo.onended = vo.onpause = vol;
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   function show(n) {
     i = (n + S.length) % S.length; const q = S[i], a = $('#a-taq'); a.dataset.th = q.th; a.dataset.ph = q.ph; a.dataset.k = q.z;
@@ -34,22 +42,25 @@
     $('#taqc').innerHTML = '<p class="tqk"><b>' + esc(q.k) + '</b>' + (q.dm ? '<span>Namoyish</span>' : '') + (q.w ? '<span>' + esc(q.w) + '</span>' : '') + '</p><h2>' + esc(q.t) + '</h2>' + (q.b ? '<p class="tqb">' + esc(q.b) + '</p>' : '') + '<p>' + esc(q.s) + '</p>' +
       (q.end ? '<div class="tqe"><img src="qr.svg" alt="Sayt QR kodi" width="112" height="112"><a class="btn ghost" href="https://abduvahobb.github.io/Bog-bon/taqdimot.pdf" target="_blank" rel="noopener">Bir betlik maʼlumot (PDF)</a></div>' : '');
     $('#taqd').innerHTML = S.map((x, j) => '<button type="button" data-j="' + j + '" aria-label="' + esc(x.k) + '"' + (j === i ? ' aria-current="true"' : '') + '><i></i></button>').join('');
-    arm();
+    arm(); say();
   }
   function arm() { clearTimeout(tm); el.classList.toggle('play', play); el.style.setProperty('--sec', SEC + 's'); const b = $('#taqp'); b.textContent = play ? '❚❚' : '▶'; b.setAttribute('aria-label', play ? 'Toʻxtatish' : 'Davom ettirish');
-    if (play) tm = setTimeout(() => i + 1 < S.length ? show(i + 1) : (play = false, arm()), SEC * 1000); }
+    if (play) tm = setTimeout(function next() { if (snd && !wait && !vo.paused && !vo.ended) { tm = setTimeout(next, 700); return; } i + 1 < S.length ? show(i + 1) : (play = false, arm()); }, SEC * 1000); }
   function open() {
-    if (!el.hidden) return; S = slides(); y0 = scrollY; back = document.activeElement; el.hidden = false; document.documentElement.classList.add('taq'); play = !RM.matches; show(0); $('#taqx').focus({ preventScroll: true });
+    if (!el.hidden) return; S = slides(); snd = true; wait = false; ico(); y0 = scrollY; back = document.activeElement; el.hidden = false; document.documentElement.classList.add('taq'); play = !RM.matches; show(0); $('#taqx').focus({ preventScroll: true });
     try { if (el.requestFullscreen && matchMedia('(pointer:fine)').matches) document.documentElement.requestFullscreen().catch(() => {}); } catch (e) { }
     try { navigator.wakeLock && navigator.wakeLock.request('screen').then(l => { if (el.hidden) l.release(); else lock = l; }).catch(() => {}); } catch (e) { }
   }
   function close() {
-    if (el.hidden) return; clearTimeout(tm); play = false; el.hidden = true; APP.demo = null; document.documentElement.classList.remove('taq'); scrollTo(0, y0); APP.jump = true; APP.paintSky(); if (APP.G) APP.G.setDay();
+    if (el.hidden) return; clearTimeout(tm); play = false; el.hidden = true; hush(); APP.demo = null; document.documentElement.classList.remove('taq'); scrollTo(0, y0); APP.jump = true; APP.paintSky(); if (APP.G) APP.G.setDay();
     if (window.ScrollTrigger) ScrollTrigger.refresh(); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); if (lock) { lock.release().catch(() => {}); lock = null; } if (back && back.focus) back.focus({ preventScroll: true });
   }
   APP.taqdimot = open;
   document.addEventListener('click', e => { if (e.target.closest('[data-taq]')) open(); });
-  $('#taqx').onclick = close; $('#taqp').onclick = () => { if (!play && i === S.length - 1) { play = true; show(0); } else { play = !play; arm(); } };
+  $('#taqx').onclick = close; $('#taqp').onclick = () => { if (!play && i === S.length - 1) { play = true; show(0); } else { play = !play; arm(); if (play) say(); else vo.pause(); } };
+  $('#taqs').onclick = e => { e.stopPropagation(); if (wait) { wait = false; snd = true; } else snd = !snd; ico(); if (snd) say(); else hush(); };
+  el.addEventListener('click', () => { if (wait) { wait = false; ico(); say(); } });
+  document.addEventListener('visibilitychange', () => { if (el.hidden) return; if (document.hidden) hush(); else if (snd && !wait) mu.play().catch(() => {}); });
   $('#taqn').onclick = () => show(i + 1); $('#taqv').onclick = () => show(i - 1); $('#taqd').onclick = e => { const b = e.target.closest('[data-j]'); if (b) show(+b.dataset.j); };
   addEventListener('keydown', e => { if (el.hidden) return; const k = e.key; if (k === 'Escape') close(); else if (k === 'ArrowRight' || k === 'PageDown') show(i + 1); else if (k === 'ArrowLeft' || k === 'PageUp') show(i - 1); else if (k === ' ' && !e.target.closest('button,a')) $('#taqp').click(); else return; e.preventDefault(); });
   let sx = null; el.addEventListener('touchstart', e => { sx = e.touches.length === 1 ? e.touches[0].clientX : null; }, { passive: true });

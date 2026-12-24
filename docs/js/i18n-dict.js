@@ -1446,6 +1446,9 @@ Ilova bilan: # litr|С приложением: # л|With the app: # L
 yana # xonadon ikkala qismni ham yozsa|ещё # хоз. должны записать обе части|# more households must log both parts
 natija ochiladi|тогда итог откроется|then the result opens
 Kechasi −#° gacha|Ночью до −#°|Down to −#° at night
+Tayyorlanmoqda…|Готовится…|Preparing…
+Ovoz hozir kelmadi: limit tugagan yoki server band. Birozdan keyin bosing yoki ekrandan oʻqing.|Голос не пришёл: лимит исчерпан или сервер занят. Нажмите позже или прочитайте с экрана.|No audio right now: the limit is used up or the server is busy. Try later or read the screen.
+Ovoz uchun internet kerak. Hozircha ekrandan oʻqing.|Для голоса нужен интернет. Пока прочитайте с экрана.|Audio needs internet. Read the screen for now.
 `;
   const o = {};
   T.split('\n').forEach((l) => { const p = l.split('|'); if (p.length === 3) o[p[0]] = [p[1], p[2]]; });
