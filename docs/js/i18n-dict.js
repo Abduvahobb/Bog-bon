@@ -1193,6 +1193,111 @@ Bugun yomgʻir yoki shamol|Сегодня дождь или ветер|Rain or w
 Yaqin # kunda yomgʻir yoki shamol|В ближайшие # дн. дождь или ветер|Rain or wind in the next # days
 Shu # kunda yomgʻir yoki shamol|В эти # дн. дождь или ветер|Rain or wind on these # days
 dorilashni keyinga qoldiring|отложите опрыскивание|postpone spraying
+Rasmiy prognoz|Официальный прогноз|Official forecast
+Prognoz|Прогноз|Forecast
+Oʻzgidromet|Узгидромет|Uzhydromet
+# kun|# дн.|# days
+Keyingi kunlar|Следующие дни|Later days
+Open-Meteo xalqaro modeli|международная модель Open-Meteo|Open-Meteo international model
+rasmiy iqlim meʼyori (#–#)|официальная климатическая норма (#–#)|official climate normal (#–#)
+Oʻzgidromet bu joy uchun prognoz bermadi|Узгидромет не дал прогноз для этого места|Uzhydromet gave no forecast for this place
+Prognoz yuklanmadi.|Прогноз не загрузился.|Forecast did not load.
+Prognoz yuklanmadi|Прогноз не загрузился|Forecast did not load
+Quyida haqiqiy prognoz emas|Ниже не настоящий прогноз|What follows is not a real forecast
+Sahifani keyinroq yangilang|Обновите страницу позже|Refresh the page later
+Oʻzgidromet kuzatuvi|наблюдение Узгидромета|Uzhydromet observation
+iqlim meʼyori|климатическая норма|climate normal
+ochiq havo|ясно|clear
+oz bulutli|малооблачно|partly cloudy
+tuman|туман|fog
+qor|снег|snow
+yengil qor|небольшой снег|light snow
+kuchli qor|сильный снег|heavy snow
+yengil yomgʻir|небольшой дождь|light rain
+kuchli yomgʻir|сильный дождь|heavy rain
+Meʼyor|Норма|Norm
+Vazirlikning ochiq tavsiyasida raqam topilmadi|В открытых рекомендациях министерства цифр нет|The ministry's public guidance has no figure
+oʻgʻit miqdori taxminiy|доза удобрений приблизительная|fertiliser amount is approximate
+Oʻzbekiston oʻrtachasi|среднее по Узбекистану|Uzbekistan average
+FAOSTAT #–#|FAOSTAT #–#|FAOSTAT #–#
+Rasmiy statistika yoʻq|официальной статистики нет|no official statistics
+sotixiga #–# kg|#–# кг с сотки|#–# kg per sotix
+har bir ekin uchun haftalik hisob|недельный расчёт по каждой культуре|weekly estimate for each crop
+haftalik hosil (kg)|урожай за неделю (кг)|weekly harvest (kg)
+Oʻzbekistondagi oʻrtacha hosildorlik (FAOSTAT #–#) boʻyicha hisob|расчёт по средней урожайности Узбекистана (FAOSTAT #–#)|based on Uzbekistan's average yield (FAOSTAT #–#)
+Asosi: Qishloq xoʻjaligi vazirligi tavsiyalari.|Основа: рекомендации Министерства сельского хозяйства.|Based on Ministry of Agriculture guidance.
+Asosi|Основа|Based on
+Qishloq xoʻjaligi vazirligi tavsiyalari|рекомендации Министерства сельского хозяйства|Ministry of Agriculture guidance
+Bahorgi muddatlar shimoliy hududlar uchun|Весенние сроки даны для северных районов|Spring dates are for northern areas
+janubda ertaroq|на юге раньше|earlier in the south
+takroriy ekish muddatlari umumiy tajribadan|сроки повторного посева по общей практике|repeat-sowing dates come from common practice
+pishish sanasi va xavflar taxminiy|срок созревания и риски приблизительные|ripening dates and risks are approximate
+Prognoz va hozirgi harorat|Прогноз и текущая температура:|The forecast and current temperature come from
+dan olinadi. Keyingi kunlar, namlik va tuproq harorati:|. Следующие дни, влажность и температура почвы:|. Later days, humidity and soil temperature:
+xalqaro modeli. Koʻp yillik meʼyor: Oʻzgidromet stansiyalari, #–# (|международная модель. Многолетняя норма: станции Узгидромета, #–# (|international model. Climate normal: Uzhydromet stations, #–# (
+Suv miqdori|Объём воды рассчитан по методу|Water amounts use the
+usulida, oʻgʻit va ekish meʼyori|, нормы удобрений и посева:|method; fertiliser and sowing norms are from the
+Qishloq xoʻjaligi vazirligi|Министерство сельского хозяйства|Ministry of Agriculture
+tavsiyasidan, hosildorlik|, урожайность:|guidance; yields are from
+maʼlumotidan. Pishish sanasi va kasallik xavfi ilova hisobi: ularni dalada tekshiring.|. Срок созревания и риск болезней рассчитывает приложение: проверяйте их в поле.|data. Ripening dates and disease risk are the app's own estimates: check them in the field.
+Tekislikda #-fevraldan ertagi kartoshka ekiladi|На равнине с # февраля сажают ранний картофель|Early potatoes go in from # February on the plains
+Tekislikda {d}dan ertagi kartoshka ekiladi|На равнине с {d} сажают ранний картофель|Early potatoes go in from {d} on the plains
+Qalampir urugʻini koʻchatga seping|Посейте перец на рассаду|Sow pepper for seedlings
+Ertagi kartoshkani {d}gacha eking|Посадите ранний картофель до {d}|Plant early potatoes by {d}
+Sabzi, piyoz, lavlagi va ertagi karam ekiladi|Сеют морковь, лук, свёклу и раннюю капусту|Carrots, onions, beets and early cabbage are sown
+koʻchatlarni chiniqtiring|закаляйте рассаду|harden off seedlings
+Kuzgi piyoz ekiladi|Сеют озимый лук|Autumn onions are sown
+janubda {d}dan|на юге с {d}|in the south from {d}
+markazda {d}dan|в центре с {d}|in the centre from {d}
+shimolda {d}dan|на севере с {d}|in the north from {d}
+Takroriy ekinlarni parvarishlang|Ухаживайте за повторными посевами|Tend repeat crops
+Piyoz va sarimsoqni shu oy ichida eking|Посадите лук и чеснок в этом месяце|Plant onions and garlic this month
+Kech hosilni yigʻing|Соберите поздний урожай|Bring in the late harvest
+Toʻqsonbosti uchun yer va urugʻ tayyorlang|Подготовьте землю и семена для подзимнего посева|Prepare soil and seed for winter sowing
+sabzi, koʻk piyoz, lavlagi, karam, koʻkatlar|морковь, зелёный лук, свёкла, капуста, зелень|carrots, green onions, beets, cabbage, herbs
+Oʻsimlik qoldiqlarini yigʻishtiring|Уберите растительные остатки|Clear plant debris
+Toʻqsonbosti usulida sabzavot ekiladi|Овощи сеют под зиму|Vegetables are winter-sown
+Yerni chuqur haydang, chirigan goʻng soling|Глубоко вспашите землю, внесите перепревший навоз|Plough deeply and add rotted manure
+Janubda sabzi toʻqsonbosti usulida #–{d}da ekiladi|На юге морковь сеют под зиму #–{d}|In the south, carrots are winter-sown #–{d}
+Issiqxona ustidagi qorni tushiring|Сбрасывайте снег с теплицы|Clear snow off the greenhouse
+Kelgusi yil rejasini tuzing|Составьте план на следующий год|Plan next year
+fevraldan qalampir urugʻini koʻchatga sepish mumkin|с февраля можно сеять перец на рассаду|pepper can be sown for seedlings from February
+har # kunda sugʻorish|полив каждые # дн.|watering every # days
+soat #:#|#:#|#:#
+Soat #:#|#:#|#:#
+bahorgi {m}–{m}|весенний {m}–{m}|spring {m}–{m}
+kuzgi {m}–{m}|осенний {m}–{m}|autumn {m}–{m}
+{m}dan qalampir urugʻini koʻchatga sepish mumkin|с февраля можно сеять перец на рассаду|pepper can be sown for seedlings from February
+Gektariga sof holda azot #|На гектар в чистом виде: азот #|Per hectare, pure nutrients: nitrogen #
+Gektariga sof holda azot #–#|На гектар в чистом виде: азот #–#|Per hectare, pure nutrients: nitrogen #–#
+fosfor #|фосфор #|phosphorus #
+fosfor #–#|фосфор #–#|phosphorus #–#
+kaliy # kg|калий # кг|potassium # kg
+kaliy #–# kg|калий #–# кг|potassium #–# kg
+goʻng #–# tonna|навоз #–# т|manure #–# t
+mavsumda #–# marta sugʻorish|#–# поливов за сезон|#–# waterings per season
+har #–# kunda sugʻorish|полив каждые #–# дн.|watering every #–# days
+har safar #–# m³/ga|по #–# м³/га|#–# m³/ha each time
+ekish sxemasi (#+#) x # sm|схема посадки (#+#) x # см|spacing (#+#) x # cm
+ekish sxemasi # x # sm|схема посадки # x # см|spacing # x # cm
+ekish sxemasi # x #–# sm|схема посадки # x #–# см|spacing # x #–# cm
+ekish sxemasi qator orasi #–# sm|междурядья #–# см|rows #–# cm apart
+#D modellar shu loyiha uchun Blenderda yasalgan|#D-модели сделаны для этого проекта в Blender|#D models were made for this project in Blender
+Ertagi kartoshka ekiladi|Сажают ранний картофель|Early potatoes are planted
+Muddati|Срок|Dates
+Janubda|На юге|South
+Markazda|В центре|Centre
+Shimolda|На севере|North
+{d} – {d}|{d} – {d}|{d} – {d}
+Janubda toʻqsonbosti sabzisi ekiladi|На юге сеют морковь под зиму|In the south, carrots are winter-sown
+qalampir urugʻi koʻchatga sepiladigan oy|месяц посева перца на рассаду|month to sow pepper for seedlings
+Ertagi {c} ekiladi|Посадка ранней культуры: {c}|Early planting: {c}
+{c} urugʻini koʻchatga seping|Посев на рассаду: {c}|Sow for seedlings: {c}
+Kuzgi {c} ekiladi|Осенний посев: {c}|Autumn sowing: {c}
+{c} urugʻi koʻchatga sepiladigan oy|месяц посева на рассаду, {c}|month to sow for seedlings, {c}
+koʻk {c}|зелёный лук|green onions
+koʻkatlar|зелень|herbs
+#° gacha|до #°|down to #°
 `;
   const o = {};
   T.split('\n').forEach((l) => { const p = l.split('|'); if (p.length === 3) o[p[0]] = [p[1], p[2]]; });

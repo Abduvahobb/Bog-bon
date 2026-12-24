@@ -5,7 +5,7 @@ Tomorqa rejasi va haqiqiy ob-havo boʻyicha kunlik ish rejasi: sugʻorish, oʻg�
 - **Sayt:** https://abduvahobb.github.io/Bog-bon/
 - **Telegram bot:** [@TomorqaUzBot](https://t.me/TomorqaUzBot)
 
-Ob-havo [Open-Meteo](https://open-meteo.com) dan olinadi: 16 kunlik prognoz, soatlik maʼlumot (namlik, yogʻin ehtimoli, shamol), oʻtgan 92 kun va FAO-56 bugʻlanish (ET0). Oʻzbekistonning 14 hududi va 209 ta joyi, yoki GPS boʻyicha aniq nuqta.
+Prognoz va hozirgi harorat [Oʻzgidromet](https://www.meteo.uz) dan (viloyat markazlari, 4 kun). Keyingi kunlar, namlik, tuproq va oʻtgan 92 kun: [Open-Meteo](https://open-meteo.com). Prognoz boʻlmasa, rasmiy iqlim meʼyori: 26 stansiya, 1991–2020 (WMO/NOAA). Suv: FAO-56. Oʻgʻit va ekish meʼyori: agro.uz, gov.uz. Hosildorlik: FAOSTAT 2020–2024. Oʻzbekistonning 14 hududi va 209 ta joyi, yoki GPS boʻyicha aniq nuqta.
 
 ## Hisoblar (src/js/agro.js, sayt va bot uchun bitta)
 

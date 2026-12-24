@@ -1,13 +1,46 @@
 // Bogʻbon agronomiyasi: oʻsish bosqichi, hosil vaqti va miqdori, oʻgʻit jadvali,
 // kasallik va zararkunanda xavfi, dorilash uchun qulay vaqt, kunlik ish rejasi.
 // Sayt (window.AGRO) va Telegram bot (require) bir xil faylni ishlatadi.
-// Hisoblar taxminiy: oʻrtacha nav va odatdagi parvarish uchun. Dori me'yori doim preparat yorligʻi boʻyicha.
+// Manbalar: iqlim meʼyori - Oʻzgidromet kuzatuvlari, WMO Climatological Normals 1991-2020 (NOAA NCEI arxivi 0253808);
+// prognoz - Oʻzgidromet (meteo.uz); suv - FAO Irrigation and Drainage Paper 56 (12, 17, 22-jadvallar, 52-tenglama);
+// oʻgʻit, ekish sxemasi va sugʻorish - Qishloq xoʻjaligi vazirligi (agro.uz, gov.uz, yuz.uz); hosildorlik - FAOSTAT, Oʻzbekiston 2020-2024.
+// Dori me'yori doim preparat yorligʻi boʻyicha.
 (function (root) {
 'use strict';
 const MON = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'];
-/* Toshkent iqlim meʼyorlari (oylik oʻrtacha maks/min); boshqa joylar uchun harorat farqi dt qoʻshiladi */
-const TX = [6.9, 9.7, 15.9, 22.6, 27.9, 33.4, 35.8, 34.3, 29, 21.6, 14.4, 8.6];
-const TN = [-1.3, .3, 5.1, 10.5, 14.7, 19, 21.2, 19.4, 14.1, 8.4, 3.9, .6];
+/* Rasmiy iqlim meʼyorlari, 1991-2020: [stansiya, kenglik, uzunlik, oʻrtacha maks °C, oʻrtacha min °C, yogʻin mm, yogʻinli kunlar] */
+const STN = [
+  ['Toshkent', 41.33, 69.3, [7.3, 9.7, 16.2, 22.3, 28.1, 33.6, 36, 34.8, 29.6, 22.2, 14.2, 8.7], [-1.2, 0.2, 5.5, 10.1, 14.3, 18.5, 20.1, 18.4, 13.4, 8.3, 3.7, -0.1], [54.9, 72.1, 66.4, 63.3, 41.1, 16.8, 3.4, 2.1, 4.6, 23.7, 51.2, 58.4], [14, 14, 14, 13, 11, 8, 4, 3, 4, 8, 11, 13]],
+  ['Andijon', 40.73, 72.32, [4.2, 7.9, 15.8, 23, 28.4, 33.4, 35, 33.4, 28.9, 21.5, 12.8, 5.6], [-3.3, -1.2, 4.8, 10.6, 15.1, 19, 20.6, 18.9, 14, 7.9, 2.3, -1.8], [21.7, 31.9, 32.9, 26.8, 25, 12.8, 4.8, 4.1, 3.4, 17.5, 30.3, 32.6], [8, 10, 10, 9, 10, 8, 5, 3, 3, 6, 7, 9]],
+  ['Angren', 41.0, 70.18, [5.8, 7.5, 13.5, 19.8, 25, 30.1, 32.4, 31.4, 26.9, 20.2, 13.1, 7.6], [-2.3, -1, 4.2, 9.2, 13.6, 18, 19.4, 18, 13, 7.6, 2.9, -0.7], [74.8, 95.1, 94.6, 83.5, 51, 23.4, 9.1, 5.3, 9, 36.7, 69.5, 81.4], [13, 14, 14, 13, 11, 8, 4, 3, 4, 8, 10, 13]],
+  ['Baxmal', 39.72, 68.02, [4.5, 6.1, 11.5, 17.2, 21.9, 27.1, 29.9, 29.1, 24.6, 18, 11.6, 6.7], [-5.2, -4.1, 1.3, 6.2, 10, 13.7, 16.2, 15.2, 10.3, 5, 0.7, -3.2], [42.5, 55.7, 73.3, 74.4, 63.5, 24.5, 11.2, 7, 7.9, 22.7, 48.1, 47.3], [11, 12, 15, 13, 12, 7, 3, 2, 2, 6, 9, 10]],
+  ['Boysun', 38.2, 67.2, [7.3, 8.7, 13.8, 19.5, 25, 30.4, 33.2, 32.3, 27.9, 21.2, 14.2, 9.7], [-1.8, -0.6, 3.9, 8.2, 12, 16, 17.9, 16.4, 12.2, 6.9, 2.9, -0.1], [56.8, 73.6, 91.2, 76.5, 54.4, 13.1, 4.6, 0.6, 2.4, 14.3, 42.4, 49.7], [12, 13, 13, 11, 9, 4, 1, 0, 1, 3, 9, 10]],
+  ['Buxoro', 39.72, 64.62, [7, 10, 17.1, 24.4, 30.7, 36, 37.3, 35.6, 30, 22.9, 14.5, 8.2], [-2.2, -0.4, 4.7, 10.5, 15.6, 19.9, 21.6, 19.4, 13.6, 7.4, 2.2, -1.2], [16.5, 24.1, 25.1, 22.3, 11.1, 1.8, 0.4, 0.3, 0.8, 2.7, 14.5, 12.8], [10, 10, 10, 8, 7, 3, 1, 1, 1, 4, 8, 9]],
+  ['Chimboy', 42.95, 59.8, [0.6, 3.9, 12.7, 22.1, 29.2, 34.2, 35.7, 34, 27.4, 19.7, 9.4, 2.4], [-8.2, -6.8, -0.2, 7.8, 14.3, 18.9, 20.6, 18.2, 11.5, 4, -2.1, -6.6], [11.2, 11.9, 19.2, 18.8, 21, 7.1, 2.5, 2.4, 3.4, 8.1, 15.2, 10.5], [7, 5, 6, 5, 6, 3, 2, 2, 2, 4, 6, 7]],
+  ['Dalvarzin', 40.4, 69.28, [6.6, 9.7, 16.8, 23.3, 29.1, 34.3, 35.4, 33.6, 29.1, 22.6, 14.2, 7.9], [-1.7, 0.2, 5.8, 11, 15.7, 19.6, 20.5, 18.4, 13.3, 8.1, 3.2, -0.4], [32.5, 44.1, 51.5, 50.7, 29.9, 11.1, 3.3, 1.9, 4.2, 17.6, 39.9, 38.9], [10, 11, 12, 11, 10, 5, 3, 2, 3, 6, 8, 10]],
+  ['Denov', 38.27, 67.9, [10.3, 12.6, 18.7, 24.9, 30.3, 35.7, 37.3, 35.5, 31.4, 25.3, 17.7, 12.2], [1.6, 3, 7.7, 12.9, 17.9, 22.5, 23.7, 21.6, 17, 11.4, 6.4, 3.1], [44.7, 59.3, 66.2, 51.3, 28.5, 4.7, 0.4, 0.1, 1, 11.1, 34.4, 44.5], [10, 11, 11, 9, 6, 2, 1, 0, 1, 3, 7, 9]],
+  ['Jizzax', 40.12, 67.83, [6.7, 9.1, 15.6, 22.2, 28.4, 34, 35.4, 33.8, 28.8, 22.2, 13.9, 8], [-1.5, -0.2, 5.1, 10.3, 14.8, 18.7, 20, 18.2, 13.1, 8, 3.3, -0.5], [41.3, 57.4, 69, 60.5, 39.3, 11, 2.9, 1.8, 4.7, 21.2, 47.5, 46.2], [13, 14, 14, 11, 10, 5, 2, 2, 3, 6, 10, 12]],
+  ['Fargʻona', 40.38, 71.75, [4.9, 8, 15.5, 22.6, 28.1, 33.3, 35.2, 33.9, 29.3, 21.5, 13, 6.4], [-2.5, -0.4, 5.4, 10.8, 15.1, 18.8, 20.8, 19.2, 14.3, 8.5, 3, -1.1], [16, 21.6, 25.1, 22.5, 21.4, 13.6, 4.5, 3.8, 4, 13.9, 18.9, 22], [9, 10, 10, 11, 14, 12, 9, 6, 4, 6, 7, 9]],
+  ['Jasliq', 43.88, 57.88, [-2.7, 0.2, 9.1, 19.5, 27.6, 33.7, 35.9, 34.1, 26.7, 17.8, 6.7, -0.6], [-9.7, -8.5, -1.6, 6.3, 13.5, 18.6, 20.9, 18.4, 11.2, 3.6, -3, -7.9], [10.4, 9.2, 16.3, 16.2, 14.1, 11.1, 6.2, 3.7, 3.3, 8, 12.1, 10.6], [10, 7, 7, 6, 7, 4, 4, 2, 3, 4, 7, 10]],
+  ['Qoraqalpogʻiston', 44.85, 56.33, [-2.8, -0.6, 8.7, 19.2, 27.1, 33.3, 35.5, 34, 26.4, 17.5, 6.3, -0.6], [-9.8, -9.1, -1.8, 6.1, 12.9, 18.2, 20.7, 18.4, 11.2, 3.8, -2.8, -7.7], [15.3, 11.9, 19.2, 21.6, 16.4, 14.3, 8.1, 5.5, 4.5, 11.4, 17.1, 14.6], [13, 11, 9, 7, 8, 6, 5, 3, 3, 5, 9, 13]],
+  ['Qarshi', 38.75, 65.72, [9.1, 11.9, 17.9, 24.6, 31.3, 36.7, 38.4, 36.6, 31.4, 24.5, 16.3, 10.5], [-0.6, 1, 5.9, 11.3, 16.4, 20.6, 22.4, 19.9, 14.4, 8.6, 3.8, 0.5], [35.7, 42.1, 46.5, 34.8, 18.8, 1.6, 0.6, 0.2, 1.1, 4.7, 24.4, 27.2], [11, 11, 12, 9, 7, 2, 1, 0, 1, 4, 8, 10]],
+  ['Qoʻshrabot', 40.23, 66.55, [5.7, 7.7, 14.2, 20.7, 26.6, 32.5, 35, 34, 29, 21.7, 13.6, 7.9], [-4, -2.2, 2.6, 7.5, 11.6, 15.9, 18.5, 17, 11, 4.9, 0.7, -2.4], [55.6, 69.2, 71.3, 57.6, 34.8, 9.5, 2.9, 2.2, 2.7, 11.9, 40.8, 47], [11, 11, 11, 10, 7, 3, 1, 1, 1, 4, 8, 10]],
+  ['Muborak', 39.25, 65.15, [8, 11.1, 17.8, 24.9, 31.2, 36.8, 38.5, 37.2, 31.9, 24.2, 15.6, 9.3], [-1.3, 0.4, 5.6, 11.2, 16.2, 20.5, 22.5, 20.2, 14.4, 7.9, 2.9, -0.6], [28, 33.8, 32.7, 28.8, 13.8, 1.6, 0.3, 0.3, 0.9, 3.8, 17.1, 18.7], [9, 9, 10, 8, 6, 2, 1, 1, 1, 3, 6, 7]],
+  ['Namangan', 41.0, 71.58, [4.5, 8.2, 16.1, 23.4, 29, 34.2, 35.6, 33.9, 29.2, 21.9, 12.9, 5.6], [-2.8, -0.4, 5.6, 11.2, 15.7, 19.9, 21.7, 20.2, 15.3, 9.2, 3.2, -1.3], [16.9, 27.6, 27.4, 24, 24.4, 12, 4.3, 3.1, 3.8, 14.4, 23.9, 25.3], [8, 10, 10, 10, 10, 8, 5, 4, 4, 6, 7, 10]],
+  ['Navoiy', 40.13, 65.35, [7.3, 10.1, 16.6, 23.5, 29.5, 34.9, 36.5, 35, 29.8, 22.8, 14.7, 8.9], [-0.8, 0.6, 5.4, 10.8, 15.3, 19, 20.8, 18.6, 13.3, 7.8, 3.5, 0.3], [28, 34.7, 33.6, 30.3, 17.5, 2.6, 0.6, 0.6, 1.8, 4.6, 21, 23.3], [11, 10, 10, 8, 7, 3, 1, 1, 1, 4, 7, 9]],
+  ['Nukus', 42.48, 59.62, [0.9, 4.2, 13, 22, 29.5, 34.8, 36.4, 34.6, 28, 19.8, 9.6, 2.7], [-7.5, -6, 0.8, 8.6, 14.8, 19.5, 21.4, 19, 12.3, 5.1, -1.4, -6], [9.6, 9.2, 16.3, 16.6, 11.5, 3.4, 2.5, 1.7, 2.8, 7.1, 12.8, 10.6], [11, 9, 9, 8, 8, 5, 3, 2, 3, 5, 8, 10]],
+  ['Samarqand', 39.63, 66.95, [7.4, 9.6, 15.3, 21.5, 27.1, 32.5, 34.5, 33.3, 28.7, 22, 14.5, 9.2], [-1.3, -0.1, 4.7, 9.8, 14.2, 18.1, 19.6, 18, 13.5, 7.8, 3.3, -0.1], [41.1, 52.2, 73.2, 62.9, 40, 6.8, 1.6, 1.6, 2.7, 16, 40.3, 39.2], [14, 13, 15, 13, 11, 5, 2, 2, 2, 6, 10, 12]],
+  ['Shahrisabz', 39.25, 67.07, [9, 11.4, 16.9, 22.9, 28.8, 34.8, 36.9, 35.5, 30.6, 23.6, 16.1, 10.9], [-0.2, 1.1, 6.1, 11, 15.5, 19.7, 21.7, 19.6, 14.5, 9, 4.5, 1.1], [71.8, 86, 98.2, 80.8, 45, 7.2, 1.1, 1.2, 2.7, 18.4, 60.2, 62.2], [14, 13, 15, 12, 9, 4, 1, 1, 2, 6, 10, 12]],
+  ['Sirdaryo', 40.82, 68.68, [5.6, 8.8, 16.3, 23.2, 29.6, 35.1, 36.6, 35.1, 29.9, 22.7, 13.6, 6.6], [-2.8, -1.2, 4.3, 9.5, 14.2, 17.8, 18.9, 16.7, 11.2, 6.3, 1.7, -1.9], [39.7, 52.7, 53.1, 46.7, 28.9, 7.7, 2.2, 1.6, 4.3, 16.6, 37.3, 45.8], [12, 11, 12, 11, 8, 4, 2, 1, 2, 6, 9, 11]],
+  ['Tomdi', 41.73, 64.62, [3.2, 6.2, 15, 23.1, 30.3, 36, 37.8, 36.1, 29.6, 21.2, 11.2, 4.3], [-4.4, -3.1, 3.4, 10.4, 16.9, 22.1, 24.1, 22, 15.5, 8.2, 1.3, -3.6], [10.6, 15.8, 17.5, 14.9, 12.9, 4.5, 1.7, 2.3, 0.4, 4.1, 12.4, 12.1], [8, 7, 6, 6, 5, 2, 1, 1, 0, 2, 5, 6]],
+  ['Termiz', 37.28, 67.32, [10.8, 13.5, 19.8, 26.9, 33.2, 38.3, 40, 38, 33, 26, 17.9, 12.1], [-0.1, 1.8, 6.9, 12.3, 16.8, 20.1, 21.5, 19.3, 14.3, 9.2, 4.7, 0.8], [22.9, 29.6, 31.5, 24.3, 9.5, 1.3, 0.2, 0, 0.5, 3, 20, 17.8], [10, 11, 11, 9, 6, 2, 0, 0, 1, 3, 8, 9]],
+  ['Urganch', 41.57, 60.63, [2.7, 5.7, 14, 22.4, 29.4, 34.6, 35.9, 34, 27.8, 20.3, 10.6, 4.2], [-5.7, -4.2, 2.2, 9, 14.8, 19.2, 20.7, 18, 11.8, 5.3, -0.3, -4.4], [13.3, 15.9, 22, 18.8, 12.5, 5.1, 1, 1.8, 1.8, 5.9, 12.3, 12.5], [12, 9, 8, 8, 8, 5, 3, 2, 3, 5, 7, 10]],
+  ['Yangiyer', 40.28, 68.83, [6.1, 8.8, 16, 23, 29.3, 35, 36.4, 34.7, 29.6, 22.4, 13.8, 7.5], [-0.5, 0.8, 6.2, 11.3, 15.7, 19.9, 21.5, 19.3, 14.1, 8.8, 3.8, 0.6], [34.2, 46.2, 59.2, 60.4, 36.8, 10.2, 3.7, 2.1, 4.4, 18.1, 38.8, 37.1], [9, 10, 11, 10, 8, 4, 2, 1, 2, 5, 8, 10]]
+];
+const dist = (a, b, c, d) => Math.hypot((a - c) * 111.2, (b - d) * 111.2 * Math.cos((a + c) * Math.PI / 360));
+const near = (arr, lat, lon, la, lo) => { let b = 0, bd = 1e9; arr.forEach((s, i) => { const d = dist(lat, lon, s[la], s[lo]); if (d < bd) { bd = d; b = i; } }); return { i: b, km: Math.round(bd) }; };
+/* joyga eng yaqin rasmiy iqlim stansiyasi (tartib raqami) */
+const station = (lat, lon) => near(STN, lat, lon, 1, 2).i;
 const ROW_W = .7;                       // qator kengligi, m (sugʻorish hisobidagi bilan bir xil)
 
 /* ---------- sana: kun raqami (1970-01-01 dan beri, UTC) ---------- */
@@ -16,7 +49,44 @@ const dDate = dn => new Date(dn * 864e5);
 const fd = dn => { const d = dDate(dn); return d.getUTCDate() + '-' + MON[d.getUTCMonth()]; };
 const fdr = (a, b) => { const A = dDate(a), B = dDate(b); return A.getUTCMonth() === B.getUTCMonth() ? A.getUTCDate() + '–' + fd(b) : fd(a) + ' – ' + fd(b); };
 const clim = (arr, dn) => { const d = dDate(dn), m = d.getUTCMonth(), f = (d.getUTCDate() - 15) / 30, m2 = (m + (f < 0 ? 11 : 1)) % 12; return arr[m] + (arr[m2] - arr[m]) * Math.abs(f); };
-const climDay = (dn, dt) => ({ tx: clim(TX, dn) + (dt || 0), tn: clim(TN, dn) + (dt || 0), clim: true });
+const climDay = (dn, st) => { const a = STN[st] || STN[0], m = dDate(dn).getUTCMonth(); return { tx: r1(clim(a[3], dn)), tn: r1(clim(a[4], dn)), pr: a[5][m] / 30.4, clim: true }; };
+
+/* ---------- Oʻzgidromet rasmiy prognozi (www.meteo.uz ochiq maʼlumoti): viloyat markazlari ---------- */
+const UZH = [['tashkent', 'Toshkent', 41.26, 69.22], ['nurafshon', 'Nurafshon', 41.03, 69.41], ['andijan', 'Andijon', 40.78, 72.34], ['namangan', 'Namangan', 41, 71.67], ['fergana', 'Fargʻona', 40.38, 71.78],
+  ['gulistan', 'Guliston', 40.49, 68.78], ['jizzakh', 'Jizzax', 40.12, 67.84], ['samarkand', 'Samarqand', 39.65, 66.96], ['navoiy', 'Navoiy', 40.08, 65.38], ['bukhara', 'Buxoro', 39.77, 64.43],
+  ['qarshi', 'Qarshi', 38.86, 65.79], ['termez', 'Termiz', 37.22, 67.28], ['urgench', 'Urganch', 41.55, 60.63], ['nukus', 'Nukus', 42.45, 59.61]];
+const UZH_KM = 100;                     // bundan uzoq tumanga viloyat markazi prognozi qoʻllanmaydi
+const uzhCity = (lat, lon) => { const n = near(UZH, lat, lon, 2, 3), c = UZH[n.i]; return { id: c[0], n: c[1], km: n.km }; };
+const CLD = { clear: 'ochiq havo', partly_cloudy: 'oz bulutli', mostly_cloudy: 'bulutli', cloudy: 'bulutli', overcast: 'bulutli' };
+function uzhSky(prec, cloud) {
+  const p = String(prec || 'none'), sn = /snow|sleet/.test(p), rn = /rain|shower|drizzle|thunder|hail/.test(p);
+  if (sn || rn) return { type: sn ? 'snow' : 'rain', cloud: .95, lb: (/light/.test(p) ? 'yengil ' : /heavy/.test(p) ? 'kuchli ' : '') + (sn ? 'qor' : 'yomgʻir') };
+  if (/fog|mist|haze/.test(p)) return { type: 'cloud', cloud: .7, lb: 'tuman' };
+  return { type: cloud === 'clear' ? 'sun' : 'cloud', cloud: cloud === 'clear' ? .1 : cloud === 'partly_cloudy' ? .4 : .85, lb: CLD[cloud] || 'bulutli' };
+}
+/* forecast/city javobi -> { dn: {tx, tn, type, cloud, lb, wind} }; kunduzgi va tungi qismi ham bor kunlargina */
+function uzhDays(rows) {
+  const D = {}, out = {};
+  for (const r of Array.isArray(rows) ? rows : []) { const dn = Math.floor(Date.parse(r.date + 'T00:00:00Z') / 864e5); if (isFinite(dn)) (D[dn] = D[dn] || {})[r.day_part] = r; }
+  for (const dn in D) { const d = D[dn].day, n = D[dn].night; if (!d || !n || !isFinite(d.air_t_max) || !isFinite(n.air_t_min) || d.air_t_max === null || n.air_t_min === null) continue;
+    const a = uzhSky(d.precipitation, d.cloud_amount), b = uzhSky(n.precipitation, n.cloud_amount), wet = x => x.type === 'rain' || x.type === 'snow';
+    out[dn] = Object.assign({ tx: +d.air_t_max, tn: Math.min(+n.air_t_min, +d.air_t_max), wind: Math.max(+d.wind_speed_max || 0, +n.wind_speed_max || 0) }, wet(a) || !wet(b) ? a : b); }
+  return out;
+}
+/* rasmiy kunlar qoʻshimcha model kunlari ustiga yoziladi; yogʻin yoʻq deyilgan kunda mm ham 0 */
+function uzhApply(days, U, dnOfDay) {
+  let k = 0;
+  for (const f of days) { const u = U[dnOfDay(f)]; if (!u) continue; const wet = u.type === 'rain' || u.type === 'snow'; Object.assign(f, u, { uz: 1, pr: wet ? f.clim ? 0 : f.pr || 0 : 0 }); if (!wet) delete f.pp; delete f.clim; k++; }
+  return k;
+}
+/* quyosh chiqishi va botishi (NOAA formulasi), Toshkent vaqti (UTC+5), soat */
+function sunTimes(dn, lat, lon) {
+  const y = dDate(dn).getUTCFullYear(), g = 2 * Math.PI / 365 * (dn - dnOf(y, 0, 1)), rad = Math.PI / 180;
+  const eq = 229.18 * (.000075 + .001868 * Math.cos(g) - .032077 * Math.sin(g) - .014615 * Math.cos(2 * g) - .040849 * Math.sin(2 * g));
+  const de = .006918 - .399912 * Math.cos(g) + .070257 * Math.sin(g) - .006758 * Math.cos(2 * g) + .000907 * Math.sin(2 * g) - .002697 * Math.cos(3 * g) + .00148 * Math.sin(3 * g);
+  const ha = Math.acos(Math.cos(90.833 * rad) / (Math.cos(lat * rad) * Math.cos(de)) - Math.tan(lat * rad) * Math.tan(de)) / rad;
+  return [(720 - 4 * (lon + ha) - eq) / 60 + 5, (720 - 4 * (lon - ha) - eq) / 60 + 5];
+}
 const r0 = v => Math.round(v), r1 = v => Math.round(v * 10) / 10;
 const kg = v => v < 10 ? r1(v).toString().replace('.', ',') : String(r0(v));
 const kgr = (a, b) => kg(a) === kg(b) ? kg(a) : kg(a) + '–' + kg(b);
@@ -107,6 +177,35 @@ const A = {
     dis: ['unsh', 'antr'], pest: ['shira', 'kana'] }
 };
 
+/* ---------- rasmiy meʼyorlar ----------
+ npk: azot, fosfor, kaliy (sof holda, kg/ga; oraliqning oʻrtasi), txt: rasmiy oraliq, gong: t/ga, suv: sugʻorish soni, m3: bir marta sugʻorish, m³/ga,
+ fao: FAOSTAT, Oʻzbekiston oʻrtacha hosildorligi, 2020-2024 eng past va eng yuqori yil (kg/m²), src: manba */
+const AGROUZ = 'https://www.agro.uz/18554-2';
+const RASMIY = {
+  pomidor: { npk: [190, 145, 100], txt: 'azot 180–200, fosfor 140–150, kaliy 100', gong: [30, 40], m3: '500–600', oraliq: 'har 6–10 kunda', sx: '70 x 25–30 sm', fao: [3.34, 3.64], src: AGROUZ },
+  kartoshka: { npk: [200, 150, 100], txt: 'azot 200, fosfor 150, kaliy 100', gong: [20, 25], suv: '6–8', m3: '450–500', sx: '70 x 30 sm', fao: [2.98, 3.39], src: AGROUZ },
+  bodring: { npk: [175, 150, 75], txt: 'azot 150–200, fosfor 150, kaliy 75', gong: [30, 40], suv: '6–8', m3: '400–500', sx: '(70+140) x 40 sm', fao: [3.06, 3.48], src: AGROUZ },
+  qalampir: { npk: [160, 120, 80], txt: 'azot 160, fosfor 120, kaliy 80', gong: [25, 30], suv: '14–15', m3: '500–600', sx: '70 x 30 sm', fao: [8.13, 8.36], src: AGROUZ },
+  piyoz: { npk: [200, 150, 75], txt: 'azot 200, fosfor 150, kaliy 75', suv: '6–8', m3: '400–600', sx: '(50+20) x 10 sm', fao: [2.89, 3.6], src: AGROUZ },
+  sarimsoq: { fao: [2.44, 3.33] },
+  sabzi: { npk: [220, 150, 50], txt: 'azot 220, fosfor 150, kaliy 50', suv: '5–7', m3: '550–600', sx: '(50+20) x 8 sm', fao: [6.7, 8.44], src: AGROUZ },
+  karam: { npk: [200, 150, 75], txt: 'azot 200, fosfor 150, kaliy 75', gong: [25, 30], suv: '8–15', m3: '450–500', sx: '70 x 25–40 sm', fao: [4.19, 5.86], src: AGROUZ },
+  lavlagi: { npk: [200, 150, 120], txt: 'azot 200, fosfor 150, kaliy 120', suv: '6–8', m3: '500–600', sx: '(50+20) x 8 sm', src: AGROUZ },
+  makka: { npk: [165, 195, 45], txt: 'azot 150–180, fosfor 170–220, kaliy 40–50', gong: [10, 35], suv: '4–6', sx: 'qator orasi 60–90 sm', fao: [.91, 1.27], src: 'https://www.agro.uz/makkajo-xori' },
+  tarvuz: { npk: [150, 95, 55], txt: 'azot 100–200, fosfor 90–100, kaliy 50–60', suv: '6–8', fao: [3.43, 4.14], src: 'https://www.agro.uz/tarvuz' },
+  qovoq: { suv: '3–7', src: 'https://www.agro.uz/qovoq-yetishtirishda-yangicha-usuldan-foydalanilmoqda/' }
+};
+/* Oʻgʻit jadvali rasmiy meʼyordan: fosforning 75% va kaliyning hammasi ekishdan oldin, qolgan fosfor birinchi oziqlantirishda,
+ azot oʻsuv davrida ikkiga boʻlib (yuz.uz, Fermerlar kengashi tavsiyasi). Sof modda: selitra 34% N, oddiy superfosfat 19% P2O5, kaliy sulfat 50% K2O. */
+for (const k in RASMIY) {
+  const o = RASMIY[k], a = A[k]; if (o.fao) a.y = o.fao; if (!o.npk) continue;
+  const [n, p, q] = o.npk.map(v => v / 10), f = a.fert.filter(e => e[0] >= 0 && e[0] < 1), base = [];
+  if (o.gong) base.push(['chirigan goʻng', (o.gong[0] + o.gong[1]) * 50]); else { const g0 = a.fert[0][3].find(x => /goʻng/.test(x[0])); if (g0) base.push(g0); }
+  base.push(['superfosfat', p * .75 / .19], ['kaliy sulfat', q / .5]);
+  a.fert = [[-1, 'Asosiy oʻgʻit', a.fert[0][2], base], [f[0][0], '1-oziqlantirish', f[0][2].split(';')[0], [['ammiakli selitra', n / 2 / .34], ['superfosfat', p * .25 / .19]]],
+    [f[1][0], '2-oziqlantirish', f[1][2].split(';')[0], [['ammiakli selitra', n / 2 / .34]]]];
+}
+
 /* ---------- kasalliklar ----------
  w: xavfli kun sharti (kunlik ob-havo: tm oʻrtacha harorat, rh namlik %, wet yogʻinli yoki juda nam kun),
  hi/mid: yaqin 8 kunda (4 kun oldin, 4 kun keyin) shunday kunlar soni. */
@@ -195,17 +294,17 @@ const PEST = {
 /* ---------- oylik umumiy ishlar (mavsumdan tashqari kunlar uchun) ---------- */
 const MONTH = [
   'Urugʻ va oʻgʻit xarid qiling, asboblarni taʼmirlang. Issiq kunlarda daraxtlarga qishki sugʻorish berish mumkin.',
-  'Oy oxirida pomidor va qalampir urugʻini koʻchatga seping. Issiqxona plyonkasini tekshiring.',
-  'Yerni chopib, chirigan goʻng soling. Erta kartoshka, sabzi, piyoz ekiladi; koʻchatlarni chiniqtiring.',
+  'Ertagi kartoshka ekiladi. Muddati: 10-fevral – 15-mart. Qalampir urugʻini koʻchatga seping. Issiqxona plyonkasini tekshiring.',
+  'Ertagi kartoshka ekiladi. Muddati: 10-fevral – 15-mart. Sabzi, piyoz, lavlagi va ertagi karam ekiladi; koʻchatlarni chiniqtiring.',
   'Koʻchatlarni ochiq yerga oʻtqazing (sovuq qaytmasligini kuzating). Kolorado qoʻngʻizi uygʻonadi.',
   'Chopiq, yagana, birinchi oziqlantirishlar. Zararkunandalarni har 2–3 kunda tekshiring.',
   'Jaziramada ertalab yoki kechqurun sugʻoring; qatorlarni mulchalang. Takroriy ekin uchun yer tayyorlang.',
   'Hosil yigʻish qizgʻin davri. Oʻrgimchakkana va koʻsak qurtiga qarshi koʻzdan kechiring.',
-  'Takroriy ekinlarni parvarishlang. Kuzgi ekin uchun urugʻ tayyorlang.',
-  'Kuzgi piyoz va sarimsoq ekishga yer tayyorlang. Kech hosilni yigʻing.',
-  'Sarimsoq va kuzgi piyoz ekiladi. Oʻsimlik qoldiqlarini yigʻishtiring: kasallik ular bilan qishlaydi.',
-  'Yerni chuqur haydang, chirigan goʻng soling. Ekilgan sarimsoqni mulchalang.',
-  'Qishki tinim. Ekilgan sarimsoq ustini somon bilan yoping, issiqxona ustidagi qorni tushiring. Kelgusi yil rejasini tuzing.'
+  'Kuzgi piyoz ekiladi. Janubda: 5-avgust – 5-sentabr. Markazda: 15-avgust – 15-sentabr. Shimolda: 30-avgust – 30-sentabr. Takroriy ekinlarni parvarishlang.',
+  'Piyoz va sarimsoqni shu oy ichida eking. Kech hosilni yigʻing.',
+  'Toʻqsonbosti uchun yer va urugʻ tayyorlang: sabzi, koʻk piyoz, lavlagi, karam, koʻkatlar. Oʻsimlik qoldiqlarini yigʻishtiring.',
+  'Toʻqsonbosti usulida sabzavot ekiladi. Yerni chuqur haydang, chirigan goʻng soling.',
+  'Janubda toʻqsonbosti sabzisi ekiladi. Muddati: 15-dekabr – 30-dekabr. Issiqxona ustidagi qorni tushiring. Kelgusi yil rejasini tuzing.'
 ];
 
 /* ---------- oʻsish yoʻli: ekilgan kundan hosil tugaguncha ---------- */
@@ -251,11 +350,23 @@ function yieldOf(T, len) {
   return { lo: a.y[0] * area * part, hi: a.y[1] * area * part, full: [a.y[0] * area, a.y[1] * area], area };
 }
 /* sugʻorish uchun Kc koeffitsiyenti bosqichga qarab (0: dalada oʻsimlik yoʻq) */
+/* FAO-56, 12-jadval: ekin koeffitsiyenti [boshlangʻich, oʻrta, oxirgi]; 22-jadval: ildiz chuqurligi (m, quyi chegara) va suv yoʻqotish ulushi p.
+ Sugʻorish chegarasi RAW = p * 150 mm/m (oʻrta qumoq tuproq, 19-jadval) * ildiz chuqurligi */
+const FAO = { pomidor: [.6, 1.15, .8, .7, .4], kartoshka: [.5, 1.15, .75, .4, .35], bodring: [.6, 1, .75, .7, .5], qalampir: [.6, 1.05, .9, .5, .3], piyoz: [.7, 1.05, .75, .3, .3], sarimsoq: [.7, 1, .7, .3, .3],
+  sabzi: [.7, 1.05, .95, .5, .35], karam: [.7, 1.05, .95, .5, .45], lavlagi: [.5, 1.05, .95, .6, .5], makka: [.3, 1.15, 1.05, .8, .5], tarvuz: [.4, 1, .75, .8, .4], qovoq: [.5, 1, .8, 1, .35] };
+const raw = k => Math.round(FAO[k][4] * 150 * FAO[k][3]);
+/* atmosferadan tashqari radiatsiya, mm/kun (FAO-56, 21-tenglama) va harorat boʻyicha ET0 (FAO-56, 52-tenglama) */
+function ra(dn, lat) {
+  const J = dn - dnOf(dDate(dn).getUTCFullYear(), 0, 1) + 1, f = lat * Math.PI / 180, w = 2 * Math.PI * J / 365, dr = 1 + .033 * Math.cos(w), d = .409 * Math.sin(w - 1.39), ws = Math.acos(-Math.tan(f) * Math.tan(d));
+  return .408 * 24 * 60 / Math.PI * .082 * dr * (ws * Math.sin(f) * Math.sin(d) + Math.cos(f) * Math.cos(d) * Math.sin(ws));
+}
+const et0T = (tx, tn, dn, lat) => Math.max(0, .0023 * ((tx + tn) / 2 + 17.8) * Math.sqrt(Math.max(1, tx - tn)) * ra(dn, lat));
+/* bosqich koeffitsiyenti, oʻrta bosqichga nisbatan (CROPS[k].kc = oʻrta Kc) */
 function kcf(T) {
   if (!T || T.status === 'reja' || T.status === 'sovuq' || T.status === 'tugadi' || T.status === 'pishmaydi') return 0;
-  const p = T.p;
-  if (T.status === 'hosil') return A[T.k].multi ? 1 : .75;
-  return p < .15 ? .6 : p < .45 ? .6 + .4 * (p - .15) / .3 : 1;
+  const [a, b, c] = FAO[T.k], p = T.p;
+  if (T.status === 'hosil') return A[T.k].multi ? 1 : c / b;
+  return (p < .15 ? a : p < .45 ? a + (b - a) * (p - .15) / .3 : b) / b;
 }
 
 /* ---------- bugungi boshlangʻich suv tanqisligi (mm) ----------
@@ -400,13 +511,13 @@ function harvestText(I, today) {
  inrow: qatordagi oraliq (m), lines: bitta egatdagi qator soni, hole: uyaga urugʻ soni, tg: 1000 dona urugʻ vazni (g)
  Qiymatlar oʻrtacha agrotexnik meʼyorlar: nav va tuproqqa qarab farq qiladi. */
 const SEED = {
-  pomidor:   { kind: 'kochat', inrow: .4, lines: 1, tg: 3, fam: 'ituzum', spray: .08 },
+  pomidor:   { kind: 'kochat', inrow: .3, lines: 1, tg: 3, fam: 'ituzum', spray: .08 },
   kartoshka: { kind: 'tuganak', inrow: .3, lines: 1, unit: .06, fam: 'ituzum', spray: .05 },
-  bodring:   { kind: 'uya', inrow: .3, lines: 1, hole: 2, tg: 25, fam: 'qovoq', spray: .07 },
+  bodring:   { kind: 'uya', inrow: .4, lines: 1, hole: 2, tg: 25, fam: 'qovoq', spray: .07 },
   qalampir:  { kind: 'kochat', inrow: .3, lines: 1, tg: 6, fam: 'ituzum', spray: .07 },
-  piyoz:     { kind: 'sepma', rate: .9, lines: 2, fam: 'piyoz', spray: .04 },
+  piyoz:     { kind: 'sepma', rate: 1.35, lines: 2, fam: 'piyoz', spray: .04 },
   sarimsoq:  { kind: 'tish', inrow: .1, lines: 2, unit: .004, fam: 'piyoz', spray: .04 },
-  sabzi:     { kind: 'sepma', rate: .5, lines: 2, fam: 'soyabon', spray: .04 },
+  sabzi:     { kind: 'sepma', rate: .55, lines: 2, fam: 'soyabon', spray: .04 },
   karam:     { kind: 'kochat', inrow: .4, lines: 1, tg: 4, fam: 'karam', spray: .06 },
   lavlagi:   { kind: 'sepma', rate: 1.5, lines: 2, fam: 'sho‘ra', spray: .04 },
   makka:     { kind: 'uya', inrow: .25, lines: 1, hole: 2, tg: 300, fam: 'boshoq', spray: .08 },
@@ -501,6 +612,6 @@ function dayPlan(ctx) {
   return { tasks: T, infos };
 }
 
-const AGRO = { SEED, FAMN, seedNeed, PREP, DOSE, prepNeed, A, DIS, PEST, MONTH, TX, TN, ROW_W, dnOf, dDate, fd, fdr, climDay, timeline, share, yieldOf, kcf, deficit0, defaultPd, encD, decD, dayFeat, risks, sprayWindow, sprayOk, fertEvents, fertText, rowInfo, statusText, harvestText, dayPlan, kg, kgr, g, hh };
+const AGRO = { SEED, FAMN, seedNeed, PREP, DOSE, prepNeed, A, DIS, PEST, MONTH, STN, station, UZH_KM, uzhCity, uzhSky, uzhDays, uzhApply, sunTimes, RASMIY, FAO, raw, ra, et0T, ROW_W, dnOf, dDate, fd, fdr, climDay, timeline, share, yieldOf, kcf, deficit0, defaultPd, encD, decD, dayFeat, risks, sprayWindow, sprayOk, fertEvents, fertText, rowInfo, statusText, harvestText, dayPlan, kg, kgr, g, hh };
 if (typeof module !== 'undefined' && module.exports) module.exports = AGRO; else root.AGRO = AGRO;
 })(typeof window !== 'undefined' ? window : globalThis);

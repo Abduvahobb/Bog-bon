@@ -34,8 +34,8 @@ const fill = new T.DirectionalLight(0xcfe2ff, .35); fill.position.set(12, 6, -10
 const rim = new T.DirectionalLight(0xffe6c4, .55); sc.add(rim);
 const lamp = new T.PointLight(0xffb35c, 0, 11, 1.6), lamp2 = new T.PointLight(0xffc27a, 0, 8, 1.6);
 const GOLD = new T.Color(0xffb873); let sunAz = -.65, sunEl = .95, tAz = sunAz, tEl = sunEl;
-/* quyosh balandligi soatga qarab: 6:00 chiqadi, 13:00 eng baland, 20:00 botadi */
-function sunAt(h) { const k = clamp((h - 6) / 14, 0, 1); return { az: -1.9 + k * 2.6, el: clamp(Math.sin(k * Math.PI) * 1.05, .22, 1.05) }; }
+/* quyosh balandligi: chiqish va botish vaqti joy va sanaga qarab astronomik hisobdan */
+function sunAt(h) { const [r, s] = APP.sun ? APP.sun() : [6, 20], k = clamp((h - r) / (s - r), 0, 1); return { az: -1.9 + k * 2.6, el: clamp(Math.sin(k * Math.PI) * 1.05, .22, 1.05) }; }
 function sizeR() { R.setSize(innerWidth, innerHeight, false); }
 sizeR(); addEventListener('resize', sizeR);
 
@@ -298,7 +298,7 @@ function setDay() {
   const f = APP.V[APP.day], p = APP.V[APP.day - 1], k = APP.kind(f), S = APP.S();
   tCover = f.type === 'snow' ? 1 : p && p.type === 'snow' && f.tx < 3 ? .75 : f.tn <= -3 ? .18 : 0;
   tSun = { sun: 2.9, heat: 3.3, cloud: 1.3, rain: .9, snow: 1.1 }[k]; tHemi = { sun: .75, heat: .8, cloud: 1.1, rain: 1.1, snow: 1.3 }[k];
-  { const live = APP.mode === 'now' && APP.day === 0, h = live ? new Date().getHours() + new Date().getMinutes() / 60 : 13.5, q = sunAt(h); tAz = q.az; tEl = q.el; }
+  { const live = APP.mode === 'now' && APP.day === 0, h = live && APP.hour ? APP.hour() : 13, q = sunAt(h); tAz = q.az; tEl = q.el; }
   tNight = APP.night ? APP.night() : 0; tSun *= 1 - .62 * tNight; tHemi *= 1 - .15 * tNight;
   tSnow = f.type === 'snow' ? clamp(.35 + f.pr / 10, 0, 1) : 0; tRain = f.type === 'rain' ? clamp(.3 + f.pr / 12, 0, 1) : 0;
   tClouds = f.cloud > .8 ? 3 : f.cloud > .5 ? 2 : f.cloud > .2 ? 1 : 0; wind = f.wind;

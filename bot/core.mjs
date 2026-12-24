@@ -19,7 +19,7 @@ const MON = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust
 const WD = ['yakshanba', 'dushanba', 'seshanba', 'chorshanba', 'payshanba', 'juma', 'shanba'];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const r1 = v => Math.round(v * 10) / 10;
-export const deg = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(Math.round(v)) + '°';
+export const deg = v => { const r = Math.round(v); return (r > 0 ? '+' : r < 0 ? '−' : '') + Math.abs(r) + '°'; };
 export const fd = d => d.getUTCDate() + '-' + MON[d.getUTCMonth()];
 const tlabel = { sun: 'quyoshli', cloud: 'bulutli', rain: 'yomgʻir', snow: 'qor' };
 export const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
@@ -71,7 +71,26 @@ export const pdOf = (p, today) => p.rows.map((k, i) => k ? (p.pd && p.pd[i] != n
 export const OM = process.env.OM_API || 'https://api.open-meteo.com';
 const wtype = (code, sn) => sn > 0 || [71, 73, 75, 77, 85, 86].includes(code) ? 'snow' : (code >= 51 && code <= 67) || (code >= 80 && code <= 82) || code >= 95 ? 'rain' : code <= 1 ? 'sun' : 'cloud';
 const num = v => v === null || v === undefined ? NaN : +v;
+/* Oʻzgidromet rasmiy prognozi; sinovda oʻchiq boʻlishi mumkin */
+export const UZ = process.env.UZ_API ?? (process.env.OM_API ? '' : 'https://www.meteo.uz');
+async function uzgidromet(c) {
+  const q = AGRO.uzhCity(c.lat, c.lon); if (!UZ || q.km > AGRO.UZH_KM) return null;
+  const j = async u => { const r = await fetch(UZ + u, { signal: AbortSignal.timeout(15000) }); if (!r.ok) throw new Error('meteo.uz ' + r.status); return r.json(); };
+  const [f, n] = await Promise.allSettled([j('/index.php/forecast/city?city=' + q.id), j('/api/v2/weather/current.json?city=' + q.id + '&language=ru')]);
+  const days = f.status === 'fulfilled' ? AGRO.uzhDays(f.value) : {}, k = n.status === 'fulfilled' ? n.value : null;
+  const cur = k && k.air_t !== null && isFinite(+k.air_t) && Date.now() - k.datetime_ms < 4 * 36e5 ? { t: r1(+k.air_t), type: AGRO.uzhSky(k.weather_code, k.cloud_amount).type } : null;
+  return Object.keys(days).length ? { days, cur, n: q.n } : null;
+}
+/* rasmiy prognoz asosiy, Open-Meteo uni toʻldiradi; Open-Meteo ishlamasa, qolgan kunlar rasmiy iqlim meʼyoridan */
 export async function forecast(c, todayStr) {
+  const st = AGRO.station(c.lat, c.lon), [a, b] = await Promise.allSettled([uzgidromet(c), forecastOM(c, todayStr)]), U = a.status === 'fulfilled' ? a.value : null;
+  let fc = b.status === 'fulfilled' ? b.value : null;
+  if (!fc) { if (!U) throw b.reason; const t0 = dnOf(Date.parse(todayStr + 'T00:00:00Z'));
+    fc = { days: Array.from({ length: 16 }, (_, i) => { const m = AGRO.climDay(t0 + i, st); return { d: new Date((t0 + i) * 864e5), dn: t0 + i, tx: m.tx, tn: m.tn, pr: 0, type: 'sun', wind: 0, clim: true }; }), hist: {}, hours: [], cur: null }; }
+  const k = U ? AGRO.uzhApply(fc.days, U.days, f => f.dn) : 0;
+  return { ...fc, cur: U && U.cur || fc.cur, st, lat: c.lat, src: k ? 'Oʻzgidromet, ' + U.n : 'Open-Meteo' };
+}
+async function forecastOM(c, todayStr) {
   const u = OM + '/v1/forecast?latitude=' + c.lat + '&longitude=' + c.lon +
     '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum,wind_speed_10m_max,et0_fao_evapotranspiration,precipitation_probability_max' +
     '&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,precipitation,wind_speed_10m' +
@@ -100,7 +119,7 @@ export async function forecast(c, todayStr) {
       for (const f of all) { if (f.dn < t0) hist[f.dn] = f; else if (!days.length || f.dn === days[days.length - 1].dn + 1) days.push(f); }
       if (days.length < 2) throw new Error('open-meteo: kunlar yetarli emas');
       const cur = j.current && isFinite(+j.current.temperature_2m) ? { t: r1(+j.current.temperature_2m), type: wtype(+j.current.weather_code, 0) } : null;
-      return { days, hist, hours, cur, dt: c.dt || 0 };
+      return { days, hist, hours, cur };
     } catch (e) { err = e; await new Promise(r => setTimeout(r, 1500 * (k + 1))); }
   }
   throw err;
@@ -108,11 +127,11 @@ export async function forecast(c, todayStr) {
 const wxFns = fc => {
   const map = {}; for (const f of fc.days) map[f.dn] = f;
   const get = dn => map[dn] || fc.hist[dn] || null;
-  return { wx: dn => { const f = get(dn); return f ? { tx: f.tx, tn: f.tn } : AGRO.climDay(dn, fc.dt); }, wxd: get };
+  return { wx: dn => { const f = get(dn); return f ? { tx: f.tx, tn: f.tn } : AGRO.climDay(dn, fc.st); }, wxd: get };
 };
 
 /* ---------- sug'orish (FAO ET0 x Kc bosqichga qarab; saytdagi plan() bilan bir xil) ---------- */
-const et0h = f => { const t = (f.tx + f.tn) / 2; return Math.max(0, .0023 * (t + 17.8) * Math.sqrt(Math.max(1, f.tx - f.tn)) * RA[f.d.getUTCMonth()]); };
+const et0h = (f, lat) => AGRO.et0T(f.tx, f.tn, f.dn !== undefined ? f.dn : dnOf(f.d), lat);
 export function plan(p, fc) {
   const V = fc.days, PL = {}, { wx, wxd } = wxFns(fc), pd = p.pdFull, t0 = V[0].dn;
   p.rows.forEach((k, i) => {
@@ -120,9 +139,9 @@ export function plan(p, fc) {
     PL[i] = V.map(f => {
       const T = AGRO.timeline(k, pd[i], f.dn, wx), kc = AGRO.kcf(T), frozen = f.tx <= 2;
       if (!kc) { def = null; return { w: 0, frozen, m: null, T }; }
-      const e = (f.et0 !== undefined ? f.et0 : et0h(f)) * c.kc * kc * ((f.tx + f.tn) / 2 < c.tmin ? .35 : 1), rain = f.pr * (f.type === 'snow' ? .6 : .85);
+      const e = (f.et0 !== undefined ? f.et0 : et0h(f, fc.lat)) * c.kc * kc * ((f.tx + f.tn) / 2 < c.tmin ? .35 : 1), rain = f.pr * (f.type === 'snow' ? .6 : .85);
       if (def === null) def = f.dn === t0 ? AGRO.deficit0(c, pd[i], t0 - (p.lw && p.lw[i] != null ? p.lw[i] : p.last), t0, wx, wxd, dn => AGRO.kcf(AGRO.timeline(k, pd[i], dn, wx)),
-        (x, dn) => x.et0 !== undefined ? x.et0 : et0h({ ...x, d: AGRO.dDate(dn) })) : 0;
+        (x, dn) => x.et0 !== undefined ? x.et0 : et0h({ ...x, dn }, fc.lat)) : 0;
       def = Math.max(0, def + e - rain); let w = 0;
       if (!frozen && f.type !== 'rain' && f.type !== 'snow' && def >= c.thr) { w = def; def = 0; }
       return { w, frozen, m: clamp(Math.round(100 * (1 - def / (2 * c.thr))), 5, 100), T };
@@ -143,9 +162,9 @@ function ctxOf(p, fc, day, nowHr) {
 export function advice(p, fc, day = 0, nowHr = 6) {
   const c = city(p.city), X = ctxOf(p, fc, day, nowHr), { V, f, PL, rows, P } = X, out = [];
   out.push((day === 0 ? '🌅 <b>Xayrli tong!</b> Bugun ' : '📅 <b>Ertaga</b>, ') + fd(f.d) + ', ' + esc(shortName(c)));
-  let w = '🌡 ' + deg(f.tn) + '…' + deg(f.tx) + ', ' + tlabel[f.type] + (f.pr ? ' ' + f.pr + ' mm' : '') + (f.pp !== undefined ? ', yogʻin ehtimoli ' + Math.round(f.pp) + '%' : '') + ', shamol ' + f.wind + ' m/s';
+  let w = '🌡 ' + deg(f.tn) + '…' + deg(f.tx) + ', ' + (f.lb || tlabel[f.type]) + (f.pr ? ' ' + f.pr + ' mm' : '') + (f.pp !== undefined ? ', yogʻin ehtimoli ' + Math.round(f.pp) + '%' : '') + ', shamol ' + f.wind + ' m/s';
   if (day === 0 && fc.cur) w += '. Hozir ' + deg(fc.cur.t);
-  out.push(w + '.');
+  out.push(w + '. <i>Manba: ' + esc(f.uz ? fc.src : f.clim ? 'iqlim meʼyori 1991–2020' : 'Open-Meteo') + '</i>');
   if (!rows.length) { out.push('', 'Tomorqangizda hali ekin yoʻq. Saytda qatorlarga ekin qoʻying.'); return { text: out.join('\n'), water: false }; }
   out.push('', '📋 <b>' + (day === 0 ? 'Bugungi' : 'Ertangi') + ' ishlar</b>');
   for (const t of P.tasks) {
@@ -159,7 +178,7 @@ export function advice(p, fc, day = 0, nowHr = 6) {
   }
   out.push('', '🌱 <b>Qatorlar</b>');
   for (const { r, I } of P.infos) out.push((r.i + 1) + '-qator, ' + CROPS[r.k].n.toLowerCase() + ': ' + esc(AGRO.statusText(I, CROPS[r.k])) + '.');
-  if (day === 0 && V[1]) out.push('', 'Ertaga: ' + deg(V[1].tn) + '…' + deg(V[1].tx) + ', ' + tlabel[V[1].type] + (V[1].pr ? ' ' + V[1].pr + ' mm' : '') + '.');
+  if (day === 0 && V[1]) out.push('', 'Ertaga: ' + deg(V[1].tn) + '…' + deg(V[1].tx) + ', ' + (V[1].lb || tlabel[V[1].type]) + (V[1].pr ? ' ' + V[1].pr + ' mm' : '') + '.');
   return { text: out.join('\n'), water: X.water.length > 0, waterRows: X.water.map(o => o.i) };
 }
 /* /ogit: o'g'it jadvali */
@@ -200,7 +219,7 @@ export function sprayText(p, fc, nowHr) {
 }
 /* /hosil: hosil prognozi */
 export function harvestText(p, fc) {
-  const X = ctxOf(p, fc, 0), out = ['🧺 <b>Hosil prognozi</b> (taxminiy: oʻrtacha nav va parvarish)', ''];
+  const X = ctxOf(p, fc, 0), out = ['🧺 <b>Hosil prognozi</b> (Oʻzbekiston oʻrtacha hosildorligi, FAOSTAT 2020–2024)', ''];
   let lo = 0, hi = 0;
   for (const { r, I } of X.P.infos) {
     out.push('<b>' + (r.i + 1) + '-qator, ' + CROPS[r.k].n.toLowerCase() + '</b>: ' + esc(AGRO.statusText(I, CROPS[r.k])) + '.');

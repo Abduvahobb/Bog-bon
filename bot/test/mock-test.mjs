@@ -40,8 +40,8 @@ const dn = (y, m, d) => AGRO.dnOf(y, m, d), PD = [dn(2026, 5, 1), dn(2026, 2, 20
 const run = async (now, token = 'TEST:TOKEN') => (await pexec('node', [new URL('../bot.mjs', import.meta.url).pathname], { env: { ...process.env, BOT_TOKEN: token, TG_API: base, OM_API: base, STATE_FILE: STATE, NOW_MS: String(now), SITE_URL: 'https://abduvahobb.github.io/Bog-bon/' }, encoding: 'utf8' })).stdout;
 const msg = (id, chat, text) => ({ update_id: id, message: { message_id: id, chat: { id: chat, type: 'private' }, text } });
 
-// 1) /start reja kodi bilan (Toshkent, 6 qator, oxirgi sug'orish 4 kun oldin), 06:30 da: kunlik hali yo'q
-updates = [msg(100, 555, '/start tas-a4-121256-' + PD), msg(101, 777, '/start'), msg(102, 888, '/bugun')];
+// 1) /start reja kodi bilan (Toshkent, 6 qator, oxirgi sug'orish 8 kun oldin), 06:30 da: kunlik hali yo'q
+updates = [msg(100, 555, '/start tas-a8-121256-' + PD), msg(101, 777, '/start'), msg(102, 888, '/bugun')];
 let out = await run(T0630); console.log(out.trim());
 assert.ok(cmds && cmds.length === 10, 'buyruqlar oʻrnatildi');
 assert.equal(sent.filter(s => s.chat_id === 555).length, 2, '555 ga tasdiq + ish rejasi');
@@ -72,7 +72,13 @@ updates.push(msg(110, 555, '/ogit'), msg(111, 555, '/himoya'), msg(112, 555, '/h
 n = sent.length; await run(T0630 + 900e3); const top = sent.slice(n).map(s => s.text);
 console.log('\n--- /ogit ---\n' + top[0] + '\n\n--- /himoya ---\n' + top[1] + '\n\n--- /hosil ---\n' + top[2] + '\n\n--- /dorilash ---\n' + top[3]);
 assert.equal(top.length, 5, '4 buyruq + tugma');
-assert.ok(top[0].includes('Oʻgʻit jadvali') && top[0].includes('superfosfat'), '/ogit');
+assert.ok(top[0].includes('Oʻgʻit jadvali'), '/ogit');
+// oʻgʻit jadvali yigʻindisi vazirlik meʼyoriga (sof modda, kg/ga) teng
+for (const k in AGRO.RASMIY) { const o = AGRO.RASMIY[k]; if (!o.npk) continue; const t = {}; AGRO.A[k].fert.forEach(e => e[3].forEach(([n, g]) => t[n] = (t[n] || 0) + g));
+  const got = [t['ammiakli selitra'] * 3.4, t.superfosfat * 1.9, t['kaliy sulfat'] * 5]; o.npk.forEach((v, i) => assert.ok(Math.abs(v - got[i]) < 1, k + ' NPK ' + got)); }
+// Oʻzgidromet javobi: kun va tun qismlari, yogʻin turi
+{ const U = AGRO.uzhDays([{ date: '2026-12-24', day_part: 'night', air_t_min: -10, air_t_max: -8, wind_speed_max: 8, cloud_amount: 'partly_cloudy', precipitation: 'light_snow' }, { date: '2026-12-24', day_part: 'day', air_t_min: -2, air_t_max: 0, wind_speed_max: 5, cloud_amount: 'clear', precipitation: 'none' }, { date: '2026-12-25', day_part: 'day', air_t_max: 1 }]);
+  const f = [{ dn: 20811, tx: 5, tn: 1, pr: 2 }, { dn: 20812, tx: 5, tn: 1, pr: 2 }]; assert.equal(AGRO.uzhApply(f, U, x => x.dn), 1); assert.deepEqual([f[0].tx, f[0].tn, f[0].type, f[0].wind, f[1].tx], [0, -10, 'snow', 8, 5]); }
 assert.ok(top[1].includes('Kolorado') && top[1].includes('Davolash'), '/himoya');
 assert.ok(top[2].includes('Hosil prognozi') && /\d+–\d+ kg/.test(top[2]), '/hosil');
 assert.ok(/Bugun|Ertaga/.test(top[3]) && top[3].includes(':00'), '/dorilash: soat oraligʻi');
