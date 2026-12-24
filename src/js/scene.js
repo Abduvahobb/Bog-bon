@@ -432,7 +432,7 @@ function frame(now) {
 /* ---------- yuklash ---------- */
 const loader = new GLTFLoader(); let done = 0;
 APP.loadProgress(0);
-await new Promise(res => { if (window.MODELS) return res(); const sc = document.createElement('script'); sc.src = 'js/models.js'; sc.onload = sc.onerror = res; document.head.appendChild(sc); });
+await new Promise(res => { if (window.MODELS) return res(); const sc = document.createElement('script'); sc.src = (window.BOGBON_CDN || '') + 'js/models.js'; sc.onload = sc.onerror = res; document.head.appendChild(sc); });
 const b64 = nm => { const s = atob(window.MODELS[nm]), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u.buffer; };
 await Promise.all(NAMES.map(nm => (window.MODELS && window.MODELS[nm] ? loader.parseAsync(b64(nm), '') : loader.loadAsync('models/' + nm + '.glb')).then(g => { MD[nm] = prep(g.scene, nm); }).catch(() => {}).finally(() => APP.loadProgress(++done / NAMES.length))));
 fx.fitCamera(cam, R); addEventListener('resize', () => fx.fitCamera(cam, R));

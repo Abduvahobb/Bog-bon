@@ -1,0 +1,33 @@
+# tomorqam.web.app ga joylash. Kalit: GitHub Settings -> Secrets -> FIREBASE_SERVICE_ACCOUNT (JSON matni toʻliq).
+# Kalit qoʻyilmaguncha hech narsa qilmaydi.
+name: Firebase (tomorqam.web.app)
+on:
+  push:
+    branches: [main]
+    paths: ["docs/**", "firebase.json", "tools/build_firebase.py", ".github/workflows/firebase.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: firebase
+  cancel-in-progress: true
+jobs:
+  joylash:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      KALIT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Kalit bormi
+        id: k
+        run: if [ -n "$KALIT" ]; then echo "bor=1" >> "$GITHUB_OUTPUT"; else echo "::notice::FIREBASE_SERVICE_ACCOUNT hali qoʻyilmagan"; fi
+      - if: steps.k.outputs.bor
+        run: python3 tools/build_firebase.py
+      - if: steps.k.outputs.bor
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ""
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          channelId: live
+          projectId: tomorqam

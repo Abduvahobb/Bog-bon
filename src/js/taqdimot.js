@@ -27,10 +27,10 @@
   }
   let S = [];
   /* diktor (oʻzbekcha) va musiqa. Brauzer ovozni faqat bosilgandan keyin ruxsat beradi: havoladan ochilganda birinchi teginishda yoqiladi */
-  const vo = new Audio(), mu = new Audio(); vo.preload = 'auto'; mu.loop = true; let snd = true, wait = false;
+  const OV = window.BOGBON_CDN || '', vo = new Audio(), mu = new Audio(); vo.preload = 'auto'; mu.loop = true; let snd = true, wait = false;
   const uzb = () => !window.I18N || /^uz/.test(I18N.lang()), vol = () => { mu.volume = vo.src && !vo.paused && !vo.ended ? .22 : .6; };
-  function say() { vo.pause(); if (!snd || el.hidden) return; if (!mu.src) mu.src = 'ovoz/musiqa.mp3'; const bad = e => { if (e && e.name === 'NotAllowedError') { wait = true; ico(); } }; mu.play().catch(bad);
-    if (uzb() && play) { vo.src = 'ovoz/' + i + '.mp3'; vo.play().then(vol).catch(bad); } vol(); }
+  function say() { vo.pause(); if (!snd || el.hidden) return; if (!mu.src) mu.src = OV + 'ovoz/musiqa.mp3'; const bad = e => { if (e && e.name === 'NotAllowedError') { wait = true; ico(); } }; mu.play().catch(bad);
+    if (uzb() && play) { vo.src = OV + 'ovoz/' + i + '.mp3'; vo.play().then(vol).catch(bad); } vol(); }
   function hush() { vo.pause(); mu.pause(); }
   function ico() { const b = $('#taqs'), on = snd && !wait; b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', on ? 'Ovozni oʻchirish' : 'Ovozni yoqish'); b.querySelector('span').textContent = wait ? 'Ovozni yoqish' : ''; b.classList.toggle('off', !on); }
   vo.onended = vo.onpause = vol;
