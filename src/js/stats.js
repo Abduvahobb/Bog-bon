@@ -25,7 +25,7 @@
   }
   window.BogbonStats = {
     count(k) { const o = st(); o[k] = (o[k] || 0) + 1; put(o); },
-    ping, get: () => rpc('stats')
+    rpc, uid, ping, get: () => rpc('stats')
   };
   addEventListener('load', () => setTimeout(() => ping(), 4000));
   addEventListener('online', () => ping());

@@ -1364,8 +1364,94 @@ Hali yozuv yoʻq.|Записей пока нет.|No entries yet.
 # sotix {c}ga|{c}, # сотка|# sotix of {c}
 {c}, {c} va toʻqsonbosti ekish vaqtini eslatadi|Напоминает о сроках: {c}, {c}, подзимний посев|Reminds you when to plant {c}, {c} and to winter-sow
 {c} va toʻqsonbosti ekish vaqtini eslatadi|{c} и подзимний посев: напоминает о сроках|{c} and winter sowing: reminds you when
+Sodda rejim|Простой режим|Simple mode
+Ovozda eshitish|Слушать|Listen
+Toʻliq ilovaga qaytish|Вернуться в полное приложение|Back to the full app
+Bugun shoshilinch ish yoʻq|Сегодня срочных дел нет|Nothing urgent today
+Dam oling yoki dalani bir aylanib chiqing.|Отдохните или обойдите участок.|Rest, or take a walk round the plot.
+Bu namuna tomorqa.|Это пример участка.|This is a sample plot.
+Yillik reja|План на год|Yearly plan
+Yillik reja: bitta yerdan #–# hosil|План на год: #–# урожая с одной земли|Yearly plan: #–# harvests from one plot
+Qaysi ekindan keyin nima ekish kerak: ochish uchun bosing|Что сажать после какой культуры: нажмите, чтобы открыть|What to plant after what: tap to open
+Ekish oynasi va iqlim meʼyori (#–#) boʻyicha tuzilgan|Составлено по срокам посадки и климатической норме (#–#)|Built from planting windows and the climate normal (#–#)
+Yonma-yon kelgan ekinlar har xil oiladan, orada yer tayyorlashga # kun qoldirilgan.|Соседние культуры из разных семейств, между ними # дн. на подготовку земли.|Crops in a row are from different families, with # days between them to prepare the soil.
+Pishish sanalari taxminiy: ekishdan oldin mahallangiz agronomi bilan kelishing.|Сроки созревания приблизительные: перед посадкой посоветуйтесь с агрономом махалли.|Ripening dates are approximate: check with your local agronomist before planting.
+Qaysi ekin albatta boʻlsin|Какая культура обязательна|Which crop must be included
+Farqi yoʻq|Не важно|Any
+#-variant: # ta hosil|Вариант #: урожаев #|Option #: # harvests
+sotixiga #–# kg|#–# кг с сотки|#–# kg per sotix
+Bu ekin bilan bir yilda ikkinchi hosil sigʻmaydi. Boshqa ekin tanlang.|С этой культурой второй урожай за год не помещается. Выберите другую.|A second harvest doesn't fit in the year with this crop. Pick another.
+Rasmli kundalik|Фотодневник|Photo diary
+Haftada bitta surat oling: ekin boshida qanday edi, hozir qanday, yonma-yon koʻrinadi. Rasmlar faqat shu telefonda saqlanadi.|Делайте одно фото в неделю: видно рядом, какой культура была и какой стала. Фото хранятся только на этом телефоне.|Take one photo a week to see then and now side by side. Photos stay on this phone only.
+Rasm qoʻshish|Добавить фото|Add photo
+Boshida|Вначале|Then
+Hali rasm yoʻq. Haftada bir marta bir joydan suratga oling: ekin qanday oʻsgani koʻrinadi.|Фото пока нет. Снимайте раз в неделю с одного места: будет видно, как растёт культура.|No photos yet. Take one a week from the same spot to see how the crop grows.
+Keyingi rasm vaqti|Следующее фото|Next photo
+Oxirgi rasmga # kun boʻldi: yangisini oling.|Последнему фото # дн.: сделайте новое.|Last photo was # days ago: take a new one.
+Rasm saqlandi. U faqat shu telefonda turadi.|Фото сохранено. Оно хранится только на этом телефоне.|Photo saved. It stays on this phone only.
+Rasm saqlanmadi. JPG yoki PNG rasm tanlang.|Фото не сохранено. Выберите JPG или PNG.|Photo not saved. Choose a JPG or PNG.
+Bu brauzer rasm saqlashga ruxsat bermadi.|Браузер не разрешил сохранять фото.|This browser did not allow saving photos.
+Rasmni oʻchirish|Удалить фото|Delete photo
+Bu rasm oʻchirilsinmi?|Удалить это фото?|Delete this photo?
+#-kun|день #|day #
+Mahalla sinovi|Испытание в махалле|Mahalla trial
+Ilova bilan va odatdagidek yuritilgan yerni raqamda solishtirish|Сравнение в цифрах: с приложением и как обычно|Compare in numbers: with the app and as usual
+Yerning bir qismini ilova bilan, bir qismini odatdagidek yuriting. Mavsum oxirida ikkalasining suvi, xarajati va hosilini yozing. Mahalla boʻyicha umumiy natija kamida # xonadon yozganda ochiladi.|Ведите часть земли с приложением, часть как обычно. В конце сезона запишите воду, расходы и урожай обеих. Общий итог по махалле откроется, когда запишут минимум # хозяйства.|Run part of your land with the app and part as usual. At season's end log water, costs and harvest for both. The mahalla total opens once at least # households have logged.
+Sinov kodi|Код испытания|Trial code
+# belgi|# знаков|# characters
+Qoʻshilish|Присоединиться|Join
+Yangi sinov ochish (mahalla uchun)|Открыть новое испытание (для махалли)|Start a new trial (for a mahalla)
+Sinov nomi|Название испытания|Trial name
+Masalan: Navbahor mahallasi|Например: махалля Навбахор|For example: Navbahor mahalla
+Kod olish|Получить код|Get a code
+Sinov nomi hammaga koʻrinadi: odam ismini yozmang.|Название видно всем: не пишите имена людей.|The name is public: don't write people's names.
+Kod|Код|Code
+Taklif havolasini yuborish|Отправить приглашение|Send invite link
+Ilova bilan|С приложением|With the app
+Odatdagidek|Как обычно|As usual
+Maydon, sotix|Площадь, соток|Area, sotix
+Suv, litr|Вода, л|Water, L
+Xarajat, soʻm|Расходы, сум|Costs, soʻm
+Hosil, kg|Урожай, кг|Harvest, kg
+Kundalikdan olish|Взять из дневника|Fill from diary
+Natijani yuborish|Отправить результат|Send result
+Faqat shu raqamlar yuboriladi. Ism, telefon va manzil yuborilmaydi. Raqamlarni keyin oʻzgartirib, qayta yuborish mumkin.|Отправляются только эти цифры. Имя, телефон и адрес не отправляются. Цифры можно позже изменить и отправить снова.|Only these numbers are sent, never your name, phone or address. You can change them later and send again.
+Sinovdan chiqish|Выйти из испытания|Leave the trial
+Umumiy natija internet yoqilganda koʻrinadi.|Общий итог виден при включённом интернете.|The overall result shows when you're online.
+Umumiy natija: # xonadon|Общий итог: хозяйств #|Overall result: # households
+# sotixga|на # сотку|per # sotix
+Ilova bilan: # litr|С приложением: # л|With the app: # L
+Ilova bilan: # kg|С приложением: # кг|With the app: # kg
+Ilova bilan: # soʻm|С приложением: # сум|With the app: # soʻm
+Odatdagidek: # litr|Как обычно: # л|As usual: # L
+Odatdagidek: # kg|Как обычно: # кг|As usual: # kg
+Odatdagidek: # soʻm|Как обычно: # сум|As usual: # soʻm
+Suv|Вода|Water
+yana # xonadon ikkala qismni ham yozsa, natija ochiladi.|итог откроется, когда ещё # хоз. запишут обе части.|opens when # more households log both parts.
+Kod # belgidan iborat boʻladi.|Код состоит из # знаков.|The code has # characters.
+Bunday kod topilmadi.|Такой код не найден.|No such code.
+Sinovga qoʻshildingiz.|Вы присоединились к испытанию.|You joined the trial.
+Internetga ulanib boʻlmadi. Keyinroq urinib koʻring.|Нет соединения. Попробуйте позже.|Couldn't connect. Try again later.
+Sinov ochilmadi. Internetni tekshirib, qayta urining.|Испытание не открыто. Проверьте интернет и повторите.|Trial not created. Check the internet and retry.
+Ikkala qismning maydonini yozing.|Укажите площадь обеих частей.|Enter the area of both parts.
+Natija yuborildi. Rahmat!|Результат отправлен. Спасибо!|Result sent. Thank you!
+Yuborilmadi. Raqamlar telefonda saqlandi, internet yoqilganda qayta bosing.|Не отправлено. Цифры сохранены на телефоне, нажмите снова при интернете.|Not sent. The numbers are saved on the phone; press again when online.
+Kundalikdagi raqamlar qoʻyildi.|Цифры из дневника подставлены.|Filled from the diary.
+Suv qoʻyilmadi: kundalikda oʻlchangan suv yoʻq.|Вода не подставлена: в дневнике нет измеренной воды.|Water not filled: no measured water in the diary.
+Havola nusxalandi.|Ссылка скопирована.|Link copied.
+Siz boshqa sinovdasiz. Avval undan chiqing.|Вы в другом испытании. Сначала выйдите из него.|You're in another trial. Leave it first.
+Sinovdan chiqasizmi? Yuborilgan natija umumiy hisobda qoladi.|Выйти из испытания? Отправленный результат останется в общем итоге.|Leave the trial? A sent result stays in the total.
+Ilova bilan: # litr|С приложением: # л|With the app: # L
+# # litr|# # л|# # L
+yana # xonadon ikkala qismni ham yozsa|ещё # хоз. должны записать обе части|# more households must log both parts
+natija ochiladi|тогда итог откроется|then the result opens
+Kechasi −#° gacha|Ночью до −#°|Down to −#° at night
 `;
   const o = {};
   T.split('\n').forEach((l) => { const p = l.split('|'); if (p.length === 3) o[p[0]] = [p[1], p[2]]; });
+  /* koʻp gapli yozuvlar: har gap alohida ham topilsin (oxirgi nuqtasiz) */
+  const add = (k, v) => { if (k && !o[k]) o[k] = v; }, dot = (x) => x.replace(/\.$/, '');
+  T.split('\n').forEach((l) => { const p = l.split('|'); if (p.length !== 3 || !/\.$/.test(p[0])) return; const q = p.map((x) => dot(x).split(/(?<=[.!?]) (?=[^a-z])/));
+    if (q[0].length === q[1].length && q[0].length === q[2].length) q[0].forEach((k, i) => add(dot(k), [dot(q[1][i]), dot(q[2][i])])); });
   return o;
 })();

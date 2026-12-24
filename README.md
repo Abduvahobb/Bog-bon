@@ -45,3 +45,5 @@ npm test        # botni soxta Telegram/Open-Meteo bilan sinash
 ```
 
 3D modellar: Blender'da shu loyiha uchun yasalgan, CC0 (`tools/blender/modellar.py`). Batafsil: `CREDITS.txt`.
+
+Mahalla sinovi va hokim paneli: `statistika.html` (Supabase RPC: `sinov_yarat`, `sinov_yubor`, `sinov_holat`, `panel`; jadvallar faqat RPC orqali, natija kamida 3 xonadondan keyin ochiladi). Video: `tools/video/` (video.js, musiqa.py, yigish.sh).

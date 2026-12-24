@@ -413,7 +413,8 @@ function natija(){const y=today.getFullYear(),Y=S.log.filter(x=>AGRO.dDate(x.dn)
  let lk=0;const okv=x=>x.m&&+x.v>0,hs=Y.filter(x=>x.t==='hosil'&&+x.v>0);
  if(su.length&&all&&su.every(okv)&&(su.some(x=>x.r===undefined)||hs.some(x=>x.r===undefined)))lk=wm/all;
  else{let a=0,b=0;for(const r of new Set(hs.map(x=>x.r))){if(r===undefined)continue;const w=su.filter(x=>x.r===r);if(!w.length||!w.every(okv)||su.some(x=>x.r===undefined))continue;a+=w.reduce((q,x)=>q+ +x.v,0);b+=hs.filter(x=>x.r===r).reduce((q,x)=>q+ +x.v,0)}if(b)lk=a/b}
- return{y,wm,wh,all,C,lk,n:su.length,area:S.rows.reduce((a,k,i)=>a+(k?AR(i):0),0)}}
+ return{y,wm,wh,all,C,lk,xar:Y.reduce((a,x)=>a+(x.t==='xarajat'?+x.v||0:0),0),n:su.length,area:S.rows.reduce((a,k,i)=>a+(k?AR(i):0),0)}}
+APP.natija=natija;APP.field=()=>FL.cur;
 function renderNatija(){const q=natija(),D=[];
  D.push(['Oʻlchangan suv',q.wm?nf(q.wm)+' litr':'–'],['Ilova hisobidagi suv',q.wh?nf(q.wh)+' litr':'–'],['Yigʻilgan hosil',q.all?nf(q.all,1)+' kg':'–'],['1 kg hosilga suv',q.lk?nf(q.lk)+' litr':'–']);
  $('#nsum').innerHTML=D.map(([a,b])=>'<div><span>'+a+'</span><b>'+b+'</b></div>').join('');
@@ -584,7 +585,7 @@ let lastKind='';
 function refresh(build,growRows){
  document.documentElement.classList.toggle('isdemo',!!S.demo);
  APP.V=FC;
- plan();renderWeek();renderRows();renderAdvice();renderWork();renderLog();renderCal();if(APP.renderCalc)APP.renderCalc();
+ plan();renderWeek();renderRows();renderAdvice();renderWork();renderLog();renderCal();if(APP.renderCalc)APP.renderCalc();if(APP.extra)APP.extra();
  const f=APP.V[APP.day];paintSky();setPrecip(APP.mode==='now'&&APP.day===0&&NOW&&f.type!==NOW.type?{...f,type:NOW.type}:f);
  const k=kind(f);if(k!==lastKind){lastKind=k;ambience()}
  if(APP.G){if(build)APP.G.build();APP.G.setDay();if(growRows)APP.G.grow(growRows)}

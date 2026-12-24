@@ -601,7 +601,7 @@ function dayPlan(ctx) {
   // 5. ob-havo himoyasi
   const tender = infos.filter(o => (o.I.T.status === 'osish' || o.I.T.status === 'hosil' || o.I.T.kill === dn) && f.tn < crops[o.r.k].frost);
   if (tender.length) T.push({ t: '17:00–18:00', ic: '🥶', kind: 'sovuq', title: 'Sovuqdan yoping: ' + rowsOf(tender),
-    text: 'Kechasi ' + (f.tn > 0 ? '+' : '') + r0(f.tn) + '° gacha: agrotola yoki plyonka bilan yoping, ertalab oching.' });
+    text: 'Kechasi ' + (f.tn > 0 ? '+' : f.tn < 0 ? '−' : '') + Math.abs(r0(f.tn)) + '° gacha: agrotola yoki plyonka bilan yoping, ertalab oching.' });
   if (f.tx >= 35 && infos.some(o => o.I.T.status === 'osish' || o.I.T.status === 'hosil')) T.push({ t: '11:00', ic: '🔥', kind: 'issiq', title: 'Jaziramadan himoya', text: 'Pomidor, qalampir va bodringga soyabon toʻr torting; qatorlarni mulchalang.' });
   if (f.wind >= 10) T.push({ t: '08:00', ic: '💨', kind: 'shamol', title: 'Kuchli shamol: ' + f.wind + ' m/s', text: 'Tayoq, toʻr va plyonkalarni mahkamlang.' });
   // 6. ekish rejasi

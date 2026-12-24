@@ -326,7 +326,7 @@
   const SPK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></svg>';
   let ttsOff = false, player = null, cur = null;
   const plain = d => [...d.childNodes].filter(n => !(n.classList && (n.classList.contains('aisrc') || n.classList.contains('aispk') || n.classList.contains('aiask')))).map(n => n.textContent).join(' ').replace(/\s+/g, ' ').trim();
-  function stopSpeak() { if (player) { player.pause(); player = null; } if (window.speechSynthesis) speechSynthesis.cancel(); if (cur) { cur.classList.remove('on'); cur.querySelector('span').textContent = 'Tinglash'; cur = null; } }
+  function stopSpeak() { if (player) { player.pause(); player = null; } if (window.speechSynthesis) speechSynthesis.cancel(); if (cur) { cur.classList.remove('on'); cur.querySelector('span').textContent = cur.dataset.t || 'Tinglash'; cur = null; } }
   async function speak(d, b) {
     if (!b) return; if (cur === b) { stopSpeak(); return; } stopSpeak();
     const text = plain(d); if (!text) return;
@@ -346,6 +346,7 @@
     if (v) { const u = new SpeechSynthesisUtterance(text.slice(0, 1200)); u.voice = v; u.lang = v.lang; u.onend = u.onerror = done; speechSynthesis.speak(u); return; }
     done(); log.classList.add('notts'); APP.toast('Ovozli javob hozircha yoʻq: bu telefonda oʻzbekcha ovoz oʻrnatilmagan. Javobni ekrandan oʻqing.');
   }
+  APP.speak = speak; APP.stopSpeak = stopSpeak;
   if (window.speechSynthesis) speechSynthesis.getVoices();
 
   const mic = $('#aimic'); let rec = null, chunks = [], recTo = 0;

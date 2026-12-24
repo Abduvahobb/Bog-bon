@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Bogʻbon statistikasi</title>
+<title>Bogʻbon: hokim paneli</title>
 <meta name="description" content="Bogʻbon ilovasidan foydalanish: nechta fermer, qaysi viloyat va tumanlardan, qaysi ekinlar.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;600;700&family=Unbounded:wght@700;800&display=swap" rel="stylesheet">
@@ -38,13 +38,22 @@ header a{color:var(--ink);font-weight:600}
 .empty,.err{color:var(--mut)}
 .note{color:var(--mut);font-size:14px;margin-top:24px;max-width:70ch}
 .full{grid-column:1/-1}
+h2.sec{font-size:clamp(20px,3vw,26px);margin:36px 0 6px}.sub{color:var(--mut);margin:0 0 14px;max-width:62ch}
+select,.lk{font:inherit;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:6px 12px}
+.sc{overflow-x:auto}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th{text-align:left;font-weight:500;color:var(--mut);font-size:14px}td,th{padding:9px 14px 9px 0;border-bottom:1px solid var(--line);vertical-align:top}td.r,th.r{text-align:right}
+.lk{cursor:pointer;display:flex;justify-content:space-between;gap:12px;width:100%;text-align:left;margin-bottom:8px}.lk[aria-expanded=true]{border-color:var(--bar)}
+.cmp{display:grid;grid-template-columns:110px 1fr;gap:4px 12px;align-items:center;margin:14px 0}.cmp h3{grid-column:1/-1;margin:0;font-size:16px}.cmp span{font-size:15px;color:var(--mut)}.cmp div{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px;white-space:nowrap}.cmp i{height:16px;border-radius:0 4px 4px 0;background:var(--bar);min-width:2px;flex:none}.cmp .o i{background:var(--mut)}
+@media print{header a,select{display:none}body{background:#fff}}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header><h1>Bogʻbon statistikasi</h1><a href="./">← Ilovaga qaytish</a></header>
+  <header><h1>Hokim paneli</h1><a href="./">← Ilovaga qaytish</a></header>
   <p class="lead">Ilovadan qancha fermer foydalanayotgani, ular qaysi viloyat va tumanlardan ekani hamda nima ekayotgani. Raqamlar har safar sahifa ochilganda yangilanadi.</p>
   <div id="out"><p class="empty">Yuklanmoqda…</p></div>
+  <h2 class="sec">Tumanlar kesimi</h2><p class="sub">Qaysi tumanda nechta xonadon ilovadan foydalanadi, nima ekadi va qancha maydonda. 3 tadan kam xonadon boʻlgan tumanda ekin va maydon koʻrsatilmaydi.</p>
+  <p><label>Viloyat: <select id="reg"><option value="">Hammasi</option></select></label></p><div class="card sc" id="tum"><p class="empty">Yuklanmoqda…</p></div>
+  <h2 class="sec">Mahalla sinovlari</h2><p class="sub">Yerning bir qismi ilova bilan, bir qismi odatdagidek yuritiladi. Raqamlarni xonadonlar oʻzi yozadi. Koʻrsatkich kamida 3 xonadon ikkala qismini yozganda ochiladi.</p><div class="card" id="sin"><p class="empty">Yuklanmoqda…</p></div>
   <p class="note">Maʼlumot anonim: har bir telefon tasodifiy raqam bilan bir marta sanaladi. Ism, telefon raqami va aniq joylashuv yigʻilmaydi. «Faol» degani oxirgi 7 yoki 30 kunda ilovani ochgan.</p>
 </div>
 <script>
@@ -70,6 +79,18 @@ async function load(){const el=document.getElementById('out');
    '<div class="card"><h2>Yangi foydalanuvchilar, 30 kun</h2>'+days(s.kunlik)+'</div></div>';
  }catch(e){el.innerHTML='<p class="err">Statistikani yuklab boʻlmadi. Internetni tekshirib, sahifani yangilang.</p>'}}
 load();
+const $=s=>document.querySelector(s),rpc=async(f,b)=>{const r=await fetch(window.BOGBON_SB_URL+'/rest/v1/rpc/'+f,{method:'POST',headers:{apikey:window.BOGBON_SB_KEY,'content-type':'application/json'},body:JSON.stringify(b||{})});if(!r.ok)throw new Error(r.status);return r.json()};
+const nf1=v=>(+v).toLocaleString('ru-RU',{maximumFractionDigits:1}).replace(/\u00a0/g,' ').replace('.',',');
+const OL={suv:['Suv, 1 sotixga','litr'],xarajat:['Xarajat, 1 sotixga','soʻm'],hosil:['Hosil, 1 sotixga','kg']};
+let P=null;
+function tum(){const rg=$('#reg').value,T=P.tuman.filter(t=>!rg||t.region===rg);
+ $('#tum').innerHTML=T.length?'<table><thead><tr><th>Tuman</th><th class="r">Xonadon</th><th class="r">30 kunda faol</th><th class="r">Maydon</th><th>Ekinlar</th></tr></thead><tbody>'+T.map(t=>'<tr><td>'+esc(t.city)+(rg?'':'<br><small>'+esc(t.region)+'</small>')+'</td><td class="r">'+nf(t.n)+'</td><td class="r">'+nf(t.faol)+'</td><td class="r">'+(t.m2===null?'–':area(t.m2))+'</td><td>'+(t.ekin?Object.entries(t.ekin).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([k,n])=>esc(CN[k]||k)+' '+n).join(', '):'–')+'</td></tr>').join('')+'</tbody></table>':'<p class="empty">Hali maʼlumot yoʻq.</p>';
+ const L=P.sinov.filter(x=>!rg||x.region===rg);$('#sin').innerHTML=L.length?L.map(x=>'<div><button class="lk" data-c="'+esc(x.code)+'" aria-expanded="false"><b>'+esc(x.nom)+'</b><span>'+esc(x.city||'')+', '+x.n+' xonadon</span></button><div class="det"></div></div>').join(''):'<p class="empty">Hali sinov natijasi yoʻq. Sinovni ilovadagi «Ishlar» sahifasida, «Mahalla sinovi» boʻlimida ochish mumkin.</p>'}
+const cmp=q=>'<p>'+(q.yil?q.yil+'-yil, ':'')+q.xonadon+' xonadon natija yozgan.</p>'+(q.olchov||[]).map(o=>{const n=OL[o.k];if(o.i===null||o.o===null)return '<p class="empty">'+n[0].split(',')[0]+': hozircha '+o.n+' xonadon, kamida 3 ta kerak.</p>';const m=Math.max(o.i,o.o)||1;
+ return '<div class="cmp"><h3>'+n[0]+'</h3><span>Ilova bilan</span><div><i style="width:'+(o.i/m*62)+'%"></i>'+nf1(o.i)+' '+n[1]+'</div><span>Odatdagidek</span><div class="o"><i style="width:'+(o.o/m*62)+'%"></i>'+nf1(o.o)+' '+n[1]+'</div></div>'}).join('');
+$('#sin').onclick=async e=>{const b=e.target.closest('.lk');if(!b)return;const d=b.nextElementSibling,on=b.getAttribute('aria-expanded')!=='true';b.setAttribute('aria-expanded',on);d.innerHTML='';if(!on)return;d.innerHTML='<p class="empty">Yuklanmoqda…</p>';try{d.innerHTML=cmp(await rpc('sinov_holat',{p_code:b.dataset.c}))}catch(x){d.innerHTML='<p class="err">Yuklab boʻlmadi.</p>'}};
+$('#reg').onchange=tum;
+rpc('panel').then(q=>{P=q;$('#reg').innerHTML+=[...new Set(q.tuman.map(t=>t.region))].sort().map(r=>'<option>'+esc(r)+'</option>').join('');tum()}).catch(()=>{$('#tum').innerHTML=$('#sin').innerHTML='<p class="err">Yuklab boʻlmadi. Internetni tekshirib, sahifani yangilang.</p>'});
 </script>
 </body>
 </html>
