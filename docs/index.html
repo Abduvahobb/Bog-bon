@@ -428,7 +428,7 @@ html.isdemo .demonote{display:flex}
 .ctab2 td small{display:block;color:var(--mut);margin-top:2px;line-height:1.4}
 .ctab2 td.c{white-space:nowrap;font-weight:600;text-align:right}.ctab2 td.q{min-width:150px}
 .pin{display:flex;align-items:center;gap:6px;margin:0 0 4px}.pin input{width:110px;min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:4px 8px;font:inherit;color:var(--ink)}
-.pin span{font-size:12px;color:var(--mut);white-space:nowrap}
+.psrc{display:block;font-size:12px;color:var(--mut);margin:-1px 0 5px}.psrc:empty{display:none}.pin span{font-size:12px;color:var(--mut);white-space:nowrap}
 @media (max-width:700px){.ctab2{min-width:0}.ctab2 thead{display:none}.ctab2 tbody,.ctab2 tr{display:block}
 .ctab2 tr:not(.sec){display:grid;grid-template-columns:1fr auto;gap:6px 10px;padding:12px 2px;border-bottom:1px solid var(--line)}
 .ctab2 tr:not(.sec) td{border:0;padding:0}.ctab2 tr:not(.sec) td:first-child,.ctab2 tr:not(.sec) td.q{grid-column:1/-1}
@@ -664,12 +664,14 @@ details.more>div{display:flex;flex-wrap:wrap;gap:8px;width:100%;margin-top:4px}
 
 <section class="band work" id="hisob" data-s="hisob" data-page="hisob"><div class="wrap">
   <h2>Nima olish kerak va qancha foyda qoladi</h2>
-  <p class="lead">Dalangiz oʻlchami va ekinlarga qarab urugʻ, koʻchat, oʻgʻit va dori miqdori hisoblanadi. Narxlarni bir marta yozing: ilova eslab qoladi va xarajat, daromad, foydani chiqaradi.</p>
+  <p class="lead">Dalangiz oʻlchami va ekinlarga qarab urugʻ, koʻchat, oʻgʻit va dori miqdori hisoblanadi. Sotish narxi rasmiy bozor maʼlumotidan olingan, qolganini bir marta yozing: ilova eslab qoladi.</p>
   <div class="calcsum" id="calcsum" aria-live="polite"></div>
   <h3 class="wh">Xarid roʻyxati</h3>
   <div class="card" id="calc"></div>
+  <p class="cnote">Oʻgʻit narxi birjadagi ulgurji narx, doʻkonda qimmatroq boʻladi. Urugʻ, koʻchat va dori narxi sotuvchiga qarab katta farq qiladi, shuning uchun boʻsh: olgan narxingizni yozing.</p>
   <h3 class="wh">Hosil va daromad</h3>
   <div class="card" id="sale"></div>
+  <p class="cnote">Bozor narxi: dehqon bozorlaridagi oʻrtacha narx, ekiningiz pishadigan oylar boʻyicha. Manba: Milliy statistika qoʻmitasi, 2025-yil dekabr – 2026-yil noyabr. Ulgurji topshirsangiz narx pastroq boʻladi. Kelgusi yil narxi boshqacha boʻlishi mumkin.</p>
 </div></section>
 <section class="band work" id="himoya" data-s="himoya" data-page="himoya"><div class="wrap">
   <h2>Kasallik va zararkunandalar</h2>

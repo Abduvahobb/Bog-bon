@@ -172,7 +172,7 @@
       const rows = S.rows.map((k, i) => k && (!ks.length || ks.includes(k)) ? { i, k, I: APP.rowInfoAt(i) } : null).filter(o => o && o.I);
       if (rows.length) R.push('<ul>' + rows.slice(0, 8).map(o => '<li>' + (o.i + 1) + '-' + U + ', ' + esc(APP.CROPS[o.k].n.toLowerCase()) + ': ' + esc(AGRO.harvestText(o.I, APP.TODAY)) + '</li>').join('') + '</ul>');
     }
-    if (moneyQ) { const s = $('#calcsum'); R.push('Xarajat, daromad va foyda Hisob sahifasida hisoblanadi: narxlarni oʻzingiz kiritasiz, ilova oʻylab topmaydi.' + (s && s.innerText.trim() ? '<br><small>' + esc(s.innerText.replace(/\s+/g, ' ').slice(0, 260)) + '</small>' : '') + ' <a href="#hisob">Hisobni ochish</a>'); }
+    if (moneyQ) { const s = $('#calcsum'); R.push('Xarajat, daromad va foyda Hisob sahifasida hisoblanadi: sotish narxi rasmiy bozor maʼlumotidan olinadi, urugʻ va dori narxini oʻzingiz yozasiz.' + (s && s.innerText.trim() ? '<br><small>' + esc(s.innerText.replace(/\s+/g, ' ').slice(0, 260)) + '</small>' : '') + ' <a href="#hisob">Hisobni ochish</a>'); }
     if (whatQ) R.push('Tomorqa sahifasidagi «Qayerga nima ekishni maslahat ber» tugmasi har bir boʻlak uchun almashlab ekish va mavsumga qarab ekin tanlaydi. <a href="#tomorqa">Tomorqaga oʻtish</a>');
     if (waterQ && !R.length) R.push('Har bir egatga necha litr suv kerakligi Bugun sahifasida, ob-havo va ekin bosqichiga qarab hisoblangan. ' + (ks[0] ? esc(APP.CROPS[ks[0]].tip) : '') + ' <a href="#bugun">Bugunni ochish</a>');
     if (!R.length && ks.length) { const k = ks[0], c = APP.CROPS[k], sd = AGRO.SEED[k];

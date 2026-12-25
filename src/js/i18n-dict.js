@@ -1449,6 +1449,24 @@ Kechasi −#° gacha|Ночью до −#°|Down to −#° at night
 Tayyorlanmoqda…|Готовится…|Preparing…
 Ovoz hozir kelmadi: limit tugagan yoki server band. Birozdan keyin bosing yoki ekrandan oʻqing.|Голос не пришёл: лимит исчерпан или сервер занят. Нажмите позже или прочитайте с экрана.|No audio right now: the limit is used up or the server is busy. Try later or read the screen.
 Ovoz uchun internet kerak. Hozircha ekrandan oʻqing.|Для голоса нужен интернет. Пока прочитайте с экрана.|Audio needs internet. Read the screen for now.
+Oʻzingiz yozgan narx|Ваша цена|Your price
+Bozor narxi: {m}|Рыночная цена: {m}|Market price: {m}
+Bozor narxi: {m}–{m}|Рыночная цена: {m}–{m}|Market price: {m}–{m}
+Birja narxi, ulgurji: {m} #|Биржа, опт: {m} #|Exchange, wholesale: {m} #
+urugʻ va oʻgʻit narxini yozing|введите цены семян и удобрений|enter seed and fertilizer prices
+Hisob jadvaldagi narxlar va oʻrtacha hosil boʻyicha|Расчёт по ценам в таблице и средней урожайности|Calculated from the prices in the table and average yield
+Sotish narxi rasmiy bozor maʼlumotidan olingan, qolganini bir marta yozing: ilova eslab qoladi.|Цена продажи взята из официальных рыночных данных, остальные введите один раз: приложение запомнит.|Selling prices come from official market data; enter the rest once and the app remembers them.
+sotish narxi rasmiy bozor maʼlumotidan olinadi, urugʻ va dori narxini oʻzingiz yozasiz.|цена продажи берётся из официальных рыночных данных, цены семян и препаратов вводите вы.|selling prices come from official market data; you enter seed and treatment prices.
+Oʻgʻit narxi birjadagi ulgurji narx, doʻkonda qimmatroq boʻladi.|Цены удобрений биржевые оптовые, в магазине дороже.|Fertilizer prices are wholesale exchange prices; shops charge more.
+Urugʻ, koʻchat va dori narxi sotuvchiga qarab katta farq qiladi, shuning uchun boʻsh: olgan narxingizni yozing.|Цены семян, рассады и препаратов сильно зависят от продавца, поэтому поле пустое: введите свою цену.|Seed, seedling and treatment prices vary widely by seller, so they are blank: enter what you paid.
+Bozor narxi: dehqon bozorlaridagi oʻrtacha narx, ekiningiz pishadigan oylar boʻyicha.|Рыночная цена: средняя на дехканских рынках в месяцы вашего урожая.|Market price: the farmers' market average for your harvest months.
+Manba: Milliy statistika qoʻmitasi, #-yil {m} – #-yil {m}.|Источник: Национальный комитет по статистике, # г., {m} – # г., {m}.|Source: National Statistics Committee, # {m} – # {m}.
+# soʻm – # soʻm|# сум – # сум|# UZS – # UZS
+hosil # kg|урожай # кг|yield # kg
+hosil #–# kg|урожай #–# кг|yield #–# kg
+Suv, ishchi kuchi va ijara hali yozilmagan, ular xarajatga qoʻshilmagan.|Вода, труд и аренда ещё не введены и в расходы не входят.|Water, labour and rent are not entered yet, so costs exclude them.
+Ulgurji topshirsangiz narx pastroq boʻladi.|При оптовой сдаче цена ниже.|Selling wholesale brings a lower price.
+Kelgusi yil narxi boshqacha boʻlishi mumkin.|В следующем году цены могут отличаться.|Next year's prices may differ.
 `;
   const o = {};
   T.split('\n').forEach((l) => { const p = l.split('|'); if (p.length === 3) o[p[0]] = [p[1], p[2]]; });
