@@ -1,0 +1,30 @@
+name: Bozor narxlari
+
+# Haftada ikki marta rasmiy bozor narxini tekshiradi. Yangi oy chiqqan boʻlsa data/narx.json ni yangilaydi, ilova uni oʻzi oʻqiydi.
+on:
+  schedule:
+    - cron: "43 23 * * 1,4"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: narx
+jobs:
+  narx:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node tools/narx.mjs
+      - name: Saqlash
+        run: |
+          git add data/narx.json
+          git diff --cached --quiet && exit 0
+          git config user.name "bogbon-bot"
+          git config user.email "bogbon-bot@users.noreply.github.com"
+          git commit -m "Bozor narxlari yangilandi"
+          for i in 1 2 3; do git push && exit 0; git pull --rebase; done
+          exit 1

@@ -9,6 +9,7 @@
   const som = v => nf(v) + ' soʻm';
   let PR = {};
   try { PR = JSON.parse(localStorage.getItem('bogbon.prices') || '{}') || {}; } catch (e) { PR = {}; }
+  const OYL = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'];
   /* Dehqon bozorlari oylik oʻrtacha narxi, soʻm/kg, respublika. Milliy statistika qoʻmitasi (agroxabarlari.uz/bozor-narxlari, 25.12.2026 da olindi).
      Tartib: yanvar–noyabr 2026, oxirgisi dekabr 2025. 0: shu oyda narx eʼlon qilinmagan. makka: don (joʻxori). */
   const BOZOR = {
@@ -18,9 +19,19 @@
     sabzi: [3454, 3501, 3487, 3599, 3730, 4021, 4485, 4893, 5505, 5379, 4608, 3403], karam: [5192, 5189, 4975, 4759, 4114, 3687, 3788, 3900, 4020, 4192, 4410, 4768],
     makka: [4541, 4592, 4654, 4744, 4820, 4849, 4865, 4853, 4743, 4638, 4596, 4494], tarvuz: [6688, 0, 0, 0, 5200, 3356, 2285, 2659, 2738, 3008, 3809, 5416], qovoq: [5030, 5503, 5934, 6756, 7753, 8286, 6722, 5507, 4657, 4419, 4314, 4717]
   };
+  /* Yangi oy narxi: data/narx.json ni GitHub haftada ikki marta yangilaydi (tools/narx.mjs). Internet boʻlmasa oxirgi saqlangani, u ham boʻlmasa yuqoridagi jadval ishlaydi. */
+  let OXIR = '2026-11'; const NURL = 'https://raw.githubusercontent.com/Abduvahobb/Bog-bon/main/data/narx.json';
+  function useNarx(d) {
+    if (!d || !/^20\d\d-(0[1-9]|1[0-2])$/.test(d.oxirgi || '') || d.oxirgi < OXIR || !d.narx) return false;
+    for (const k in BOZOR) { const o = d.narx[k]; if (!o || typeof o !== 'object') continue; const a = Array(12).fill(0); let n = 0;
+      for (const m of Object.keys(o).sort()) { const v = +o[m], i = +m.slice(5) - 1; if (/^20\d\d-\d\d$/.test(m) && i >= 0 && i < 12 && v >= 300 && v <= 150000) { a[i] = v; n++; } } if (n >= 8) BOZOR[k] = a; }
+    OXIR = d.oxirgi; return true;
+  }
+  try { useNarx(JSON.parse(localStorage.getItem('bogbon.narx') || 'null')); } catch (e) { }
+  function manba() { const el = $('#narxmanba'); if (!el) return; const y = +OXIR.slice(0, 4), m = +OXIR.slice(5) - 1, b = (m + 1) % 12; const t = 'Manba: Milliy statistika qoʻmitasi, ' + (m === 11 ? y : y - 1) + '-yil ' + OYL[b] + ' – ' + y + '-yil ' + OYL[m] + '.'; if (el.dataset.t !== t) { el.dataset.t = t; el.textContent = t; } }
+  if (navigator.onLine !== false) fetch(NURL, { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(d => { if (useNarx(d)) { try { localStorage.setItem('bogbon.narx', JSON.stringify(d)); } catch (e) { } render(); } }).catch(() => { });
   /* Oʻgʻit: Respublika tovar-xomashyo birjasi, soʻm/kg (ulgurji). Selitra va superfosfat: savdo 23.12.2026 (uzkimyosanoat.uz); kaliy sulfat: 05–09.10.2026 byulleteni (uzex.uz) */
   const BIRJA = { 'fert:ammiakli selitra': [3864, 'dekabr 2026'], 'fert:superfosfat': [2952, 'dekabr 2026'], 'fert:kaliy sulfat': [15000, 'oktabr 2026'] };
-  const OYL = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'];
   let AUTO = {}; // kalit -> { p, src }: shu reja uchun rasmiy narx
   const price = key => PR[key] != null && PR[key] !== '' ? +PR[key] : AUTO[key] ? AUTO[key].p : null;
   const srcOf = key => PR[key] != null && PR[key] !== '' ? 'Oʻzingiz yozgan narx' : AUTO[key] ? AUTO[key].src : '';
@@ -79,7 +90,7 @@
     const host = $('#calc'); if (!host) return;
     const S = APP.S(), L = lines(), U = APP.UN(), oc = S.oc || {}, sprays = S.sprays || {};
     if (!L.seed.length) { host.innerHTML = '<p class="empty">Avval Tomorqa sahifasida yer oʻlchamini kiriting va ekin qoʻying: shu yerda nima va qancha olish kerakligi, xarajat va foyda chiqadi.</p>'; $('#calcsum').innerHTML = ''; return; }
-    autoPrices(); let cost = 0, miss = 0, missD = 0; const rowsH = [];
+    manba(); autoPrices(); let cost = 0, miss = 0, missD = 0; const rowsH = [];
     // 1. urugʻ / koʻchat
     rowsH.push('<tr class="sec"><th colspan="4">Ekish materiali</th></tr>');
     for (const x of L.seed) {
