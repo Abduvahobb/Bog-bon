@@ -21,11 +21,12 @@
   };
   /* Yangi oy narxi: data/narx.json ni GitHub haftada ikki marta yangilaydi (tools/narx.mjs). Internet boʻlmasa oxirgi saqlangani, u ham boʻlmasa yuqoridagi jadval ishlaydi. */
   let OXIR = '2026-11'; const NURL = 'https://raw.githubusercontent.com/Abduvahobb/Bog-bon/main/data/narx.json';
-  function useNarx(d) {
-    if (!d || !/^20\d\d-(0[1-9]|1[0-2])$/.test(d.oxirgi || '') || d.oxirgi < OXIR || !d.narx) return false;
-    for (const k in BOZOR) { const o = d.narx[k]; if (!o || typeof o !== 'object') continue; const a = Array(12).fill(0); let n = 0;
-      for (const m of Object.keys(o).sort()) { const v = +o[m], i = +m.slice(5) - 1; if (/^20\d\d-\d\d$/.test(m) && i >= 0 && i < 12 && v >= 300 && v <= 150000) { a[i] = v; n++; } } if (n >= 8) BOZOR[k] = a; }
-    OXIR = d.oxirgi; return true;
+  function useNarx(d) { // hamma ekin toʻgʻri boʻlsagina qabul qilinadi; sana eng eski ekin boʻyicha yoziladi
+    if (!d || !d.narx || typeof d.narx !== 'object') return false; const yangi = {}; let ox = '9999';
+    for (const k in BOZOR) { const o = d.narx[k]; if (!o || typeof o !== 'object') return false; const a = Array(12).fill(0), ms = Object.keys(o).sort(); let n = 0;
+      for (const m of ms) { const v = +o[m]; if (!/^20\d\d-(0[1-9]|1[0-2])$/.test(m) || !(v >= 300 && v <= 150000)) return false; a[+m.slice(5) - 1] = v; n++; }
+      if (n < 8) return false; yangi[k] = a; if (ms[n - 1] < ox) ox = ms[n - 1]; }
+    if (ox < OXIR) return false; Object.assign(BOZOR, yangi); OXIR = ox; return true;
   }
   try { useNarx(JSON.parse(localStorage.getItem('bogbon.narx') || 'null')); } catch (e) { }
   function manba() { const el = $('#narxmanba'); if (!el) return; const y = +OXIR.slice(0, 4), m = +OXIR.slice(5) - 1, b = (m + 1) % 12; const t = 'Manba: Milliy statistika qoʻmitasi, ' + (m === 11 ? y : y - 1) + '-yil ' + OYL[b] + ' – ' + y + '-yil ' + OYL[m] + '.'; if (el.dataset.t !== t) { el.dataset.t = t; el.textContent = t; } }
