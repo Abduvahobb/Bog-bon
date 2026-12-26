@@ -3,6 +3,7 @@
 // (javob bir necha soniyada) va Toshkent vaqti bilan 06:00 da kunlik ish rejasini yuboradi. Keyin workflow
 // o'zini qayta ishga tushiradi. LOOP_MINUTES bo'lmasa (sinov), bir marta tekshirib chiqadi.
 // Kerak: BOT_TOKEN (GitHub Secrets). Holat (obunachilar) STATE_FILE da AES-256-GCM bilan shifrlangan.
+// STATE_KEY siri boʻlsa holat shu kalit bilan shifrlanadi (tokenni almashtirish xavfsiz boʻladi); eski holat bir marta BOT_TOKEN bilan ochiladi.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { createHash, createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
@@ -22,12 +23,21 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 if (!TOKEN) { console.log('BOT_TOKEN yoʻq: repo Settings → Secrets → Actions ga BOT_TOKEN qoʻshing.'); process.exit(0); }
 
 /* ---------- shifrlangan holat ---------- */
-const KEY = createHash('sha256').update('bogbon-state:' + TOKEN).digest();
+const mkKey = s => createHash('sha256').update('bogbon-state:' + s).digest();
+const KEYS_ = [process.env.STATE_KEY, TOKEN].filter(Boolean).map(mkKey), KEY = KEYS_[0];
+let qaytaShifr = false;                                               // eski kalit bilan ochildi: yangisi bilan qayta yoziladi
 function load() {
   if (!existsSync(STATE_FILE)) return { offset: 0, users: {}, lastDaily: '' };
   const raw = Buffer.from(readFileSync(STATE_FILE, 'utf8'), 'base64');
-  const d = createDecipheriv('aes-256-gcm', KEY, raw.subarray(0, 12)); d.setAuthTag(raw.subarray(12, 28));
-  return JSON.parse(Buffer.concat([d.update(raw.subarray(28)), d.final()]).toString('utf8'));
+  for (const k of KEYS_) {
+    try {
+      const d = createDecipheriv('aes-256-gcm', k, raw.subarray(0, 12), { authTagLength: 16 }); d.setAuthTag(raw.subarray(12, 28));
+      const st = JSON.parse(Buffer.concat([d.update(raw.subarray(28)), d.final()]).toString('utf8'));
+      qaytaShifr = k !== KEY; return st;
+    } catch { /* keyingi kalit */ }
+  }
+  // boʻsh holat bilan davom etilmaydi: aks holda obunachilar roʻyxati ustidan yozilib ketadi
+  throw new Error('holat ochilmadi: STATE_KEY yoki BOT_TOKEN holat shifrlangan paytdagidan boshqa');
 }
 function save(st) {
   const iv = randomBytes(12), c = createCipheriv('aes-256-gcm', KEY, iv);
@@ -96,7 +106,7 @@ async function sendTopic(chat, u, kind) {
 const HELP = ['<b>Bogʻbon</b> tomorqangiz uchun haqiqiy ob-havoga qarab ish rejasi tuzadi.', '',
   '/bugun: bugungi ishlar', '/ertaga: ertangi ishlar', '/ogit: oʻgʻit jadvali', '/himoya: kasallik va zararkunandalar',
   '/dorilash: dorilash uchun qulay vaqt', '/hosil: hosil qachon va qancha', '/reja: tomorqangiz rejasi', '/sugordim: bugun sugʻordim deb belgilash',
-  '/toxtat: ertalabki xabarni toʻxtatish', '/davom: ertalabki xabarni qayta yoqish', '',
+  '/toxtat: ertalabki xabarni toʻxtatish', '/davom: ertalabki xabarni qayta yoqish', '/ochir: rejam va maʼlumotlarimni botdan oʻchirish', '',
   'Har kuni soat 6 da ish rejasini yuboraman. Rejani saytda tuzasiz yoki oʻzgartirasiz.'].join('\n');
 
 async function onMessage(st, m) {
@@ -123,6 +133,7 @@ async function onMessage(st, m) {
   if (cmd === '/reja') return send(chat, planText(curPlan(u)) + '\n\nObuna: ' + (u.sub ? 'har kuni soat 6 da' : 'toʻxtatilgan (/davom)'), [siteBtn(u)]);
   if (cmd === '/sugordim') { watered(u); return send(chat, '✅ Belgilandi: hamma qator bugun sugʻorildi. Keyingi sugʻorishni ob-havoga qarab aytaman.'); }
   if (cmd === '/toxtat') { u.sub = false; return send(chat, 'Ertalabki xabar toʻxtatildi. Qayta yoqish: /davom'); }
+  if (cmd === '/ochir') { delete st.users[key]; return send(chat, '✅ Rejangiz va maʼlumotlaringiz botdan oʻchirildi, ertalabki xabar ham kelmaydi. Qayta boshlash uchun saytda «Telegram botga ulash» tugmasini bosing.', [siteBtn(null, '🌱 Saytni ochish')]); }
   if (cmd === '/davom') { u.sub = true; return send(chat, 'Ertalabki xabar yoqildi: har kuni soat 6 da.'); }
   return send(chat, HELP);
 }
@@ -138,7 +149,7 @@ async function onCallback(st, q) {
   await tg('answerCallbackQuery', { callback_query_id: q.id });
 }
 
-const CMDS = [['bugun', 'Bugungi ishlar'], ['ertaga', 'Ertangi ishlar'], ['ogit', 'Oʻgʻit jadvali'], ['himoya', 'Kasallik va zararkunandalar'], ['dorilash', 'Dorilash uchun qulay vaqt'], ['hosil', 'Hosil prognozi'], ['reja', 'Tomorqa rejasi'], ['sugordim', 'Bugun sugʻordim'], ['toxtat', 'Ertalabki xabarni toʻxtatish'], ['davom', 'Ertalabki xabarni yoqish']];
+const CMDS = [['bugun', 'Bugungi ishlar'], ['ertaga', 'Ertangi ishlar'], ['ogit', 'Oʻgʻit jadvali'], ['himoya', 'Kasallik va zararkunandalar'], ['dorilash', 'Dorilash uchun qulay vaqt'], ['hosil', 'Hosil prognozi'], ['reja', 'Tomorqa rejasi'], ['sugordim', 'Bugun sugʻordim'], ['toxtat', 'Ertalabki xabarni toʻxtatish'], ['davom', 'Ertalabki xabarni yoqish'], ['ochir', 'Maʼlumotlarimni oʻchirish']];
 const stats = { ups: 0, failed: 0, sent: 0, gone: 0 };
 
 /* bitta qadam: yangi xabarlar (poll soniya kutib) va vaqti kelsa kunlik ish rejasi. Holat o'zgarsa true */
@@ -164,22 +175,24 @@ async function step(st, poll) {
   }
   return changed;
 }
-/* holatni bot-state shoxchasiga yozib qo'yish (uzoq ishlaganda yo'qolmasin) */
+/* holatni bot-state shoxchasiga yozib qo'yish (uzoq ishlaganda yo'qolmasin).
+   Tarixsiz bitta commit: /ochir qilganlarning maʼlumoti eski commitlarda qolmasin (tools/holat.sh) */
+const saqla = dir => execFileSync('sh', [new URL('../tools/holat.sh', import.meta.url).pathname, dir], { stdio: 'pipe' });
 function persist() {
   if (!STATE_GIT) return;
   try {
-    const g = a => execFileSync('git', ['-C', STATE_GIT, '-c', 'user.name=bogbon-bot', '-c', 'user.email=bogbon-bot@users.noreply.github.com', ...a], { stdio: 'pipe' });
+    const g = a => execFileSync('git', ['-C', STATE_GIT, ...a], { stdio: 'pipe' });
     g(['add', '-A']);
     try { g(['diff', '--cached', '--quiet']); return; } catch { /* o'zgarish bor */ }
-    g(['commit', '-q', '-m', 'holat']); g(['push', '-q', 'origin', 'HEAD:bot-state']);
+    saqla(STATE_GIT);
   } catch (e) { console.log('holatni saqlashda xato:', String(e.message).split('\n')[0]); }
 }
 
 async function main() {
-  const st = load(); let changed = false;
-  if (st.cmds !== 2) {
+  const st = load(); let changed = qaytaShifr;
+  if (st.cmds !== 3) {
     await tg('setMyCommands', { commands: CMDS.map(([command, description]) => ({ command, description })) });
-    st.cmds = 2; changed = true;
+    st.cmds = 3; changed = true;
   }
   if (!LOOP_MS) {
     if (await step(st, 0)) changed = true;

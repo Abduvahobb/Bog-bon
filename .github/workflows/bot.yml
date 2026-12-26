@@ -42,6 +42,7 @@ jobs:
       - name: Botni ishga tushirish
         env:
           BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          STATE_KEY: ${{ secrets.STATE_KEY }}
           STATE_FILE: st/state.enc
           STATE_GIT: st
           LOOP_MINUTES: "340"
@@ -50,13 +51,7 @@ jobs:
 
       - name: Holatni saqlash
         if: always()
-        run: |
-          cd st
-          git add -A
-          if ! git diff --cached --quiet; then
-            git -c user.name=bogbon-bot -c user.email=bogbon-bot@users.noreply.github.com commit -q -m "holat"
-            git push -q origin HEAD:bot-state
-          fi
+        run: sh tools/holat.sh st
 
       - name: Keyingi ishga tushirish
         if: always()

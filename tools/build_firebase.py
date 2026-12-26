@@ -12,7 +12,9 @@ for d,_,fs in os.walk(D):
 ver=re.search("'([^']+)'", open(D+'/js/ver.js').read()).group(1)
 h=open(W+'/index.html').read(); a='<script src="js/scene.js"></script>'; assert a in h
 h=h.replace(a, f'<script src="{CDN}js/scene.js?v={ver}" crossorigin="anonymous"></script>').replace('<head>', f"<head>\n<script>window.BOGBON_CDN='{CDN}'</script>", 1)
-open(W+'/index.html','w').write(h)
+from csp import qoy
+open(W+'/index.html','w').write(qoy(h,CDN))
+st=open(W+'/statistika.html').read(); open(W+'/statistika.html','w').write(qoy(st,CDN))
 c=open(W+'/fonts.css').read(); open(W+'/fonts.css','w').write(c.replace('url(fonts/', f'url({CDN}fonts/'))
 s=open(W+'/sw.js').read(); m=re.search(r'FILES = (\[.*?\]), CDN = \'\'', s, re.S); L=json.loads(m.group(1))
 s=s.replace(m.group(0), 'FILES = '+json.dumps([CDN+f if OG(f) else f for f in L if f!='og.png'])+f", CDN = '{CDN}'"); open(W+'/sw.js','w').write(s)

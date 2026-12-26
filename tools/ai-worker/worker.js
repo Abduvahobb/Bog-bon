@@ -19,7 +19,49 @@ Qoidalar:
 - Savol dehqonchilikka aloqasiz boʻlsa, muloyimlik bilan faqat tomorqa va dehqonchilik boʻyicha yordam bera olishingizni ayting.`;
 
 const json = (body, status, cors) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json; charset=utf-8", ...cors } });
-const hits = new Map(); // oddiy, har bir Worker nusxasi ichida ishlaydigan cheklov
+
+/* ---------- cheklov ----------
+   Origin sarlavhasini istalgan dastur soxtalashtira oladi, shuning uchun asosiy himoya: umumiy kunlik chegara (Hisobchi, Durable Object).
+   Savol (ai), ovozni tanish (stt) va ovozli javob (tts) alohida sanaladi: bitta ovozli savol 6 tagacha soʻrov yuboradi. */
+const LIM = env => ({
+  ai: [+(env.RATE_PER_10MIN || 20), +(env.KUN_IP_AI || 100), +(env.KUN_AI || 600)],
+  stt: [+(env.RATE_PER_10MIN || 20), +(env.KUN_IP_STT || 60), +(env.KUN_STT || 300)],
+  tts: [+(env.RATE_TTS_PER_10MIN || 80), +(env.KUN_IP_TTS || 300), +(env.KUN_TTS || 1500)],
+});
+const hits = new Map(); // 10 daqiqalik cheklov: har bir Worker nusxasi ichida
+/* IPv6 da bitta odamda butun /64 tarmoq boʻladi: shu tarmoq bitta manzil hisoblanadi */
+export function tarmoq(ip) {
+  if (!ip.includes(":") || ip.includes(".")) return ip;
+  const [a, b] = ip.split("::"), l = a ? a.split(":") : [], r = b ? b.split(":") : [];
+  const g = b === undefined ? l : [...l, ...Array(Math.max(0, 8 - l.length - r.length)).fill("0"), ...r];
+  return g.slice(0, 4).map(x => (parseInt(x, 16) || 0).toString(16)).join(":") + "::/64";
+}
+const hex = async s => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))].map(x => x.toString(16).padStart(2, "0")).join("");
+/* true: ruxsat bor. "tez": 10 daqiqalik, "kun": kunlik chegara tugagan */
+async function ruxsat(env, ip, tur) {
+  const now = Date.now(), [tez, kunIp, kun] = LIM(env)[tur], k = tur + "|" + ip;
+  const h = (hits.get(k) || []).filter(t => now - t < 600000);
+  if (h.length >= tez) return "tez";
+  h.push(now); if (hits.size > 5000 && !hits.has(k)) hits.delete(hits.keys().next().value); hits.set(k, h);
+  if (!env.HISOB) return true; // Durable Object ulanmagan (eski sozlama): faqat 10 daqiqalik cheklov
+  const d = new Date(now).toISOString().slice(0, 10);
+  try { const r = await env.HISOB.get(env.HISOB.idFromName("kun")).fetch("https://hisob/", { method: "POST", body: JSON.stringify({ d, tur, ip: (await hex(d + "|" + ip)).slice(0, 24), kunIp, kun }) }); return (await r.json()).ok ? true : "kun"; }
+  catch (e) { console.log("hisobchi xato", String(e && e.message || e).slice(0, 200)); return "kun"; } // hisob ishlamasa pullik soʻrov ham yuborilmaydi: ilova internetsiz javob beradi
+}
+const rad = (r, cors) => json({ error: r === "tez" ? "Juda koʻp savol. 10 daqiqadan keyin qayta urinib koʻring." : "Bugungi AI limiti tugadi. Internetsiz yordamchi javob beradi." }, 429, cors);
+
+/* Kunlik hisob: hamma Worker nusxalari uchun bitta. IP oʻzi saqlanmaydi, faqat kunlik hashi */
+export class Hisobchi {
+  constructor(ctx) { this.sql = ctx.storage.sql; this.sql.exec("create table if not exists h (d text, k text, n int, primary key (d, k))"); }
+  n(d, k) { const r = this.sql.exec("select n from h where d = ? and k = ?", d, k).toArray(); return r.length ? r[0].n : 0; }
+  async fetch(req) {
+    const { d, tur, ip, kunIp, kun } = await req.json(), a = this.n(d, tur);
+    if (a >= kun || this.n(d, tur + ":" + ip) >= kunIp) return Response.json({ ok: false });
+    if (!a) this.sql.exec("delete from h where d < ?", d);
+    for (const k of [tur, tur + ":" + ip]) this.sql.exec("insert into h values (?, ?, 1) on conflict (d, k) do update set n = n + 1", d, k);
+    return Response.json({ ok: true });
+  }
+}
 
 export default {
   async fetch(req, env) {
@@ -32,16 +74,15 @@ export default {
     if (!ok) return json({ error: "Bu manzildan ruxsat yoʻq" }, 403, cors);
     if (!env.GEMINI_API_KEY && !env.ANTHROPIC_API_KEY && !env.AI) return json({ error: "Serverda AI sozlanmagan" }, 500, cors);
 
-    const ip = req.headers.get("cf-connecting-ip") || "?", now = Date.now(), lim = +(env.RATE_PER_10MIN || 20);
-    const h = (hits.get(ip) || []).filter(t => now - t < 600000);
-    if (h.length >= lim) return json({ error: "Juda koʻp savol. 10 daqiqadan keyin qayta urinib koʻring." }, 429, cors);
-    h.push(now); hits.set(ip, h); if (hits.size > 5000) hits.clear();
+    if (+(req.headers.get("content-length") || 0) > 7_000_000) return json({ error: "Soʻrov juda katta" }, 413, cors);
+    const ip = tarmoq(req.headers.get("cf-connecting-ip") || "?");
 
     let b;
     try { b = await req.json(); } catch { return json({ error: "Notoʻgʻri soʻrov" }, 400, cors); }
     const path = new URL(req.url).pathname;
-    if (path.endsWith("/stt")) return stt(env, b, cors);
-    if (path.endsWith("/tts")) return tts(env, b, cors);
+    if (!b || typeof b !== "object") return json({ error: "Notoʻgʻri soʻrov" }, 400, cors);
+    if (path.endsWith("/stt")) return stt(env, b, cors, ip);
+    if (path.endsWith("/tts")) return tts(env, b, cors, ip);
     const hist = Array.isArray(b.messages) ? b.messages.slice(-10) : [];
     const messages = [];
     for (const m of hist) {
@@ -65,6 +106,7 @@ export default {
     const LG = { ru: "Javobni faqat rus tilida yozing (русский язык), dori nomlari va meʼyorlarni ham ruscha bering.", en: "Answer only in English, including product names and doses." }[b.lang];
     content.push({ type: "text", text: last.content + (LG ? "\n\n[" + LG + "]" : "") });
     last.content = content;
+    const rx = await ruxsat(env, ip, "ai"); if (rx !== true) return rad(rx, cors);
 
     if (env.GEMINI_API_KEY) return gemini(env, messages, cors);
     if (!env.ANTHROPIC_API_KEY) return cfai(env, messages, cors);
@@ -146,11 +188,12 @@ async function cfai(env, messages, cors) {
 /* ---------- ovoz: nutqni matnga (Workers AI Whisper, tekin) ---------- */
 const CYR = { "а":"a","б":"b","в":"v","г":"g","д":"d","е":"e","ё":"yo","ж":"j","з":"z","и":"i","й":"y","к":"k","л":"l","м":"m","н":"n","о":"o","п":"p","р":"r","с":"s","т":"t","у":"u","ф":"f","х":"x","ц":"s","ч":"ch","ш":"sh","щ":"sh","ъ":"ʼ","ы":"i","ь":"","э":"e","ю":"yu","я":"ya","ў":"oʻ","қ":"q","ғ":"gʻ","ҳ":"h" };
 const toLatin = t => t.replace(/[\u0400-\u04FF]/g, ch => { const lo = ch.toLowerCase(), r = CYR[lo]; if (r === undefined) return ch; return ch === lo ? r : r.charAt(0).toUpperCase() + r.slice(1); });
-async function stt(env, b, cors) {
+async function stt(env, b, cors, ip) {
   if (!env.AI) return json({ error: "Ovozni tanish sozlanmagan" }, 501, cors);
   const audio = typeof b.audio === "string" ? b.audio : "";
   if (!audio || audio.length < 200) return json({ error: "Ovoz yozilmadi" }, 400, cors);
   if (audio.length > 6_000_000) return json({ error: "Ovoz juda uzun: 1 daqiqagacha gapiring" }, 413, cors);
+  const rx = await ruxsat(env, ip, "stt"); if (rx !== true) return rad(rx, cors);
   const lg = b.lang === "ru" || b.lang === "en" ? b.lang : "uz";
   try {
     const r = await env.AI.run(env.STT_MODEL || "@cf/openai/whisper-large-v3-turbo", { audio, language: lg, vad_filter: true,
@@ -165,14 +208,15 @@ async function stt(env, b, cors) {
 }
 
 /* ---------- ovoz: matnni nutqqa (ElevenLabs, kalit boʻlsa) ---------- */
-async function tts(env, b, cors) {
+async function tts(env, b, cors, ip) {
   if (!env.ELEVENLABS_API_KEY) return json({ error: "Ovozli javob sozlanmagan" }, 501, cors);
   const text = String(b.text || "").replace(/[*#_`>]/g, "").replace(/\s+/g, " ").trim().slice(0, +(env.TTS_MAX || 400));
   if (!text) return json({ error: "Matn yoʻq" }, 400, cors);
   // bir xil matn (masalan, bugungi ish) hammaga bitta marta tayyorlanadi: limit tejaladi
-  const hash = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode((env.TTS_VOICE || "") + "|" + text)))].map((x) => x.toString(16).padStart(2, "0")).join("");
+  const hash = await hex((env.TTS_VOICE || "") + "|" + text);
   const key = new Request("https://tts.bogbon.cache/" + hash), hit = await caches.default.match(key).catch(() => null);
   if (hit) return new Response(hit.body, { status: 200, headers: { "content-type": "audio/mpeg", "x-kesh": "1", ...cors } });
+  const rx = await ruxsat(env, ip, "tts"); if (rx !== true) return rad(rx, cors);
   const say = (voice) => fetch("https://api.elevenlabs.io/v1/text-to-speech/" + voice + "?output_format=mp3_44100_64", {
     method: "POST", headers: { "xi-api-key": env.ELEVENLABS_API_KEY, "content-type": "application/json" },
     body: JSON.stringify({ text, model_id: env.TTS_MODEL || "eleven_v3" }) });
