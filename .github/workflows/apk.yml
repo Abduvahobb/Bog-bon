@@ -3,7 +3,7 @@ name: Android APK
 # Sayt (docs/) oʻzgarganda Android ilovani yigʻib, «Releases» ga qoʻyadi.
 # Doimiy havola: https://github.com/Abduvahobb/Bog-bon/releases/latest/download/Bogbon.apk
 # Imzo kaliti birinchi marta shu yerda yaratiladi va apk-key shoxchasida shifrlangan holda saqlanadi
-# (shifr kaliti BOT_TOKEN dan olinadi). Bitta kalit boʻlgani uchun yangilanish eski ilova ustidan oʻrnatiladi.
+# (shifr kaliti APK_KEY sirri; u qoʻyilmagan boʻlsa BOT_TOKEN dan olinadi. APK_KEY qoʻshilsa, kalit oʻzi qayta shifrlanadi). Bitta kalit boʻlgani uchun yangilanish eski ilova ustidan oʻrnatiladi.
 on:
   push:
     branches: [main]
@@ -43,15 +43,27 @@ jobs:
       - name: Imzo kaliti
         env:
           BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          APK_KEY: ${{ secrets.APK_KEY }}
         run: |
           set -e
-          [ -n "$BOT_TOKEN" ] || { echo "BOT_TOKEN sirri yoʻq"; exit 1; }
-          export K=$(printf 'bogbon-apk|%s' "$BOT_TOKEN" | sha256sum | cut -d' ' -f1)
+          [ -n "$APK_KEY$BOT_TOKEN" ] || { echo "APK_KEY ham, BOT_TOKEN ham yoʻq"; exit 1; }
+          h() { printf 'bogbon-apk|%s' "$1" | sha256sum | cut -d' ' -f1; }
+          export K=$(h "${APK_KEY:-$BOT_TOKEN}") KE=$(h "$BOT_TOKEN")
+          och() { openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass "env:$1" -in ak/key.enc -out "$RUNNER_TEMP/key/k.tar" 2>/dev/null && tar -tf "$RUNNER_TEMP/key/k.tar" 2>/dev/null | grep -qx bogbon.p12; }
+          yop() { openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:K -in "$RUNNER_TEMP/key/k.tar" -out ak/key.enc; }
           mkdir -p "$RUNNER_TEMP/key"
           git config user.name "bogbon-bot"; git config user.email "bogbon-bot@users.noreply.github.com"
-          if git fetch --depth=1 origin apk-key 2>/dev/null; then
+          # shoxcha borligi aniq bilinmasa toʻxtaymiz: tarmoq xatosida yangi imzo kaliti yaratilib qolmasin
+          bor=$(git ls-remote --heads origin apk-key)
+          if [ -n "$bor" ]; then
+            git fetch --depth=1 origin apk-key
             git worktree add ak FETCH_HEAD
-            openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:K -in ak/key.enc -out "$RUNNER_TEMP/key/k.tar"
+            if ! och K; then
+              och KE || { echo "::error::Imzo kaliti ochilmadi: APK_KEY yoki BOT_TOKEN oʻzgargan"; exit 1; }
+              yop   # eski kalit (BOT_TOKEN) bilan ochildi: APK_KEY bilan qayta shifrlaymiz, eski commit qolmaydi
+              (cd ak && git add key.enc && c=$(git commit-tree "$(git write-tree)" -m "APK imzo kaliti (APK_KEY bilan shifrlangan)") && git push -q --force-with-lease="refs/heads/apk-key:$(git rev-parse HEAD)" origin "$c:refs/heads/apk-key")
+              echo "Imzo kaliti APK_KEY bilan qayta shifrlandi"
+            fi
             tar -xf "$RUNNER_TEMP/key/k.tar" -C "$RUNNER_TEMP/key"
           else
             openssl rand -hex 24 > "$RUNNER_TEMP/key/pass"
@@ -60,7 +72,7 @@ jobs:
               -alias bogbon -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Bogbon" >/dev/null 2>&1
             tar -cf "$RUNNER_TEMP/key/k.tar" -C "$RUNNER_TEMP/key" bogbon.p12 pass
             git worktree add --orphan -b apk-key ak
-            openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:K -in "$RUNNER_TEMP/key/k.tar" -out ak/key.enc
+            yop
             (cd ak && git add key.enc && git commit -q -m "APK imzo kaliti (shifrlangan)" && git push -q origin HEAD:apk-key)
           fi
           rm -f "$RUNNER_TEMP/key/k.tar"

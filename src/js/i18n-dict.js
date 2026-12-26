@@ -638,6 +638,9 @@ hosil, oʻgʻit va xavflar taxminiy|урожай, удобрения и риск
 #D modellar|#D-модели|#D models
 Ovozlar kodda yaratilgan|Звуки созданы в коде|Sounds are generated in code
 3D modellar shu loyiha uchun Blenderda yasalgan, CC0|3D-модели сделаны для этого проекта в Blender, CC0|3D models were made for this project in Blender, CC0
+Internet boʻlganda savol, rasm, ovoz va dalangiz maʼlumoti (joy, ekinlar, maydon) tashqi AI xizmatlariga yuboriladi: Google, Cloudflare, ElevenLabs.|При подключении к интернету вопрос, фото, голос и данные о поле (место, культуры, площадь) отправляются внешним ИИ-сервисам: Google, Cloudflare, ElevenLabs.|When you're online, your question, photo, voice and field data (place, crops, area) are sent to external AI services: Google, Cloudflare, ElevenLabs.
+Ism, telefon raqami va boshqa shaxsiy maʼlumotni yozmang.|Не пишите имя, номер телефона и другие личные данные.|Don't include names, phone numbers or other personal details.
+Botdagi rejani oʻchirish: botga /ochir deb yozing.|Удалить план из бота: напишите боту /ochir.|To delete your plan from the bot, send it /ochir.
 Ilova anonim statistika yuboradi|Приложение отправляет анонимную статистику|The app sends anonymous statistics
 viloyat, tuman, ekinlar va maydon|область, район, культуры и площадь|region, district, crops and area
 Ism, telefon va aniq joylashuv yuborilmaydi|Имя, телефон и точное местоположение не отправляются|Name, phone and exact location are not sent

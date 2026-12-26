@@ -34,6 +34,7 @@ for fam,folder,ws in [('Unbounded','unbounded',[500,700,800]),('Golos Text','gol
                 css.append(f"@font-face{{font-family:'{fam}';font-style:normal;font-weight:{w};font-display:swap;src:url(fonts/{fn}) format('woff2');unicode-range:{rng}}}")
 open(W+'/fonts.css','w').write('\n'.join(css))
 
+from csp import qoy
 h=open(f'{SRC}/index.html').read()
 h=re.sub(r'<link rel="preconnect"[^>]*>\n','',h)
 h=re.sub(r'<link href="https://fonts.googleapis.com[^>]*>','<link rel="stylesheet" href="fonts.css">',h)
@@ -42,12 +43,12 @@ h=h.replace('https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/','js/vendor/')
 h=h.replace('<script type="module" src="js/scene.js"></script>','<script src="js/scene.js"></script>')
 h=h.replace('<script src="js/audio.js"></script>','<script>window.BOGBON_APP=true</script>\n<script src="js/audio.js"></script>')
 assert 'cdn.jsdelivr' not in h and 'googleapis' not in h and 'type="module"' not in h
-open(W+'/index.html','w').write(h)
+open(W+'/index.html','w').write(qoy(h))
 st=open(f'{SRC}/statistika.html').read()
 st=re.sub(r'<link rel="preconnect"[^>]*>\n','',st)
 st=re.sub(r'<link href="https://fonts.googleapis.com[^>]*>','<link rel="stylesheet" href="fonts.css">',st)
 assert 'googleapis' not in st
-open(W+'/statistika.html','w').write(st)
+open(W+'/statistika.html','w').write(qoy(st))
 # internetsiz ishlash (PWA): hamma fayllarni keshlaydigan service worker
 import hashlib
 fl=sorted(os.path.relpath(os.path.join(d,f),W) for d,_,fs in os.walk(W) for f in fs if not f.startswith('.') and f!='sw.js' and f not in ('CREDITS.txt','taqdimot.pdf'))

@@ -37,13 +37,13 @@ const base = 'http://127.0.0.1:' + srv.address().port, dir = mkdtempSync(join(tm
 const T0630 = Date.UTC(2026, 6, 10, 0, 30), T0710 = Date.UTC(2026, 6, 10, 1, 10);
 // ekilgan sanalar: pomidor 1-iyun va 25-aprel, kartoshka 20-mart, piyoz 25-mart, sarimsoq 20-oktabr (2025)
 const dn = (y, m, d) => AGRO.dnOf(y, m, d), PD = [dn(2026, 5, 1), dn(2026, 2, 20), dn(2026, 3, 25), dn(2026, 2, 20), dn(2026, 2, 25), dn(2025, 9, 20)].map(AGRO.encD).join('');
-const run = async (now, token = 'TEST:TOKEN') => (await pexec('node', [new URL('../bot.mjs', import.meta.url).pathname], { env: { ...process.env, BOT_TOKEN: token, TG_API: base, OM_API: base, STATE_FILE: STATE, NOW_MS: String(now), SITE_URL: 'https://abduvahobb.github.io/Bog-bon/' }, encoding: 'utf8' })).stdout;
+const run = async (now, token = 'TEST:TOKEN', extra = {}) => (await pexec('node', [new URL('../bot.mjs', import.meta.url).pathname], { env: { ...process.env, BOT_TOKEN: token, TG_API: base, OM_API: base, STATE_FILE: STATE, NOW_MS: String(now), SITE_URL: 'https://abduvahobb.github.io/Bog-bon/', ...extra }, encoding: 'utf8' })).stdout;
 const msg = (id, chat, text) => ({ update_id: id, message: { message_id: id, chat: { id: chat, type: 'private' }, text } });
 
 // 1) /start reja kodi bilan (Toshkent, 6 qator, oxirgi sug'orish 8 kun oldin), 06:30 da: kunlik hali yo'q
 updates = [msg(100, 555, '/start tas-a8-121256-' + PD), msg(101, 777, '/start'), msg(102, 888, '/bugun')];
 let out = await run(T0630); console.log(out.trim());
-assert.ok(cmds && cmds.length === 10, 'buyruqlar oʻrnatildi');
+assert.ok(cmds && cmds.length === 11, 'buyruqlar oʻrnatildi');
 assert.equal(sent.filter(s => s.chat_id === 555).length, 2, '555 ga tasdiq + ish rejasi');
 const adv = sent.filter(s => s.chat_id === 555).at(-1);
 console.log('\n--- 555 ga maslahat ---\n' + adv.text + '\n tugmalar: ' + JSON.stringify(adv.reply_markup.inline_keyboard));
@@ -102,6 +102,16 @@ n = sent.length;
 await pexec('node', [new URL('../bot.mjs', import.meta.url).pathname], { env: { ...process.env, BOT_TOKEN: 'TEST:TOKEN', TG_API: base, OM_API: base, STATE_FILE: STATE, NOW_MS: String(T0710 + 2 * 864e5 + 600e3), LOOP_MINUTES: '0.05' }, encoding: 'utf8' });
 assert.equal(sent.length - n, 1, 'uzluksiz rejimda bitta javob, kunlik takrorlanmaydi');
 assert.ok(sent.at(-1).text.includes('Hosil prognozi'));
+
+// 5c) STATE_KEY qoʻshildi: eski holat token bilan ochiladi, yangi kalit bilan yoziladi; keyin token almashsa ham ochiladi
+const enc0 = readFileSync(STATE, 'utf8'); await run(T0710 + 2 * 864e5 + 700e3, 'TEST:TOKEN', { STATE_KEY: 'yangi-kalit' });
+assert.notEqual(readFileSync(STATE, 'utf8'), enc0, 'qayta shifrlandi');
+await assert.rejects(run(T0710 + 2 * 864e5 + 800e3), 'endi faqat token bilan ochilmaydi');
+const enc1 = readFileSync(STATE, 'utf8'); await assert.rejects(run(T0710 + 2 * 864e5 + 800e3, 'TEST:TOKEN', { STATE_KEY: 'xato' })); assert.equal(readFileSync(STATE, 'utf8'), enc1, 'ochilmagan holat ustidan yozilmaydi');
+// 5d) /ochir: maʼlumot oʻchadi, keyin /reja saytga yoʻllaydi
+updates.push(msg(140, 555, '/ochir'), msg(141, 555, '/reja')); n = sent.length; await run(T0710 + 2 * 864e5 + 900e3, 'TEST:TOKEN', { STATE_KEY: 'yangi-kalit' });
+assert.ok(sent[n].text.includes('oʻchirildi') && sent[n + 1].text.includes('Avval saytda'), '/ochir');
+n = sent.length; await run(T0710 + 3 * 864e5, 'TEST:TOKEN', { STATE_KEY: 'yangi-kalit' }); assert.equal(sent.length, n, 'oʻchirilganga kunlik xabar yoʻq');
 
 // 6) noto'g'ri token bilan shifrlangan holat ochilmaydi
 await assert.rejects(run(T0710, 'BOSHQA:TOKEN'));
