@@ -8,10 +8,12 @@ HERE="$(cd "$(dirname "$0")" && pwd)"; TPL="$HERE"
 GAME="$(cd "$1" && pwd)"; OUT="$2"; KS="${3:-}"; PASS="${4:-android123}"
 : "${APP_ID:?set APP_ID}"; : "${APP_NAME:?set APP_NAME}"
 W="$(mktemp -d)"; T="${APK_TOOLS:-$HOME/.cache/bogbon-apk}"; mkdir -p "$T"
-dl(){ [ -s "$T/$1" ] || curl -sSLf --retry 6 --retry-all-errors --retry-delay 15 -o "$T/$1" "$2"; }
-dl dx.jar      https://repo1.maven.org/maven2/com/jakewharton/android/repackaged/dalvik-dx/16.0.1/dalvik-dx-16.0.1.jar
-dl apksig.jar  https://repo1.maven.org/maven2/com/android/tools/build/apksig/2.3.0/apksig-2.3.0.jar
-dl android.jar https://raw.githubusercontent.com/Sable/android-platforms/master/android-30/android.jar
+# yuklangan asboblar oʻzgarmaganini sha256 bilan tekshiramiz: ular imzo kaliti yonida ishlaydi
+dl(){ [ -s "$T/$1" ] || curl -sSLf --retry 6 --retry-all-errors --retry-delay 15 -o "$T/$1" "$2"
+  echo "$3  $T/$1" | sha256sum -c --quiet - || { rm -f "$T/$1"; echo "$1: sha256 mos emas" >&2; exit 1; }; }
+dl dx.jar      https://repo1.maven.org/maven2/com/jakewharton/android/repackaged/dalvik-dx/16.0.1/dalvik-dx-16.0.1.jar 1e4b645628e3bdb097b5331d669e177ef235a551582a8c646dbe36865e541907
+dl apksig.jar  https://repo1.maven.org/maven2/com/android/tools/build/apksig/2.3.0/apksig-2.3.0.jar 9637078c0016244e4be0941836295365a7e2e5b164c59cb7885783c40460bfee
+dl android.jar https://raw.githubusercontent.com/Sable/android-platforms/master/android-30/android.jar ffb9f6f7bb313642d8c4abf28566af829405e370ad9151e2258811a514b8bbb6
 python3 -c "import PIL" 2>/dev/null || pip install -q pillow
 PKGDIR="$W/src/$(echo "$APP_ID" | tr . /)"; mkdir -p "$PKGDIR" "$W/cls" "$W/signer"
 sed "s/__PKG__/$APP_ID/" "$TPL/MainActivity.java" > "$PKGDIR/MainActivity.java"

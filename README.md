@@ -27,12 +27,16 @@ Bot alohida server talab qilmaydi: GitHub Actions uni uzluksiz ishlatadi (`.gith
 - Buyruqlar: `/bugun`, `/ertaga`, `/ogit`, `/himoya`, `/dorilash`, `/hosil`, `/reja`, `/sugordim`, `/toxtat`, `/davom`.
 - Javob bir necha soniyada keladi. Ishga tushishlar orasida ~1 daqiqalik tanaffus boʻladi.
 
-Obunachilar roʻyxati `bot-state` shoxchasida **shifrlangan** holda saqlanadi (AES-256-GCM, kalit bot tokenidan olinadi).
+Obunachilar roʻyxati `bot-state` shoxchasida **shifrlangan** holda saqlanadi (AES-256-GCM, kalit `STATE_KEY` siridan, u boʻlmasa bot tokenidan olinadi). Shoxchada tarix saqlanmaydi: `/ochir` qilgan odamning maʼlumoti qolmaydi.
 
 ## Sozlash
 
 1. Repo → **Settings → Secrets and variables → Actions → New repository secret**:
    nomi `BOT_TOKEN`, qiymati BotFather bergan token.
+   Yana ikkita sir (tavsiya etiladi): `STATE_KEY` (obunachilar roʻyxati) va `APK_KEY` (APK imzo kaliti). Har biriga alohida
+   uzun tasodifiy matn qoʻying (`openssl rand -hex 32`) va parol menejerida ham saqlang: yoʻqolsa, tiklab boʻlmaydi.
+   Ular qoʻyilgach «Bogʻbon bot» va «Android APK» bir martadan ishlab, eski maʼlumotni yangi kalitga oʻtkazadi.
+   **Faqat shundan keyin** BotFather’da tokenni almashtirish mumkin: bungacha almashtirilsa, eski maʼlumot ochilmaydi.
 2. **Settings → Pages**: Source = *Deploy from a branch*, Branch = `main`, papka `/docs`.
 3. **Actions** boʻlimida «Bogʻbon bot» → **Run workflow**.
 
@@ -46,4 +50,4 @@ npm test        # botni soxta Telegram/Open-Meteo bilan sinash
 
 3D modellar: Blender'da shu loyiha uchun yasalgan, CC0 (`tools/blender/modellar.py`). Batafsil: `CREDITS.txt`.
 
-Mahalla sinovi va hokim paneli: `statistika.html` (Supabase RPC: `sinov_yarat`, `sinov_yubor`, `sinov_holat`, `panel`; jadvallar faqat RPC orqali, natija kamida 3 xonadondan keyin ochiladi). Video: `tools/video/` (video.js, musiqa.py, yigish.sh).
+Mahalla sinovi va hokim paneli: `statistika.html` (Supabase RPC: `sinov_yarat`, `sinov_yubor`, `sinov_holat`, `panel`; jadvallar faqat RPC orqali, natija kamida 5 xonadondan keyin ochiladi; baza oʻzgarishlari: `supabase/migrations/`). Video: `tools/video/` (video.js, musiqa.py, yigish.sh).

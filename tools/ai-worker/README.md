@@ -34,7 +34,9 @@ keyin `python3 tools/build_docs.py`, commit va push.
 
 ## Sozlamalar (`wrangler.toml`)
 - `GEMINI_MODEL`: model nomi, standart `gemini-3.8-flash`.
-- `RATE_PER_10MIN`: bitta IP manzildan 10 daqiqada nechta savol (standart 20).
+- `RATE_PER_10MIN`, `RATE_TTS_PER_10MIN`: bitta IP manzildan 10 daqiqada nechta savol (20) va ovozli javob boʻlagi (80).
+- `KUN_AI`, `KUN_STT`, `KUN_TTS`: hammadan jami kunlik chegara; `KUN_IP_...`: bitta manzildan kunlik chegara. Hisob Durable Object’da (`Hisobchi`) yuritiladi.
+  `Origin` sarlavhasini soxtalashtirish oson, shuning uchun AI limitini asosan shu chegaralar himoya qiladi.
 - `ALLOWED_ORIGINS`: qaysi saytlar ulana oladi. `null` bu Android ilova.
 - Claude (pullik, aniqroq) kerak boʻlsa: `GEMINI_API_KEY` sirini oʻchirib, `ANTHROPIC_API_KEY` sirini qoʻying.
 

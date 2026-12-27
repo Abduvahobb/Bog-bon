@@ -54,18 +54,21 @@ let FL={cur:'f1',list:[{id:'f1',name:'Tomorqam'}]};
 try{const f=JSON.parse(localStorage.getItem('bogbon.fields')||'null');if(f&&Array.isArray(f.list)&&f.list.length)FL=f}catch(e){}
 const fKey=id=>'bogbon.f.'+id;
 try{const s=JSON.parse(localStorage.getItem(fKey(FL.cur))||localStorage.getItem('bogbon.v1')||'null');if(s&&Array.isArray(s.rows))S={...S,...s}}catch(e){}
+const LT={suv:'Sugʻorish',ogit:'Oʻgʻit',dori:'Dorilash',hosil:'Hosil',ekish:'Ekish',xarajat:'Xarajat',daromad:'Daromad',izoh:'Izoh'},LU={suv:'litr',hosil:'kg',xarajat:'soʻm',daromad:'soʻm'};
+/* fayldan kelgan reja buzuq boʻlishi mumkin: ekin nomi va sana faqat mumkin boʻlgan qiymatlarda qoladi */
+const isC=k=>typeof k==='string'&&Object.prototype.hasOwnProperty.call(CROPS,k),okDn=d=>d!=null&&d!==''&&isFinite(+d)&&Math.abs(+d-TODAY)<=3660;
 const fix=()=>{S.n=clamp(Math.round(+S.n)||6,1,12);S.len=clamp(Math.round(+S.len)||10,2,1200);S.ew=clamp(Math.round((+S.ew||.7)*100)/100,.4,2);
- S.rows=Array.from({length:S.n},(_,i)=>CROPS[S.rows[i]]?S.rows[i]:'');
+ S.rows=Array.from({length:S.n},(_,i)=>isC(S.rows[i])?S.rows[i]:'');
  const c0=Array.isArray(S.cnt)?S.cnt:[];S.cnt=S.rows.map((_,i)=>clamp(Math.round(+c0[i])||1,1,1200));
- const pd0=Array.isArray(S.pd)?S.pd:[];S.pd=S.rows.map((k,i)=>k?(pd0[i]!=null&&isFinite(+pd0[i])?+pd0[i]:AGRO.defaultPd(k,CROPS[k],TODAY)):null);
+ const pd0=Array.isArray(S.pd)?S.pd:[];S.pd=S.rows.map((k,i)=>k?(okDn(pd0[i])?Math.round(+pd0[i]):AGRO.defaultPd(k,CROPS[k],TODAY)):null);
  if(!cityById(S.city))S.city='tas';
  /* oxirgi sugʻorish SANA sifatida saqlanadi (har qatorga alohida): «N kun oldin» soni kunlar oʻtishi bilan eskirib qolmaydi */
  if(S.demo){S.last=4;S.wd=null}
  const w0=Array.isArray(S.wd)?S.wd:[],lw=TODAY-clamp(Math.round(+S.last)||0,0,14);
- S.wd=S.rows.map((_,i)=>w0[i]!=null&&isFinite(+w0[i])?Math.min(Math.round(+w0[i]),TODAY):lw);
+ S.wd=S.rows.map((_,i)=>okDn(w0[i])?Math.min(Math.round(+w0[i]),TODAY):lw);
  S.last=clamp(TODAY-Math.max(...S.wd),0,14);
- S.done=(Array.isArray(S.done)?S.done:[]).filter(x=>x&&typeof x.k==='string'&&TODAY-x.dn<=14);
- S.log=(Array.isArray(S.log)?S.log:[]).filter(x=>x&&isFinite(+x.dn)).slice(-5000);
+ S.done=(Array.isArray(S.done)?S.done:[]).filter(x=>x&&typeof x.k==='string'&&okDn(x.dn)&&TODAY-x.dn<=14);
+ S.log=(Array.isArray(S.log)?S.log:[]).filter(x=>x&&typeof x==='object'&&okDn(x.dn)).slice(-5000);for(const x of S.log){x.dn=Math.round(+x.dn);if(x.c&&!isC(x.c)){delete x.c;delete x.r}if(x.t&&!Object.prototype.hasOwnProperty.call(LT,x.t))x.t='izoh'}
  if(S.oc){const o={};for(const k of ['suv','ish','ijara','boshqa'])if(S.oc[k]!=null&&isFinite(+S.oc[k]))o[k]=Math.max(0,+S.oc[k]);S.oc=o}};
 fix();
 /* oʻlchamlar: boʻlak maydoni, jami egat, birlik nomi */
@@ -390,7 +393,7 @@ function markDone(k,kd){if(!notDemo())return;snap();const on=S.done.some(x=>x.k=
  save();sfx('tick');refresh(false)}
 document.addEventListener('click',e=>{const w=e.target.closest('[data-water]');if(w){markWater(w.dataset.water.split(',').map(Number).filter(i=>S.rows[i]));return}
  const d=e.target.closest('[data-done]');if(d)markDone(d.dataset.done,d.dataset.kind)});
-const LT={suv:'Sugʻorish',ogit:'Oʻgʻit',dori:'Dorilash',hosil:'Hosil',ekish:'Ekish',xarajat:'Xarajat',daromad:'Daromad',izoh:'Izoh'},LU={suv:'litr',hosil:'kg',xarajat:'soʻm',daromad:'soʻm'};
+
 let logAll=false;
 function logUnit(){const u=LU[$('#ltype').value];$('#lvalf').hidden=!u;$('#lunit').textContent=u||'';$('#lsuv').hidden=$('#ltype').value!=='suv'}
 function renderLog(){renderNatija();const sel=$('#lrow'),v=sel.value;
@@ -741,7 +744,7 @@ function show(p,el){const prev=curP;if(p===prev&&!el)return;curP=p;APP.page=p;
  if(el)el.scrollIntoView({block:'start'});else if(prev!==p)scrollTo(0,0);
  APP.jump=true;if(window.ScrollTrigger)ScrollTrigger.refresh();
  if(prev&&prev!==p)sfx('tick')}
-function route(){const h=decodeURIComponent(location.hash.slice(1));let p='bugun',el=null;
+function route(){let h='';try{h=decodeURIComponent(location.hash.slice(1))}catch(e){/* buzuq havola: bosh sahifa ochiladi */}let p='bugun',el=null;
  if(PAGES.includes(h))p=h;else if(h&&h!=='top'){const e=document.getElementById(h),pg=e&&e.closest('[data-page]');if(pg){p=pg.dataset.page;el=e}}
  if(el&&el.tagName==='DETAILS')el.open=true;show(p,el);if(el&&el.matches('select,input')){el.scrollIntoView({block:'center'});el.focus({preventScroll:true})}}
 APP.go=p=>{if(PAGES.includes(p))location.hash=p};

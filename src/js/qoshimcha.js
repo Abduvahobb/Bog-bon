@@ -93,7 +93,7 @@
     holat();
   }
   async function holat() { const el = $('#snr'); if (!el || !sn) return; try { const q = await rpc('sinov_holat', { p_code: sn.code }); if (q) el.innerHTML = jadval(q); } catch (e) { el.innerHTML = '<p class="empty">Umumiy natija internet yoqilganda koʻrinadi.</p>'; } }
-  const jadval = q => '<h4>Umumiy natija: ' + q.xonadon + ' xonadon</h4>' + (q.olchov || []).map(o => { const n = OL[o.k]; if (o.i === null || o.o === null) return '<p class="hint">' + n[0] + ': yana ' + Math.max(1, 3 - o.n) + ' xonadon ikkala qismni ham yozsa, natija ochiladi.</p>';
+  const jadval = q => '<h4>Umumiy natija: ' + q.xonadon + ' xonadon</h4>' + (q.olchov || []).map(o => { const n = OL[o.k]; if (o.i === null || o.o === null) return '<p class="hint">' + n[0] + ': yana ' + Math.max(1, 5 - o.n) + ' xonadon ikkala qismni ham yozsa, natija ochiladi.</p>';
     return '<p class="sno"><b>' + n[0] + '</b><span>Ilova bilan: ' + nf(o.i, 1) + ' ' + n[1] + '</span><span>Odatdagidek: ' + nf(o.o, 1) + ' ' + n[1] + '</span><span>1 sotixga</span></p>'; }).join('');
   async function qosh(code) { code = String(code || '').trim().toUpperCase(); if (!/^[A-Z2-9]{6}$/.test(code)) { APP.toast('Kod 6 belgidan iborat boʻladi.'); return; }
     try { const q = await rpc('sinov_holat', { p_code: code }); if (!q) { APP.toast('Bunday kod topilmadi.'); return; } sn = { code: q.code, nom: q.nom, hid: sn && sn.code === code ? sn.hid : uid(), i: {}, o: {} }; put(SK, sn); drawSinov(); APP.toast('Sinovga qoʻshildingiz.'); } catch (e) { APP.toast('Internetga ulanib boʻlmadi. Keyinroq urinib koʻring.'); } }

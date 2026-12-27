@@ -127,7 +127,7 @@ html.taq body>header,html.taq main,html.taq footer,html.taq .dock,html.taq .pnav
 .lsuv{grid-column:1/-1;border:0;margin:0;padding:14px 16px;border-radius:16px;background:var(--soft);display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;align-items:end}.lsuv[hidden]{display:none}.lsuv legend{float:left;grid-column:1/-1;font-size:14px;padding:0}
 .ntab{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;margin-bottom:16px}.ntab th{font-size:14px;color:var(--mut);font-weight:500;text-align:left}.ntab td,.ntab th{padding:9px 10px 9px 0;border-bottom:1px solid var(--line)}
 #aiclr,.aispk,#hisob input,#hisob select{min-height:44px!important}
-.sr1{font-size:11px;opacity:.75}.rc dd a,.agrid a{color:var(--wink)}
+.sr1{font-size:12px;opacity:.75}.rc dd a,.agrid a{color:var(--wink)}
 .zoom{position:absolute;left:12px;bottom:12px;display:flex;gap:6px;z-index:4}
 .zoom button{width:44px;height:44px;border-radius:14px;border:0;background:var(--card);color:var(--ink);font-size:20px;font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.15)}
 @media(max-width:560px){.zoom{flex-direction:column;bottom:auto;top:12px}.badge{left:12px;right:12px;justify-content:flex-start}}
@@ -295,7 +295,7 @@ body{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
 .hc{display:grid;gap:4px}
 .hrow{display:grid;grid-template-columns:150px minmax(0,1fr);gap:12px;align-items:end}
 .hn{display:grid;font-size:13px;color:var(--mut);line-height:1.3;padding-bottom:2px}.hn b{color:var(--ink);font-size:15px}
-.hrow svg{display:block}.hrow.ax text{font-size:11px;fill:var(--mut)}
+.hrow svg{display:block}.hrow.ax text{font-size:12px;fill:var(--mut)}
 .hb{cursor:pointer}.hb:hover{opacity:.8}
 .tl{stroke:var(--ink);stroke-width:2;stroke-dasharray:3 3}
 .note{font-size:13px;color:var(--mut);margin:12px 0 0}
@@ -446,7 +446,7 @@ html.isdemo .demonote{display:flex}
 .aim.me{align-self:flex-end;background:var(--leaf);color:#fff;border-bottom-right-radius:4px}
 .aim.ai{align-self:flex-start;background:light-dark(#f3eee6,#1f2a35);border-bottom-left-radius:4px}
 .aim img{display:block;max-width:220px;border-radius:10px;margin-bottom:6px}.aim ul{margin:6px 0;padding-left:20px}.aim p{margin:4px 0}.aim a{color:inherit}
-.aisrc{display:block;margin-top:6px;font-size:11px;color:var(--mut)}.aim.me .aisrc{display:none}
+.aisrc{display:block;margin-top:6px;font-size:12px;color:var(--mut)}.aim.me .aisrc{display:none}
 .aicard{background:var(--card);border-radius:12px;padding:10px 12px;margin:6px 0;box-shadow:inset 0 0 0 1px var(--line)}.aicard small{color:var(--mut)}
 .aidots{display:inline-flex;gap:4px}.aidots i{width:7px;height:7px;border-radius:50%;background:var(--mut);animation:aid 1s infinite alternate}.aidots i:nth-child(2){animation-delay:.2s}.aidots i:nth-child(3){animation-delay:.4s}
 @keyframes aid{to{opacity:.25}}@media (prefers-reduced-motion:reduce){.aidots i{animation:none}}
@@ -645,7 +645,7 @@ details.more>div{display:flex;flex-wrap:wrap;gap:8px;width:100%;margin-top:4px}
   <p class="wsub">Haftada bitta surat oling: ekin boshida qanday edi, hozir qanday, yonma-yon koʻrinadi. Rasmlar faqat shu telefonda saqlanadi.</p>
   <div class="card"><div class="rtop"><label class="field">Qayer<select id="rrow"></select></label><label class="btn pri rbtn">Rasm qoʻshish<input type="file" accept="image/*" id="rfile" class="sr"></label><p class="hint" id="rhint"></p></div><div id="rasmlar"></div></div>
   <details class="calx" id="sinov"><summary><h3 class="wh">Mahalla sinovi</h3><span>Ilova bilan va odatdagidek yuritilgan yerni raqamda solishtirish</span></summary>
-  <p class="wsub">Yerning bir qismini ilova bilan, bir qismini odatdagidek yuriting. Mavsum oxirida ikkalasining suvi, xarajati va hosilini yozing. Mahalla boʻyicha umumiy natija kamida 3 xonadon yozganda ochiladi.</p>
+  <p class="wsub">Yerning bir qismini ilova bilan, bir qismini odatdagidek yuriting. Mavsum oxirida ikkalasining suvi, xarajati va hosilini yozing. Mahalla boʻyicha umumiy natija kamida 5 xonadon yozganda ochiladi.</p>
   <div class="card" id="sinovbox"></div></details>
 </div></section>
 
@@ -685,6 +685,7 @@ details.more>div{display:flex;flex-wrap:wrap;gap:8px;width:100%;margin-top:4px}
 <section class="band ai" id="ai" data-s="bot" data-page="bot"><div class="wrap">
   <h2>AI yordamchi</h2>
   <p class="ailead">Savol yozing yoki barg, meva rasmini yuboring. Javob sizning dalangiz, maydoningiz va ob-havoga qarab beriladi. Internet boʻlmasa ham ishlaydi.</p>
+  <p class="wsub">Internet boʻlganda savol, rasm, ovoz va dalangiz maʼlumoti (joy, ekinlar, maydon) tashqi AI xizmatlariga yuboriladi: Google, Cloudflare, ElevenLabs. Ism, telefon raqami va boshqa shaxsiy maʼlumotni yozmang.</p>
   <div class="aibox">
     <div class="aihead"><span class="aistat" id="aistat"></span><button type="button" class="aiclr" id="aiclr">Tozalash</button></div>
     <div class="ailog" id="ailog" aria-live="polite"></div>
@@ -707,7 +708,7 @@ details.more>div{display:flex;flex-wrap:wrap;gap:8px;width:100%;margin-top:4px}
   <h2>Biz haqimizda</h2>
   <div class="agrid">
     <div><h3>Qanday hisoblaydi</h3><p>Prognoz va hozirgi harorat <a href="https://www.meteo.uz" target="_blank" rel="noopener">Oʻzgidromet</a>dan olinadi. Keyingi kunlar, namlik va tuproq harorati: <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a> xalqaro modeli. Koʻp yillik meʼyor: Oʻzgidromet stansiyalari, 1991–2020 (<a href="https://www.ncei.noaa.gov/products/wmo-climate-normals" target="_blank" rel="noopener">WMO</a>).</p><p>Suv miqdori <a href="https://www.fao.org/4/x0490e/x0490e00.htm" target="_blank" rel="noopener">FAO-56</a> usulida, oʻgʻit va ekish meʼyori <a href="https://www.agro.uz/18554-2" target="_blank" rel="noopener">Qishloq xoʻjaligi vazirligi</a> tavsiyasidan, hosildorlik <a href="https://www.fao.org/faostat/en/#data/QCL" target="_blank" rel="noopener">FAOSTAT</a> maʼlumotidan. Pishish sanasi va kasallik xavfi ilova hisobi: ularni dalada tekshiring.</p></div>
-    <div><h3>Maʼlumotlaringiz</h3><p>Reja faqat brauzeringizda saqlanadi, roʻyxatdan oʻtish yoʻq. Telegram botga faqat qisqa reja kodi yuboriladi: ismingiz va telefon raqamingiz olinmaydi. Joylashuv faqat «Joyimni aniqlash» bosilganda soʻraladi va taxminan 1 km gacha yaxlitlanadi.</p></div>
+    <div><h3>Maʼlumotlaringiz</h3><p>Reja faqat brauzeringizda saqlanadi, roʻyxatdan oʻtish yoʻq. Telegram botga faqat qisqa reja kodi yuboriladi: ismingiz va telefon raqamingiz olinmaydi. Joylashuv faqat «Joyimni aniqlash» bosilganda soʻraladi va taxminan 1 km gacha yaxlitlanadi. Botdagi rejani oʻchirish: botga /ochir deb yozing.</p></div>
     <div><h3>Ochiq loyiha</h3><p>Sayt va bot kodi <a href="https://github.com/Abduvahobb/Bog-bon" target="_blank" rel="noopener">GitHubda ochiq</a>. Xato topsangiz yoki taklifingiz boʻlsa, <a href="https://github.com/Abduvahobb/Bog-bon/issues" target="_blank" rel="noopener">shu yerga yozing</a>.</p></div>
   </div>
 </div></section>

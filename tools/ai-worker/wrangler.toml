@@ -9,6 +9,15 @@ compatibility_flags = ["nodejs_compat"]
 [ai]
 binding = "AI"
 
+# Kunlik umumiy hisob (Durable Object, tekin tarifda ishlaydi): AI limitini begonalar tugatib qoʻymasin
+[[durable_objects.bindings]]
+name = "HISOB"
+class_name = "Hisobchi"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Hisobchi"]
+
 [vars]
 # Qaysi saytlar soʻrov yubora oladi (vergul bilan). "null" = Android ilova (file://).
 ALLOWED_ORIGINS = "https://abduvahobb.github.io,null"
@@ -16,6 +25,14 @@ ALLOWED_ORIGINS = "https://abduvahobb.github.io,null"
 GEMINI_MODEL = "gemini-3.8-flash"
 # Claude modeli (pullik), faqat GEMINI_API_KEY boʻlmasa
 MODEL = "claude-opus-5-5"
-# Bitta IP dan 10 daqiqada nechta savol
+# Bitta IP dan 10 daqiqada nechta savol; ovozli javob boʻlaklari alohida
 RATE_PER_10MIN = "20"
+RATE_TTS_PER_10MIN = "80"
+# Kuniga: bitta IP dan va hammadan jami (AI savol, ovozni tanish, ovozli javob boʻlagi)
+KUN_IP_AI = "100"
+KUN_AI = "600"
+KUN_IP_STT = "60"
+KUN_STT = "300"
+KUN_IP_TTS = "300"
+KUN_TTS = "1500"
 # Kalitlar bu yerga YOZILMAYDI: `npx wrangler secret put GEMINI_API_KEY`
